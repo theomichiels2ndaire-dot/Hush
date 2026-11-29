@@ -24,7 +24,7 @@ object AudioFx {
     enum class Status { Off, Tidal, Global, Blocked }
 
     private val _bass = MutableStateFlow(0)
-    /** 0 = normal, 1..7 = basses + */
+    /** 0 = normal, 1..12 = basses + */
     val bass: StateFlow<Int> = _bass
     private val _spatial = MutableStateFlow(false)
     val spatial: StateFlow<Boolean> = _spatial
@@ -39,9 +39,9 @@ object AudioFx {
     private val main = Handler(Looper.getMainLooper())
     private var angle = 0.0
 
-    /** 7 niveaux de basses (dB sur les graves) ; le limiteur évite la saturation. */
-    private val BASS_DB = floatArrayOf(0f, 3f, 5f, 7f, 9f, 11f, 13f, 15f)
-    const val BASS_MAX = 7
+    /** 12 niveaux de basses (dB sur les graves) ; le limiteur évite la saturation. */
+    private val BASS_DB = floatArrayOf(0f, 2f, 4f, 5.5f, 7f, 8.5f, 10f, 11.5f, 13f, 14.5f, 16f, 17.5f, 19f)
+    const val BASS_MAX = 12
 
     fun init(context: Context) {
         if (prefs != null) return

@@ -1,5 +1,9 @@
 package com.theo.remote.ui
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.horizontalScroll
 
 import com.theo.remote.playExact
@@ -212,18 +216,66 @@ fun TripPanel() {
 // Basses et son 8D
 // =====================================================================================
 
-/** Bouton du lecteur : touche = niveau de basses suivant, appui long = réglages du son. */
+/**
+ * Bouton du lecteur : touche = niveau de basses suivant ;
+ * rester appuyé puis glisser vers le haut ou le bas = choisir le niveau (comme les étoiles) ;
+ * rester appuyé sans bouger = réglages du son.
+ */
 @Composable
 fun BassButton() {
     val bass by com.theo.remote.AudioFx.bass.collectAsState()
     val haptic = rememberHaptic()
+    val view = androidx.compose.ui.platform.LocalView.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val step = with(density) { 22.dp.toPx() }
+    val dead = with(density) { 10.dp.toPx() }
+    var holding by remember { mutableStateOf(false) }
+    var value by remember { mutableStateOf(0) }
+    val max = com.theo.remote.AudioFx.BASS_MAX
     Box(
         Modifier.size(48.dp).clip(PillShape)
-            .bounceClick(pressedScale = 0.92f, onLongClick = { Panels.show(Panels.Kind.Sound) }) {
-                haptic()
-                com.theo.remote.AudioFx.cycleBass()
-                val n = com.theo.remote.AudioFx.bass.value
-                TidalRemote.showToast(if (n == 0) "Basses : normal" else "Basses +$n")
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    var cancelled = false
+                    val up = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                        val u = waitForUpOrCancellation()
+                        if (u == null) cancelled = true
+                        u
+                    }
+                    if (cancelled) return@awaitEachGesture
+                    if (up != null) {
+                        // simple touche : niveau suivant (comme avant)
+                        haptic()
+                        com.theo.remote.AudioFx.cycleBass()
+                        val n = com.theo.remote.AudioFx.bass.value
+                        TidalRemote.showToast(if (n == 0) "Basses : normal" else "Basses +$n")
+                        return@awaitEachGesture
+                    }
+                    val start = com.theo.remote.AudioFx.bass.value
+                    value = start
+                    holding = true
+                    Haptics.long(view)
+                    val startY = down.position.y
+                    var moved = false
+                    while (true) {
+                        val ev = awaitPointerEvent()
+                        val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!ch.pressed) break
+                        ch.consume()
+                        val by = startY - ch.position.y
+                        if (kotlin.math.abs(by) > dead) moved = true
+                        val v = if (!moved) start else (start + ((by - kotlin.math.sign(by) * dead) / step).toInt()).coerceIn(0, max)
+                        if (v != value) {
+                            value = v
+                            com.theo.remote.AudioFx.setBass(v) // on entend tout de suite le changement
+                            haptic()
+                        }
+                    }
+                    holding = false
+                    if (!moved) Panels.show(Panels.Kind.Sound)
+                    else TidalRemote.showToast(if (value == 0) "Basses : normal" else "Basses +$value")
+                }
             },
         contentAlignment = Alignment.Center,
     ) {
@@ -233,6 +285,26 @@ fun BassButton() {
                 tint = if (bass > 0) Ok else Txt.copy(alpha = 0.75f), modifier = Modifier.size(24.dp),
             )
             if (bass > 0) Text("+$bass", color = Ok, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 9.sp)
+        }
+        if (holding) {
+            val lift = with(density) { 56.dp.roundToPx() }
+            androidx.compose.ui.window.Popup(alignment = Alignment.BottomCenter, offset = androidx.compose.ui.unit.IntOffset(0, -lift)) {
+                Column(
+                    Modifier.clip(Rounded(22)).background(Surface2).padding(horizontal = 10.dp, vertical = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Text(if (value == 0) "Normal" else "+$value", color = if (value == 0) Txt2 else Ok, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                    // une jauge : un trait par niveau, qui s'allume en montant
+                    for (i in max downTo 1) {
+                        val on = i <= value
+                        Box(
+                            Modifier.size(width = (18 + i * 2).dp, height = 9.dp).clip(RoundPill)
+                                .background(if (on) Ok.copy(alpha = 0.45f + 0.55f * i / max) else Color.White.copy(alpha = 0.12f)),
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -270,7 +342,7 @@ fun SoundPanel() {
                 Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     (0..com.theo.remote.AudioFx.BASS_MAX).forEach { i -> Pick(if (i == 0) "Normal" else "+$i", bass == i) { com.theo.remote.AudioFx.setBass(i) } }
                 }
-                Text("Au-delà de +4, le son peut devenir très lourd selon tes écouteurs. Raccourci : le bouton ≋ dans le lecteur.", color = Txt3, fontSize = 12.sp, lineHeight = 17.sp)
+                Text("Au-delà de +6, le son peut devenir très lourd selon tes écouteurs. Raccourci : le bouton ≋ dans le lecteur.", color = Txt3, fontSize = 12.sp, lineHeight = 17.sp)
             }
         }
         if (f.spatial) item {

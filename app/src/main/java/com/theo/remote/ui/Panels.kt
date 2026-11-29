@@ -453,7 +453,7 @@ private fun SettingsScreen() {
                 val pf by com.theo.remote.Features.flags.collectAsState()
                 if (pf.deviceProfiles) {
                     ProfileChips("Volume", listOf(null to "Ne pas toucher", 30 to "30 %", 50 to "50 %", 70 to "70 %", 100 to "100 %"), d.volume) { AutoResume.update(d.copy(volume = it)) }
-                    if (pf.bass) ProfileChips("Basses", listOf(null to "Ne pas toucher", 0 to "Normales", 1 to "Un peu", 3 to "Plus", 5 to "Fort", 7 to "À fond"), d.bass) { AutoResume.update(d.copy(bass = it)) }
+                    if (pf.bass) ProfileChips("Basses", listOf(null to "Ne pas toucher", 0 to "Normales", 2 to "Un peu", 5 to "Plus", 8 to "Fort", 12 to "À fond"), d.bass) { AutoResume.update(d.copy(bass = it)) }
                     if (pf.spatial) ProfileChips("Son 8D", listOf(null to "Ne pas toucher", true to "Oui", false to "Non"), d.spatial) { AutoResume.update(d.copy(spatial = it)) }
                 }
             }
