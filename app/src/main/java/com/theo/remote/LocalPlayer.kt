@@ -450,6 +450,7 @@ object MixQueue {
 
     /** La suite de la playlist arrive après le lancement (chargement en arrière-plan). */
     fun extend(more: List<LocalMusic.Entry>, shuffle: Boolean) {
+        if (HushPlaylist.activeId != null && all.isEmpty()) { HushPlaylist.append(more); return }
         if (all.isEmpty() || more.isEmpty()) return
         original = original?.plus(more)
         all = if (shuffle) all.take(cursor) + SmartShuffle.order(all.drop(cursor) + more, { title(it) }, { artist(it) }) else all + more
@@ -494,7 +495,17 @@ object MixQueue {
         advance()
     }
 
-    fun play(context: Context, entries: List<LocalMusic.Entry>, start: Int = 0, original: List<LocalMusic.Entry>? = null) {
+    fun play(context: Context, entries: List<LocalMusic.Entry>, start: Int = 0, original: List<LocalMusic.Entry>? = null, viaTidal: Boolean = true) {
+        // 4.0 : que des sons Tidal → c'est Tidal qui enchaîne (« suivant » rapide), via la playlist « Hush · en cours »
+        if (viaTidal && HushPlaylist.take(context, entries, start) { playDirect(context, entries, start, original) }) {
+            all = emptyList(); cursor = 0; this.original = null; publish()
+            return
+        }
+        playDirect(context, entries, start, original)
+    }
+
+    private fun playDirect(context: Context, entries: List<LocalMusic.Entry>, start: Int, original: List<LocalMusic.Entry>?) {
+        HushPlaylist.reset()
         ctx = context.applicationContext
         TidalRemote.startingPlaylist()
         all = entries

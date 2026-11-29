@@ -94,7 +94,8 @@ object PlaylistStore {
         if (_list.value == null && com.theo.remote.Features.flags.value.homeCache) readDisk()?.let { _list.value = it }
         mutex.lock()
         try {
-            val fresh = TidalApi.myPlaylists()
+            // la playlist technique « Hush · en cours » n'apparaît pas dans ta liste
+            val fresh = TidalApi.myPlaylists().filter { it.name != com.theo.remote.HushPlaylist.NAME }
             _list.value = fresh
             writeDisk(fresh)
         } finally {

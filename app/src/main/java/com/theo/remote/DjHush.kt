@@ -88,7 +88,7 @@ object DjHush {
             val first = next(8)
             if (first.isEmpty()) { _state.value = _state.value.copy(busy = null); return@launch }
             _state.value = _state.value.copy(busy = null, on = true)
-            MixQueue.play(c, first)
+            MixQueue.play(c, first, viaTidal = false) // la radio se rallonge toute seule : Hush garde la main
             TidalRemote.note("DJ Hush lancé (${pool.size} sons en réserve)")
             watch()
         }
