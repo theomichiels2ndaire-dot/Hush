@@ -168,7 +168,6 @@ fun DisplayCard() {
     val micOk = ctx.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
     SettingsCard {
         OptionRow("Thème selon l'heure", "Couleurs plus chaudes le soir, plus sombres la nuit", f.timeTheme) { Features.set(f.copy(timeTheme = it)) }
-        OptionRow("Vrai verre liquide", "Barre du bas et mini-lecteur en verre bombé qui tord ce qui passe dessous, avec reflets (Android 13+)", f.liquidGlass) { Features.set(f.copy(liquidGlass = it)) }
         OptionRow("Accueil selon le moment", "L'ordre des sections de l'accueil change : nouveautés et sons calmes le matin, mix et 5 étoiles le soir", f.smartHome) { Features.set(f.copy(smartHome = it)) }
         OptionRow("Panneaux en verre", "Outils, Réglages et autres pages : une grande plaque de verre flottante au lieu d'un plein écran", f.glassPanels) { Features.set(f.copy(glassPanels = it)) }
         OptionRow("Pochette qui s'envole", "En ouvrant une playlist, sa pochette grandit depuis la grille jusqu'en haut de la page", f.coverMorph) { Features.set(f.copy(coverMorph = it)) }
@@ -195,7 +194,7 @@ fun DisplayCard() {
         OptionRow("Réessai automatique", "Si Tidal ne réagit pas à un bouton (pause, suivant…) au bout de 2 s, Hush renvoie la commande une fois", f.autoRetry) { Features.set(f.copy(autoRetry = it)) }
         OptionRow("Nouvelles icônes", "Icônes pleines aux coins arrondis de Hush 3.0 (coupé : les icônes d'avant)", f.modernIcons) { Features.set(f.copy(modernIcons = it)) }
         OptionRow("Boutons rectangles adoucis", "Les boutons ne sont plus des pilules mais des rectangles aux bords doux", f.softButtons) { Features.set(f.copy(softButtons = it)) }
-        OptionRow("Réglages et Stats en pages", "Ils s'ouvrent comme une vraie page avec une flèche retour, plus comme une fenêtre flottante", f.pageSheets) { Features.set(f.copy(pageSheets = it)) }
+        OptionRow("Pages au lieu de fenêtres", "Réglages, Stats, DJ Hush, Mes notes… s'ouvrent comme une vraie page avec une flèche retour", f.pageSheets) { Features.set(f.copy(pageSheets = it)) }
         OptionRow("DJ Hush", "Une radio sans fin dans la Bibliothèque : tes favoris, des sons oubliés et des découvertes", f.djHush) { Features.set(f.copy(djHush = it)) }
         OptionRow("Bibliothèque unifiée", "Tes sons Tidal et tes fichiers du téléphone ensemble : une seule recherche, un seul onglet Sons", f.unifiedLibrary) { Features.set(f.copy(unifiedLibrary = it)) }
         OptionRow("Nouveau moteur", "Tes écoutes, notes et fichiers locaux rangés dans une vraie base de données (plus rapide, plus sûr)", f.dbEngine) { Features.set(f.copy(dbEngine = it)) }
@@ -239,9 +238,7 @@ fun DisplayCard() {
         OptionRow("« Il y a un an »", "Sur l'accueil : ce que tu écoutais il y a un an", f.yearAgo) { Features.set(f.copy(yearAgo = it)) }
         OptionRow("Son caché du jour", "Sur l'accueil : un son d'un de tes artistes jamais écouté", f.hiddenGem) { Features.set(f.copy(hiddenGem = it)) }
         OptionRow("Discographie complète", "Sur la page d'un artiste : le % de ses sons que tu as écoutés", f.discography) { Features.set(f.copy(discography = it)) }
-        OptionRow("Noir pur (AMOLED)", "Fond 100 % noir : plus joli sur ton écran et plus économe", f.amoled) { Features.set(f.copy(amoled = it)) }
         OptionRow("Retour haptique", "Une petite vibration sur chaque bouton", f.haptics) { Features.set(f.copy(haptics = it)) }
-        OptionRow("Style Pochette (ancien)", "Fond noir uni, la couleur vient de la pochette en cours. Désactivé : le nouveau design, en relief et en verre", f.flatStyle) { Features.set(f.copy(flatStyle = it)) }
         OptionRow("Mode gaucher", "Cœur, menu et boutons du lecteur passent à gauche", f.leftHanded) { Features.set(f.copy(leftHanded = it)) }
         OptionRow("Thèmes de saison", "Halloween, Noël, été : couleurs et petites animations sur l'accueil", f.seasonal) { Features.set(f.copy(seasonal = it)) }
         if (f.seasonal) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -671,7 +668,6 @@ object SettingsIndex {
         Flag("Reprendre où j'en étais", "Sur l'accueil : relancer ton dernier son au bon moment", "Lecture", { it.resumeLast }, { f, v -> f.copy(resumeLast = v) }),
         Flag("Ouvrir Tidal avec Hush", "Si Tidal est fermé, Hush le lance en arrière-plan à l'ouverture", "Lecture", { it.autoOpenTidal }, { f, v -> f.copy(autoOpenTidal = v) }),
         Flag("Recommandations dans les playlists", "En bas de tes playlists : des sons proches, à ajouter en un tap", "Playlists", { it.playlistRecs }, { f, v -> f.copy(playlistRecs = v) }),
-        Flag("Style Pochette", "Fond noir uni, la couleur vient de la pochette en cours", "Affichage", { it.flatStyle }, { f, v -> f.copy(flatStyle = v) }),
         Flag("Retour haptique", "Une petite vibration sur chaque bouton", "Affichage", { it.haptics }, { f, v -> f.copy(haptics = v) }),
         Flag("Fichiers locaux", "Lire les sons de ton téléphone dans Hush et les ranger en playlists", "Fichiers locaux", { it.localFiles }, { f, v -> f.copy(localFiles = v) }),
         Flag("Booster de basses", "Bouton dans le lecteur : 3 niveaux de basses", "Lecture", { it.bass }, { f, v -> f.copy(bass = v) }),
@@ -732,7 +728,7 @@ object SettingsIndex {
         Flag("Réessai automatique", "Renvoyer une commande quand Tidal ne réagit pas", "Lecture", { it.autoRetry }, { f, v -> f.copy(autoRetry = v) }),
         Flag("Nouvelles icônes", "Icônes pleines de Hush 3.0", "Affichage", { it.modernIcons }, { f, v -> f.copy(modernIcons = v) }),
         Flag("Boutons rectangles adoucis", "Plus de pilules", "Affichage", { it.softButtons }, { f, v -> f.copy(softButtons = v) }),
-        Flag("Réglages et Stats en pages", "Plus de fenêtre flottante", "Affichage", { it.pageSheets }, { f, v -> f.copy(pageSheets = v) }),
+        Flag("Pages au lieu de fenêtres", "Plus de fenêtres flottantes", "Affichage", { it.pageSheets }, { f, v -> f.copy(pageSheets = v) }),
         Flag("DJ Hush", "Radio sans fin à ton goût", "Lecture", { it.djHush }, { f, v -> f.copy(djHush = v) }),
         Flag("Bibliothèque unifiée", "Tidal et fichiers locaux ensemble", "Playlists", { it.unifiedLibrary }, { f, v -> f.copy(unifiedLibrary = v) }),
         Flag("Nouveau moteur", "Base de données à la place des fichiers", "Lecture", { it.dbEngine }, { f, v -> f.copy(dbEngine = v) }),
@@ -771,7 +767,6 @@ object SettingsIndex {
         Flag("Rappel d'écoute", "Le soir : ta journée en musique et ta série", "Widgets et notifications", { it.reminder }, { f, v -> f.copy(reminder = v) }),
         Flag("Sauvegarde auto", "Chaque jour dans Téléchargements/Hush", "Données", { it.autoBackup }, { f, v -> f.copy(autoBackup = v) }),
         Flag("Suivre des artistes", "Bouton « Suivre » sur la page d'un artiste, notif à chaque sortie", "Tes goûts", { it.follow }, { f, v -> f.copy(follow = v) }),
-        Flag("Noir pur (AMOLED)", "Fond 100 % noir : plus joli sur ton écran et plus économe", "Affichage", { it.amoled }, { f, v -> f.copy(amoled = v) }),
         Flag("Mode gaucher", "Cœur, menu et boutons du lecteur passent à gauche", "Affichage", { it.leftHanded }, { f, v -> f.copy(leftHanded = v) }),
         Flag("N°1 en France il y a 5 ans", "Sur l'accueil : le tube de la même semaine, 5 ans plus tôt", "Affichage", { it.chartsAgo }, { f, v -> f.copy(chartsAgo = v) }),
         Flag("« Quoi de neuf »", "Après une mise à jour : la liste des nouveautés", "Affichage", { it.whatsNew }, { f, v -> f.copy(whatsNew = v) }),

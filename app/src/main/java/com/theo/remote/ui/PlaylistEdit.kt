@@ -277,7 +277,7 @@ fun PlaylistPicker() {
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Box(Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
-                                            Icon(androidx.compose.material.icons.Icons.Rounded.LibraryMusic, contentDescription = null, tint = Txt2, modifier = Modifier.size(24.dp))
+                                            Icon(HI.Library, contentDescription = null, tint = Txt2, modifier = Modifier.size(24.dp))
                                         }
                                         Spacer(Modifier.width(12.dp))
                                         Column(Modifier.weight(1f)) {

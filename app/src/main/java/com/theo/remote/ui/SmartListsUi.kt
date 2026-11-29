@@ -84,7 +84,7 @@ fun SmartListsRow() {
     val lists by SmartLists.lists.collectAsState()
     Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Txt, modifier = Modifier.size(18.dp))
+            Icon(HI.Sparkle, contentDescription = null, tint = Txt, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
             Text("Playlists intelligentes", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
         }
@@ -117,7 +117,7 @@ private fun SmartCard(s: SmartLists.Smart, onClick: () -> Unit) {
             .padding(12.dp),
         contentAlignment = Alignment.BottomStart,
     ) {
-        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Txt.copy(alpha = 0.7f), modifier = Modifier.size(16.dp).align(Alignment.TopStart))
+        Icon(HI.Sparkle, contentDescription = null, tint = Txt.copy(alpha = 0.7f), modifier = Modifier.size(16.dp).align(Alignment.TopStart))
         Text(s.name, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 18.sp)
     }
 }

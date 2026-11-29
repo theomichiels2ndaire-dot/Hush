@@ -547,7 +547,7 @@ private fun SearchField(value: String, onChange: (String) -> Unit, onSearch: () 
                 Modifier.size(44.dp).clip(PillShape).bounceClick(pressedScale = 0.85f, onClick = onMic),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.Mic, contentDescription = "Recherche vocale", tint = Txt, modifier = Modifier.size(22.dp))
+                Icon(HI.Mic, contentDescription = "Recherche vocale", tint = Txt, modifier = Modifier.size(22.dp))
             }
         }
         if (value.isNotEmpty()) {

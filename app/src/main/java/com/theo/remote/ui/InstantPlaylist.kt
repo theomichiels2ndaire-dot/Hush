@@ -306,7 +306,7 @@ fun InstantPlaylistHost() {
                     Box(
                         Modifier.size(42.dp).clip(PillShape).background(Color.White).bounceClick { run(text) },
                         contentAlignment = Alignment.Center,
-                    ) { Icon(Icons.Rounded.AutoAwesome, contentDescription = "Créer", tint = Color.Black, modifier = Modifier.size(22.dp)) }
+                    ) { Icon(HI.Sparkle, contentDescription = "Créer", tint = Color.Black, modifier = Modifier.size(22.dp)) }
                 }
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(ideas) { s ->

@@ -149,7 +149,7 @@ private fun Setup(ctx: Context) {
         SetupLabel("Les sons")
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             item { Pick("Tes plus écoutés", source == SRC_TOP) { source = SRC_TOP; playlist = null } }
-            item { Pick("Ma Musique", source == SRC_FAV) { source = SRC_FAV; playlist = null } }
+            item { Pick("Ma musique", source == SRC_FAV) { source = SRC_FAV; playlist = null } }
             items(playlists.orEmpty(), key = { it.id }) { p -> Pick(p.name, playlist?.id == p.id) { playlist = p; source = p.id } }
         }
 

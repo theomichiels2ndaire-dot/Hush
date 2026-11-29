@@ -105,7 +105,7 @@ fun LocalFilesCard() {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.LibraryMusic, contentDescription = null, tint = Txt, modifier = Modifier.size(28.dp))
+            Icon(HI.Library, contentDescription = null, tint = Txt, modifier = Modifier.size(28.dp))
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
@@ -322,7 +322,7 @@ fun LocalPanel() {
             ) {
                 Text("${selected.size} sélectionné${if (selected.size > 1) "s" else ""}", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 if (selected.size == 1) {
-                    GlassCircle(Icons.Rounded.Edit, "Modifier les infos") { editing = LocalMusic.byId(selected.first()); selected = emptySet() }
+                    GlassCircle(HI.Edit, "Modifier les infos") { editing = LocalMusic.byId(selected.first()); selected = emptySet() }
                     Spacer(Modifier.width(8.dp))
                 }
                 GlassCircle(Icons.AutoMirrored.Rounded.PlaylistAdd, "Ajouter à des playlists") { picking = selected.toList() }
@@ -560,7 +560,7 @@ private fun LocalTrackMenu(t: LocalMusic.Track, onClose: () -> Unit, onPlaylist:
         MenuAction(HI.Play, "Lire") { onClose(); LocalPlayer.play(ctx, listOf(t), 0) }
         MenuAction(HI.Queue, "Lire ensuite") { onClose(); LocalPlayer.playNext(ctx, listOf(t)); TidalRemote.showToast("Joué juste après") }
         MenuAction(Icons.AutoMirrored.Rounded.PlaylistAdd, "Ajouter à une playlist") { onPlaylist() }
-        MenuAction(Icons.Rounded.Edit, "Modifier les infos") { onEdit() }
+        MenuAction(HI.Edit, "Modifier les infos") { onEdit() }
         MenuAction(Icons.Rounded.DeleteOutline, "Retirer de Hush", Ko) {
             onClose(); LocalMusic.remove(listOf(t.id)); TidalRemote.showToast("Retiré de Hush (le fichier reste sur ton téléphone)")
         }

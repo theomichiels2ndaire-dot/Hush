@@ -3,6 +3,18 @@ package com.theo.remote.ui
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.CleaningServices
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.material.icons.rounded.Style
+import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -52,6 +64,18 @@ object HI {
     val Down get() = if (on) B.Down else Icons.Rounded.KeyboardArrowDown
     val Add get() = if (on) B.Add else Icons.Rounded.Add
     val Check get() = if (on) B.Check else Icons.Rounded.Check
+    val Settings get() = if (on) B.Settings else Icons.Rounded.Settings
+    val Refresh get() = if (on) B.Refresh else Icons.Rounded.Refresh
+    val Stats get() = if (on) B.Stats else Icons.Rounded.BarChart
+    val Star get() = if (on) B.Star else Icons.Rounded.Star
+    val StarOutline get() = if (on) B.StarOutline else Icons.Rounded.StarBorder
+    val Edit get() = if (on) B.Edit else Icons.Rounded.Edit
+    val Broom get() = if (on) B.Broom else Icons.Rounded.CleaningServices
+    val Mic get() = if (on) B.Mic else Icons.Rounded.Mic
+    val Swap get() = if (on) B.Swap else Icons.Rounded.SwapVert
+    val Cards get() = if (on) B.Cards else Icons.Rounded.Style
+    val Sparkle get() = if (on) B.Sparkle else Icons.Rounded.AutoAwesome
+    val Library get() = if (on) B.Library else Icons.Rounded.LibraryMusic
     val Back get() = B.Back
     val Repeat get() = B.Repeat
     val Radio get() = B.Radio
@@ -132,6 +156,45 @@ object HI {
         }
         val Search by lazy { icon("search", line("M11 4.5a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13z", 2.4f), line("M16 16l4.5 4.5", 2.4f)) }
         val Close by lazy { icon("close", line("M6 6l12 12M18 6L6 18", 2.4f)) }
+        val Settings by lazy { icon("settings", fill("M19.08 13.31 L21.30 14.40 L20.27 16.88 L17.93 16.08 L16.08 17.93 L16.88 20.27 L14.40 21.30 L13.31 19.08 L10.69 19.08 L9.60 21.30 L7.12 20.27 L7.92 17.93 L6.07 16.08 L3.73 16.88 L2.70 14.40 L4.92 13.31 L4.92 10.69 L2.70 9.60 L3.73 7.12 L6.07 7.92 L7.92 6.07 L7.12 3.73 L9.60 2.70 L10.69 4.92 L13.31 4.92 L14.40 2.70 L16.88 3.73 L16.08 6.07 L17.93 7.92 L20.27 7.12 L21.30 9.60 L19.08 10.69zM12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6z", edge = 1.2f, evenOdd = true)) }
+        val Refresh by lazy { icon("refresh", line("M19.5 12a7.5 7.5 0 1 1-2.2-5.3"), fill("M20 4v5h-5z", edge = 1.4f)) }
+        val Stats by lazy {
+            icon("stats",
+                fill("M6.6 12h0a1.6 1.6 0 0 1 1.6 1.6v3.8A1.6 1.6 0 0 1 6.6 19h0A1.6 1.6 0 0 1 5 17.4v-3.8A1.6 1.6 0 0 1 6.6 12z"),
+                fill("M12 5h0a1.6 1.6 0 0 1 1.6 1.6v10.8A1.6 1.6 0 0 1 12 19h0a1.6 1.6 0 0 1-1.6-1.6V6.6A1.6 1.6 0 0 1 12 5z"),
+                fill("M17.4 9h0a1.6 1.6 0 0 1 1.6 1.6v6.8a1.6 1.6 0 0 1-1.6 1.6h0a1.6 1.6 0 0 1-1.6-1.6v-6.8A1.6 1.6 0 0 1 17.4 9z"))
+        }
+        val Star by lazy { icon("star", fill("M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z", edge = 1.6f)) }
+        val StarOutline by lazy { icon("star-o", line("M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z", 2.0f)) }
+        val Edit by lazy { icon("edit", fill("M15.2 4.8a2 2 0 0 1 2.8 0l1.2 1.2a2 2 0 0 1 0 2.8L9 19H5v-4z", edge = 1.4f)) }
+        val Broom by lazy {
+            icon("broom",
+                line("M12 3v7"),
+                fill("M7.5 10h9a1 1 0 0 1 1 1v2h-11v-2a1 1 0 0 1 1-1z"),
+                fill("M6 14.5h12l-1 5.5H7z", edge = 1.4f))
+        }
+        val Mic by lazy {
+            icon("mic",
+                fill("M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z"),
+                line("M6.5 11a5.5 5.5 0 0 0 11 0"), line("M12 16.5V20.5"))
+        }
+        val Swap by lazy { icon("swap", line("M8 18V6M4.5 9.5L8 6l3.5 3.5M16 6v12M12.5 14.5L16 18l3.5-3.5")) }
+        val Cards by lazy {
+            icon("cards",
+                line("M4 8v10"),
+                fill("M9 4h9a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"))
+        }
+        val Sparkle by lazy {
+            icon("sparkle",
+                fill("M10.5 3l1.7 4.6 4.6 1.7-4.6 1.7-1.7 4.6-1.7-4.6L4.2 9.3l4.6-1.7z", edge = 1.2f),
+                fill("M17.5 13.5l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z", edge = 1.0f))
+        }
+        val Library by lazy {
+            icon("library",
+                line("M3.5 7.5v11a2 2 0 0 0 2 2h11"),
+                fill("M9 3h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" +
+                    "M13.2 6.5v4.6a2 2 0 1 0 1.3 1.9V8.6h2.3V6.5z", evenOdd = true))
+        }
         val Back by lazy { icon("back", line("M14.5 5.5L8 12l6.5 6.5", 2.4f)) }
         val Down by lazy { icon("down", line("M6 9.5l6 6 6-6", 2.4f)) }
         val Add by lazy { icon("add", line("M12 5v14M5 12h14", 2.4f)) }

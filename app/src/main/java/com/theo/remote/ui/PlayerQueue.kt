@@ -338,7 +338,7 @@ internal fun QueueOverlay(s: TidalRemote.State, onLyrics: (() -> Unit)? = null, 
                     val qscope = rememberCoroutineScope()
                     var filling by remember { mutableStateOf(false) }
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        QueueBigButton(HI.Shuffle, "Lecture aléatoire", if (on) Ok else Txt) { TidalRemote.toggleShuffle() }
+                        QueueBigButton(HI.Shuffle, "Aléatoire", if (on) Ok else Txt) { TidalRemote.toggleShuffle() }
                         // +10 : dix sons proches de celui en cours, tirés de tes favoris
                         QueueBigButton(HI.Add, if (filling) "…" else "+10", Txt, width = 86.dp) {
                             val cur = s.track ?: return@QueueBigButton

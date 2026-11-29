@@ -239,16 +239,16 @@ fun LibraryScreen(s: TidalRemote.State, onOpen: (TidalApi.Playlist) -> Unit) {
             // boutons en haut : Stats à gauche (l'onglet est devenu Cartes), réglages à droite
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // Stats (et Cartes si on n'a gardé que 3 onglets) en boutons ici
-                if (libFlags.songCards || libFlags.threeTabs) GlassCircle(Icons.Rounded.BarChart, "Stats") { Panels.show(Panels.Kind.Stats) }
+                if (libFlags.songCards || libFlags.threeTabs) GlassCircle(HI.Stats, "Stats") { Panels.show(Panels.Kind.Stats) }
                 if (libFlags.threeTabs && libFlags.songCards) {
                     Spacer(Modifier.width(8.dp))
-                    GlassCircle(Icons.Rounded.Style, "Cartes") { Panels.show(Panels.Kind.Cards) }
+                    GlassCircle(HI.Cards, "Cartes") { Panels.show(Panels.Kind.Cards) }
                 }
                 Spacer(Modifier.weight(1f))
-                GlassCircle(Icons.Rounded.Settings, "Réglages") { Panels.show(Panels.Kind.Settings) }
+                GlassCircle(HI.Settings, "Réglages") { Panels.show(Panels.Kind.Settings) }
                 if (loggedIn) {
                     Spacer(Modifier.width(8.dp))
-                    GlassCircle(Icons.Rounded.Refresh, "Resynchroniser") { reload++ }
+                    GlassCircle(HI.Refresh, "Resynchroniser") { reload++ }
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -257,9 +257,9 @@ fun LibraryScreen(s: TidalRemote.State, onOpen: (TidalApi.Playlist) -> Unit) {
             // raccourcis sur une seule ligne fine (au lieu de grandes barres empilées)
             val chips = buildList<Triple<androidx.compose.ui.graphics.vector.ImageVector, String, () -> Unit>> {
                 if (libFlags.djHush && loggedIn) add(Triple(HI.Radio, "DJ Hush", { Panels.show(Panels.Kind.Dj) }))
-                if (libFlags.instantPlaylist && loggedIn) add(Triple(Icons.Rounded.AutoAwesome, "Playlist d'une phrase", { InstantPlaylist.open = true }))
+                if (libFlags.instantPlaylist && loggedIn) add(Triple(HI.Sparkle, "Playlist d'une phrase", { InstantPlaylist.open = true }))
                 if (libFlags.unifiedLibrary) add(Triple(HI.Queue, "Tous tes sons", { Panels.show(Panels.Kind.AllSongs) }))
-                if (libFlags.ratings) add(Triple(Icons.Rounded.Star, "Mes notes", { Panels.show(Panels.Kind.Ratings) }))
+                if (libFlags.ratings) add(Triple(HI.Star, "Mes notes", { Panels.show(Panels.Kind.Ratings) }))
             }
             if (chips.isNotEmpty()) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -317,14 +317,14 @@ fun LibraryScreen(s: TidalRemote.State, onOpen: (TidalApi.Playlist) -> Unit) {
                 val localPls by com.theo.remote.LocalMusic.playlists.collectAsState()
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     LibTile(
-                        "Ma Musique", "Favoris Tidal", HI.Heart,
+                        "Ma musique", "Favoris Tidal", HI.Heart,
                         flatOr(listOf(Color(0xFF5B3CF0), Color(0xFFE0458B)), flat = androidx.compose.ui.graphics.lerp(Ok, Color.Black, 0.55f)),
                         Modifier.weight(1f).cascadeIn(0, "tileFav"),
                     ) { onOpen(FavoritesPlaylist) }
                     LibTile(
                         "Fichiers locaux",
                         if (localTracks.isEmpty()) "Sons du téléphone" else "${localTracks.size} son${if (localTracks.size > 1) "s" else ""} · ${localPls.size} playlist${if (localPls.size > 1) "s" else ""}",
-                        Icons.Rounded.LibraryMusic,
+                        HI.Library,
                         flatOr(listOf(Color(0xFF2E7D6B).copy(alpha = 0.85f), Color(0xFF1B3A4B)), flat = Surface2),
                         Modifier.weight(1f).cascadeIn(1, "tileLocal"),
                     ) { Panels.show(Panels.Kind.Local) }
@@ -400,7 +400,7 @@ private fun LibChip(icon: androidx.compose.ui.graphics.vector.ImageVector, label
     }
 }
 
-/** Tuile de la Biblio (Ma Musique, Fichiers locaux). */
+/** Tuile de la Biblio (Ma musique, Fichiers locaux). */
 @Composable
 private fun LibTile(title: String, sub: String, icon: androidx.compose.ui.graphics.vector.ImageVector, brush: androidx.compose.ui.graphics.Brush, modifier: Modifier, onClick: () -> Unit) {
     val shape = Rounded(20)
@@ -418,7 +418,7 @@ private fun LibTile(title: String, sub: String, icon: androidx.compose.ui.graphi
     }
 }
 
-/** Grande carte « Ma Musique » (tes favoris Tidal). */
+/** Grande carte « Ma musique » (tes favoris Tidal). */
 @Composable
 private fun FavoritesCard(onClick: () -> Unit) {
     val shape = Rounded(18)
@@ -435,7 +435,7 @@ private fun FavoritesCard(onClick: () -> Unit) {
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text("Ma Musique", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Ma musique", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
             Text("Tes titres favoris sur Tidal", color = Txt.copy(alpha = 0.8f), fontSize = 13.sp)
         }
     }
@@ -470,9 +470,9 @@ private fun PlaylistCard(p: TidalApi.Playlist, modifier: Modifier, onLong: (() -
 
 // ---------------------------------------------------------------- une playlist
 
-/** Identifiant spécial : « Ma Musique » (tes favoris Tidal) s'ouvre comme une playlist. */
+/** Identifiant spécial : « Ma musique » (tes favoris Tidal) s'ouvre comme une playlist. */
 const val FAVORITES_ID = "__favorites"
-val FavoritesPlaylist = TidalApi.Playlist(FAVORITES_ID, "Ma Musique", 0, null)
+val FavoritesPlaylist = TidalApi.Playlist(FAVORITES_ID, "Ma musique", 0, null)
 
 private enum class Sort(val label: String) { Recent("Ordre"), Newest("Plus récent"), Oldest("Plus ancien"), EnergyUp("Calme → énervé"), EnergyDown("Énervé → calme"), Title("Titre"), Artist("Artiste"), Album("Album"), Duration("Durée"), Rating("Ta note") }
 
@@ -1033,10 +1033,10 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
         GlassCircle(HI.Down, "Fermer la playlist", backdrop = plGlass) { onBack() }
         Spacer(Modifier.weight(1f))
         if (!editing) {
-            GlassCircle(Icons.Rounded.SwapVert, "Transitions", backdrop = plGlass) { TransitionEdit.forPlaylist(name, shown.ifEmpty { tracks }) }
+            GlassCircle(HI.Swap, "Transitions", backdrop = plGlass) { TransitionEdit.forPlaylist(name, shown.ifEmpty { tracks }) }
             if (!isFav && canWrite && flags.playlistDoctor) {
                 Spacer(Modifier.width(8.dp))
-                GlassCircle(Icons.Rounded.CleaningServices, "Docteur de playlist", backdrop = plGlass) {
+                GlassCircle(HI.Broom, "Docteur de playlist", backdrop = plGlass) {
                     PlaylistDoctorState.open(p) {
                         // playlist nettoyée : on la recharge depuis Tidal
                         cachedTracks.remove(p.id); cachedNext.remove(p.id)
@@ -1047,7 +1047,7 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
             }
             if (!isFav && canWrite) {
                 Spacer(Modifier.width(8.dp))
-                GlassCircle(Icons.Rounded.Edit, "Modifier", backdrop = plGlass) { editing = true; confirmDelete = false }
+                GlassCircle(HI.Edit, "Modifier", backdrop = plGlass) { editing = true; confirmDelete = false }
             }
         }
     }
@@ -1081,7 +1081,7 @@ private fun PlaylistRecs(p: TidalApi.Playlist, tracks: List<TidalApi.Result>, ca
                 Text("Recommandés", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
                 Text("D'après les sons de cette playlist", color = Txt2, fontSize = 13.sp)
             }
-            GlassCircle(Icons.Rounded.Refresh, "Autres suggestions") { round++ }
+            GlassCircle(HI.Refresh, "Autres suggestions") { round++ }
         }
         Spacer(Modifier.height(12.dp))
         val l = recs

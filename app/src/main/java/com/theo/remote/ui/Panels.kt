@@ -99,7 +99,8 @@ fun PanelHost() {
     // garde le dernier panneau affiché pendant l'animation de fermeture
     val last = remember { arrayOf(Panels.Kind.Party) }
     if (which != Panels.Kind.None) last[0] = which
-    val page = flags.pageSheets && last[0] in PageKinds
+    // 3.0 : tout s'ouvre comme une vraie page (flèche retour), plus de fenêtres flottantes
+    val page = flags.pageSheets
     androidx.compose.animation.AnimatedVisibility(
         visible = which != Panels.Kind.None,
         enter = if (page) androidx.compose.animation.slideInHorizontally(spring(dampingRatio = 0.9f, stiffness = 420f)) { it } + androidx.compose.animation.fadeIn()
@@ -172,20 +173,34 @@ fun PanelHost() {
 @Composable
 fun PageBack() {
     if (!LocalPanelPage.current) return
+    BackButton()
+    Spacer(Modifier.height(Space.s))
+}
+
+@Composable
+private fun BackButton() {
     Box(
-        Modifier.size(48.dp).clip(PillShape).background(Color.White.copy(alpha = 0.08f)).bounceClick { Panels.close() },
+        Modifier.size(44.dp).clip(RoundPill).background(Color.White.copy(alpha = 0.08f)).bounceClick { Panels.close() },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(HI.Back, contentDescription = "Retour", tint = Txt, modifier = Modifier.size(26.dp))
+        Icon(HI.Back, contentDescription = "Retour", tint = Txt, modifier = Modifier.size(24.dp))
     }
-    Spacer(Modifier.height(Space.s))
+}
+
+/** Titre d'une page : la flèche retour et le titre sur la même ligne (plus de grand vide). */
+@Composable
+fun PageTitleRow(title: String) {
+    Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        BackButton()
+        Spacer(Modifier.width(14.dp))
+        Text(title, color = Txt, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 @Composable
 fun PanelTitle(title: String) {
     if (LocalPanelPage.current) {
-        PageBack()
-        Text(title, color = Txt, fontSize = 34.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.6).sp)
+        PageTitleRow(title)
         return
     }
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {

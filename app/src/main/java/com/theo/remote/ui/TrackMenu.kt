@@ -82,7 +82,8 @@ object TrackMenu {
 
 @Composable
 fun TrackMenuSheet(backdrop: Backdrop? = null) {
-    val liquid = backdrop != null && liquidOn()
+    // 3.0 : fenêtre en noir pur, comme la file d'attente
+    val liquid = false
     val t by TrackMenu.target.collectAsState()
     var last by remember { mutableStateOf<TrackMenu.Target?>(null) }
     t?.let { last = it }
@@ -124,7 +125,7 @@ fun TrackMenuSheet(backdrop: Backdrop? = null) {
                 Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.45f)))
             }
             Column(
-                (if (liquid) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().background(Color(0xFF15151C)).glass(shape, fill = 0.06f, edge = 0.12f).navigationBarsPadding())
+                (if (liquid) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().background(Color.Black).navigationBarsPadding())
                     .verticalScroll(rememberScrollState())
                     .padding(Space.gutter),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -168,7 +169,7 @@ fun TrackMenuSheet(backdrop: Backdrop? = null) {
                 if (flags.ratings) {
                     val rated by com.theo.remote.Ratings.items.collectAsState()
                     val e = rated[com.theo.remote.Ratings.keyOf(com.theo.remote.Ratings.Kind.Track, x.title, x.artist)]
-                    MenuItem(Icons.Rounded.Star, if (e != null) "Ta note : ${starsLabel(e.stars)}" else "Noter ce son") {
+                    MenuItem(HI.Star, if (e != null) "Ta note : ${starsLabel(e.stars)}" else "Noter ce son") {
                         TrackMenu.close(); com.theo.remote.Ratings.edit(com.theo.remote.Ratings.Kind.Track, x.title, x.artist, x.cover as? String)
                     }
                 }

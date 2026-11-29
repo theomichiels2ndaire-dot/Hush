@@ -650,12 +650,14 @@ private fun MiniPlayer(s: TidalRemote.State, backdrop: Backdrop, onOpen: () -> U
         Box(
             Modifier
                 .align(Alignment.BottomStart)
-                .padding(horizontal = 12.dp)
+                // la barre reste dans la partie droite de la carte (plus de débord sur les coins arrondis)
+                .padding(start = 20.dp, end = 20.dp, bottom = 5.dp)
                 .fillMaxWidth()
-                .height(2.dp)
+                .height(3.dp)
+                .clip(RoundPill)
                 .background(Color.White.copy(alpha = 0.15f)),
         ) {
-            Box(Modifier.fillMaxHeight().fillMaxWidth(progress.coerceIn(0f, 1f)).background(Txt))
+            Box(Modifier.fillMaxHeight().fillMaxWidth(progress.coerceIn(0f, 1f)).clip(RoundPill).background(Txt))
         }
     }
 }
@@ -673,7 +675,7 @@ private fun BottomNav(tab: Tab, backdrop: Backdrop, onLong: (Tab) -> Unit = {}, 
         val nf = com.theo.remote.Features.flags.collectAsState().value
         // mode simple : 3 onglets seulement
         if (nf.simpleMode || nf.threeTabs) emptyList()
-        else listOf(if (nf.songCards) Tab.Cards to (Icons.Rounded.Style to "Cartes") else Tab.Stats to (Icons.Rounded.BarChart to "Stats"))
+        else listOf(if (nf.songCards) Tab.Cards to (HI.Cards to "Cartes") else Tab.Stats to (HI.Stats to "Stats"))
     }
     val shape = RoundPill
     val tint = CoverTint.current()

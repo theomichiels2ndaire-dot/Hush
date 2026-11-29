@@ -61,7 +61,7 @@ object TidalRemote {
         val queue: List<QueueEntry> = emptyList(),
         val activeQueueId: Long = -1,
         val shuffle: Boolean = false,
-        /** Le son est-il dans « Ma Musique » sur Tidal ? (null = Tidal ne le dit pas) */
+        /** Le son est-il dans « Ma musique » sur Tidal ? (null = Tidal ne le dit pas) */
         val tidalFavorite: Boolean? = null,
         val autoMix: Boolean = true,
         /** La position avance vraiment (lecture, pas chargement). */
@@ -80,7 +80,7 @@ object TidalRemote {
 
     internal const val FAVORITE_ACTION = "com.aspiro.tidal.player.action.TOGGLE_FAVORITE"
 
-    /** Lit l'état « Ma Musique » dans le libellé du bouton de Tidal (« Supprimer de… » = déjà ajouté). */
+    /** Lit l'état « Ma musique » dans le libellé du bouton de Tidal (« Supprimer de… » = déjà ajouté). */
     internal fun favoriteFrom(pb: PlaybackState?): Boolean? {
         val a = pb?.customActions?.firstOrNull { it.action == FAVORITE_ACTION } ?: return null
         val n = a.name?.toString()?.lowercase(Locale.ROOT) ?: return null
@@ -91,7 +91,7 @@ object TidalRemote {
         }
     }
 
-    /** Ajoute / retire le son en cours de « Ma Musique » sur Tidal. */
+    /** Ajoute / retire le son en cours de « Ma musique » sur Tidal. */
     fun toggleTidalFavorite(): Boolean {
         val a = controller?.playbackState?.customActions?.firstOrNull { it.action == FAVORITE_ACTION } ?: return false
         controls?.sendCustomAction(a, null)

@@ -199,7 +199,7 @@ fun AlarmPanel() {
         Label("Me réveiller avec")
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             item { Choice("Mon dernier son", source == "last") { source = "last" } }
-            item { Choice("Ma Musique (aléatoire)", source == "favorites") { source = "favorites" } }
+            item { Choice("Ma musique (aléatoire)", source == "favorites") { source = "favorites" } }
             items(playlists.orEmpty(), key = { it.id }) { p ->
                 Choice(p.name, source == "playlist" && playlist == p.name) { source = "playlist"; playlist = p.name }
             }

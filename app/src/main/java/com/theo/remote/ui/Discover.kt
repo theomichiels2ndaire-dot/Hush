@@ -199,7 +199,7 @@ fun HiddenGemCard() {
                 Box(
                     Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp).size(24.dp).clip(PillShape).background(Ok),
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.Star, contentDescription = null, tint = Ink, modifier = Modifier.size(14.dp)) }
+                ) { Icon(HI.Star, contentDescription = null, tint = Ink, modifier = Modifier.size(14.dp)) }
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
@@ -596,9 +596,9 @@ fun StatsEntry(emoji: String, title: String, sub: String, kind: Panels.Kind) {
         val ic = when (emoji) {
             "🤝" -> Icons.Rounded.Groups
             "💬" -> HI.Lyrics
-            "⭐" -> Icons.Rounded.StarOutline
+            "⭐" -> HI.StarOutline
             "💿" -> Icons.Rounded.Album
-            "🎤" -> Icons.Rounded.Mic
+            "🎤" -> HI.Mic
             else -> Icons.Rounded.MusicNote
         }
         Icon(ic, contentDescription = null, tint = Ok, modifier = Modifier.size(26.dp))

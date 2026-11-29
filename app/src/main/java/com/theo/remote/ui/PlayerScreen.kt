@@ -1081,14 +1081,14 @@ internal fun QualityBadge(title: String?, artist: String?) {
 
 
 /**
- * Cœur : ajoute/retire le son de « Ma Musique » sur Tidal quand c'est possible,
+ * Cœur : ajoute/retire le son de « Ma musique » sur Tidal quand c'est possible,
  * et garde la liste « Titres likés » de Hush synchronisée.
  */
 fun toggleHeart(s: TidalRemote.State, t: TidalRemote.Track) {
     val before = s.tidalFavorite ?: History.isLiked(t.title, t.artist)
     if (TidalRemote.toggleTidalFavorite()) {
         History.setLike(t.title, t.artist, !before)
-        TidalRemote.showToast(if (before) "Retiré de Ma Musique" else "Ajouté à Ma Musique")
+        TidalRemote.showToast(if (before) "Retiré de Ma musique" else "Ajouté à Ma musique")
     } else {
         History.toggleLike(t.title, t.artist)
     }
@@ -1258,7 +1258,7 @@ fun PlayerGlassOverlays(glass: Backdrop) {
                         val on = i <= stars
                         val sc by animateFloatAsState(if (i == stars) 1.25f else 1f, label = "gs$i")
                         Icon(
-                            Icons.Rounded.Star, contentDescription = null,
+                            HI.Star, contentDescription = null,
                             tint = if (on) Txt else Color.White.copy(alpha = 0.22f),
                             modifier = Modifier.size(34.dp).graphicsLayer { scaleX = sc; scaleY = sc },
                         )

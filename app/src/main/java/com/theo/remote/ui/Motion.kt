@@ -1,5 +1,7 @@
 package com.theo.remote.ui
 
+import androidx.compose.foundation.border
+
 import androidx.compose.runtime.collectAsState
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.LinearEasing
@@ -582,14 +584,9 @@ fun GlassPlate(
     backdrop: Backdrop? = LocalMainGlass.current,
     content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
 ) {
-    val liquid = backdrop != null && liquidOn()
-    Box(modifier.then(if (liquid) Modifier.shadow(26.dp, shape) else Modifier).clip(shape)) {
-        if (liquid) {
-            LiquidGlass(backdrop!!, shape, cornerRadius = corner, modifier = Modifier.matchParentSize(), blur = 18.dp, depth = 22.dp, refraction = 16.dp, chroma = 0.25f)
-            Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f)))
-        } else {
-            Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Color(0xFF15151C)).glass(shape, fill = 0.06f, edge = 0.12f))
-        }
+    // 3.0 : toutes les fenêtres du bas sont en noir pur, comme la file d'attente
+    Box(modifier.shadow(26.dp, shape).clip(shape)) {
+        Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Color.Black).border(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.08f), shape))
         content()
     }
 }

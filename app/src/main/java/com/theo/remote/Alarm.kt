@@ -31,7 +31,7 @@ object Alarm {
         val hour: Int = 7,
         val minute: Int = 30,
         val days: Set<Int> = setOf(Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY, Calendar.THURSDAY, Calendar.FRIDAY),
-        /** "last" (dernier son), "favorites" (Ma Musique) ou "playlist" */
+        /** "last" (dernier son), "favorites" (Ma musique) ou "playlist" */
         val source: String = "last",
         val playlist: String? = null,
         /** volume final, en % du maximum */

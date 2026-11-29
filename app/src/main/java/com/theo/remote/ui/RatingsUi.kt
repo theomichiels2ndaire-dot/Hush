@@ -73,9 +73,9 @@ import java.util.Locale
 @Composable
 private fun StarIcon(fill: Float, size: Dp, color: Color) {
     Box(Modifier.size(size)) {
-        Icon(Icons.Rounded.Star, contentDescription = null, tint = Color.White.copy(alpha = 0.16f), modifier = Modifier.size(size))
+        Icon(HI.Star, contentDescription = null, tint = Color.White.copy(alpha = 0.16f), modifier = Modifier.size(size))
         if (fill > 0f) Icon(
-            Icons.Rounded.Star, contentDescription = null, tint = color,
+            HI.Star, contentDescription = null, tint = color,
             modifier = Modifier.size(size).drawWithContent { clipRect(right = this.size.width * fill) { this@drawWithContent.drawContent() } },
         )
     }
@@ -122,7 +122,7 @@ private fun RatingStars(title: String, artist: String, color: Color) {
     val items by Ratings.items.collectAsState()
     val e = remember(items, title, artist) { Ratings.track(title, artist) } ?: return
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 6.dp)) {
-        Icon(Icons.Rounded.Star, contentDescription = "Ta note", tint = color, modifier = Modifier.size(13.dp))
+        Icon(HI.Star, contentDescription = "Ta note", tint = color, modifier = Modifier.size(13.dp))
         Spacer(Modifier.width(2.dp))
         Text(starsLabel(e.stars).removeSuffix("/5"), color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold)
     }
@@ -229,7 +229,7 @@ fun RatingsLibRow() {
             .bounceClick(pressedScale = 0.97f) { Panels.show(Panels.Kind.Ratings) }.padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Rounded.Star, contentDescription = null, tint = Txt, modifier = Modifier.size(22.dp))
+        Icon(HI.Star, contentDescription = null, tint = Txt, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text("Mes notes", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
@@ -393,7 +393,7 @@ fun QuickRateStar(title: String?, artist: String?) {
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            if (current != null) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+            if (current != null) HI.Star else HI.StarOutline,
             contentDescription = if (current != null) "Ta note : ${starsLabel(current.stars)}" else "Noter ce son",
             tint = if (current != null) Txt else Txt.copy(alpha = 0.75f), modifier = Modifier.size(26.dp),
         )
@@ -413,7 +413,7 @@ fun QuickRateStar(title: String?, artist: String?) {
                         val on = i <= value
                         val sc by androidx.compose.animation.core.animateFloatAsState(if (i == value) 1.25f else 1f, label = "qs$i")
                         Icon(
-                            Icons.Rounded.Star, contentDescription = null,
+                            HI.Star, contentDescription = null,
                             tint = if (on) Txt else Color.White.copy(alpha = 0.16f),
                             modifier = Modifier.size(34.dp).graphicsLayer { scaleX = sc; scaleY = sc },
                         )
@@ -489,7 +489,7 @@ fun RatePromptBubble() {
                             RatePrompt.ask.value = null
                         },
                         contentAlignment = Alignment.Center,
-                    ) { Icon(Icons.Rounded.StarBorder, contentDescription = "$i étoile${if (i > 1) "s" else ""}", tint = Txt, modifier = Modifier.size(26.dp)) }
+                    ) { Icon(HI.StarOutline, contentDescription = "$i étoile${if (i > 1) "s" else ""}", tint = Txt, modifier = Modifier.size(26.dp)) }
                 }
             }
             Box(

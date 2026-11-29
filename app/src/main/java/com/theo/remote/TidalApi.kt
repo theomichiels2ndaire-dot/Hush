@@ -465,7 +465,7 @@ object TidalApi {
     }
 
 
-    // ------------------------------------------------------------------ « Ma Musique » (favoris)
+    // ------------------------------------------------------------------ « Ma musique » (favoris)
 
     /** Une page de tes titres favoris (les plus récents d'abord). */
     /** Sons similaires à un titre (relation « similarTracks » du catalogue). */

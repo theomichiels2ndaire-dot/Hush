@@ -416,6 +416,7 @@ fun CardsScreen() = CardEffects {
         ) {
             item {
                 Column(Modifier.padding(horizontal = 4.dp)) {
+                    PageBack()
                     Text("${cards.size} son${if (cards.size > 1) "s" else ""} classé${if (cards.size > 1) "s" else ""}", color = Txt2, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     Text("Cartes", color = Txt, fontSize = 40.sp, fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
                 }
