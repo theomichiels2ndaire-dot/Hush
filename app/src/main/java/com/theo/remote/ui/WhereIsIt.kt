@@ -101,7 +101,23 @@ object WhereIsIt {
     }
 
     /** Cherche le son dans toutes tes playlists. [progress] (faites, total). */
-    suspend fun find(ctx: Context, t: Target, progress: (Int, Int) -> Unit): List<TidalApi.Playlist> = withContext(Dispatchers.IO) {
+    /**
+     * Réponse immédiate, sans réseau : ce qu'on sait déjà (index gardé sur le téléphone,
+     * playlists déjà chargées en entier). La recherche complète vient compléter ensuite.
+     */
+    suspend fun quick(ctx: Context, t: Target): Set<String> = withContext(Dispatchers.IO) {
+        loadDisk(ctx)
+        val k = key(t.title, t.artist)
+        val out = HashSet<String>()
+        PlaylistStore.list.value.orEmpty().forEach { p ->
+            val idx = synchronized(mem) { mem[p.id] }
+            if (idx != null && (k in idx.keys || (t.id != null && t.id in idx.ids))) out += p.id
+            PlaylistFull.inMemory(p.id)?.let { tr -> if (tr.any { (t.id != null && it.id == t.id) || key(it.title, it.artistLine) == k }) out += p.id }
+        }
+        out
+    }
+
+    suspend fun find(ctx: Context, t: Target, onHit: (String) -> Unit = {}, progress: (Int, Int) -> Unit): List<TidalApi.Playlist> = withContext(Dispatchers.IO) {
         loadDisk(ctx)
         PlaylistStore.load()
         val pls = PlaylistStore.list.value.orEmpty()
@@ -117,7 +133,7 @@ object WhereIsIt {
                             Index(p.count, tr.map { key(it.title, it.artistLine) }.toSet(), tr.map { it.id }.toSet()).also { synchronized(mem) { mem[p.id] = it } }
                         }.getOrNull()
                         synchronized(this@WhereIsIt) { done++; progress(done, pls.size) }
-                        if (idx != null && (k in idx.keys || (t.id != null && t.id in idx.ids))) p else null
+                        if (idx != null && (k in idx.keys || (t.id != null && t.id in idx.ids))) p.also { onHit(it.id) } else null
                     }
                 }
             }.awaitAll().filterNotNull()

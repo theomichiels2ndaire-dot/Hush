@@ -197,8 +197,13 @@ fun PlaylistPicker() {
         already = emptySet()
         val one = tracks?.singleOrNull() ?: return@LaunchedEffect
         checking = true
-        already = runCatching { WhereIsIt.find(ctx, WhereIsIt.Target(one.title, one.artistLine, one.id)) { _, _ -> } }
-            .getOrDefault(emptyList()).map { it.id }.toSet()
+        val target = WhereIsIt.Target(one.title, one.artistLine, one.id)
+        // d'abord ce qu'on sait déjà (instantané), puis chaque playlist cochée dès qu'elle est vérifiée
+        already = runCatching { WhereIsIt.quick(ctx, target) }.getOrDefault(emptySet())
+        val found = runCatching {
+            WhereIsIt.find(ctx, target, onHit = { id -> kotlinx.coroutines.MainScope().launch { already = already + id } }) { _, _ -> }
+        }.getOrNull()
+        if (found != null) already = already + found.map { it.id }
         checking = false
     }
 
