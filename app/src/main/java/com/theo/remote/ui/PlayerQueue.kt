@@ -1,5 +1,6 @@
 package com.theo.remote.ui
 
+import com.theo.remote.toggleShuffle
 import com.theo.remote.moveInContext
 import com.theo.remote.removeFromContext
 import com.theo.remote.takeOverTidalQueue
@@ -146,55 +147,40 @@ internal fun QueueOverlay(s: TidalRemote.State, onLyrics: (() -> Unit)? = null, 
             exit = slideOutVertically(tween(240)) { it },
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
-            val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+            val shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
             SwipeDismissible(onDismiss = { close() }) {
+                Box(Modifier.fillMaxWidth().fillMaxHeight(0.68f).clip(shape).background(SheetBg)) {
                 Column(
                     Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 640.dp)
-                        .clip(shape)
-                        .background(Color(0xFF15161D).copy(alpha = 0.94f))
-                        .glass(shape, fill = 0.04f, edge = 0.12f)
+                        .fillMaxSize()
                         .navigationBarsPadding()
                         .padding(horizontal = 20.dp, vertical = 12.dp),
                 ) {
-                    Box(Modifier.align(Alignment.CenterHorizontally).size(width = 40.dp, height = 5.dp).clip(PillShape).background(Color.White.copy(alpha = 0.25f)))
-                    Spacer(Modifier.height(16.dp))
-                    val qf by com.theo.remote.Features.flags.collectAsState()
+                    Box(Modifier.align(Alignment.CenterHorizontally).size(width = 44.dp, height = 5.dp).clip(RoundPill).background(Color.White.copy(alpha = 0.35f)))
+                    Spacer(Modifier.height(20.dp))
+                    val qf0 by com.theo.remote.Features.flags.collectAsState()
+                    // façon Spotify : toujours en liste
+                    val qf = qf0.copy(queueCovers = false)
+                    Text("File d'attente", color = Txt, fontSize = 28.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.4).sp)
+                    Spacer(Modifier.height(6.dp))
+                    val qctx0 = LocalContext.current
+                    val plId by NowPlaylist.id.collectAsState()
+                    val dj by com.theo.remote.DjHush.state.collectAsState()
+                    val plName = remember(plId, dj.on) {
+                        when {
+                            dj.on -> "DJ Hush"
+                            plId != null -> PlaylistStore.list.value?.firstOrNull { it.id == plId }?.name ?: "Ta playlist"
+                            else -> "Lecture en cours"
+                        }
+                    }
+                    var out by remember { mutableStateOf(outputLabel(qctx0)) }
+                    LaunchedEffect(Unit) { while (true) { delay(3000); out = outputLabel(qctx0) } }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("File d'attente", color = Txt, fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.4).sp, modifier = Modifier.weight(1f))
-                        // 2.0 : passer aux paroles sans revenir au lecteur
-                        if (onLyrics != null) {
-                            Box(
-                                Modifier.height(40.dp).clip(PillShape).background(Color.White.copy(alpha = 0.08f))
-                                    .bounceClick { onLyrics() }.padding(horizontal = 14.dp),
-                                contentAlignment = Alignment.Center,
-                            ) { Text("Paroles", color = Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
-                            Spacer(Modifier.width(8.dp))
-                        }
-                        // passer de la liste aux pochettes (et inversement)
-                        Box(
-                            Modifier.size(40.dp).clip(PillShape).background(Color.White.copy(alpha = 0.08f))
-                                .bounceClick { com.theo.remote.Features.set(qf.copy(queueCovers = !qf.queueCovers)) },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                if (qf.queueCovers) Icons.Rounded.ViewAgenda else Icons.Rounded.GridView,
-                                contentDescription = if (qf.queueCovers) "Afficher en liste" else "Afficher en pochettes",
-                                tint = Txt, modifier = Modifier.size(20.dp),
-                            )
-                        }
-                        if (upNext.isNotEmpty() || ctxQueue.isNotEmpty() || mixUp.isNotEmpty()) {
-                            Spacer(Modifier.width(8.dp))
-                            var confirm by remember { mutableStateOf(false) }
-                            LaunchedEffect(confirm) { if (confirm) { delay(3000); confirm = false } }
-                            Box(
-                                Modifier.height(40.dp).clip(PillShape).background(Color.White.copy(alpha = 0.08f))
-                                    .bounceClick { if (confirm) { TidalRemote.clearQueue(); confirm = false } else confirm = true }
-                                    .padding(horizontal = 14.dp),
-                                contentAlignment = Alignment.Center,
-                            ) { Text(if (confirm) "Sûr ?" else "Vider", color = Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
-                        }
+                        Text(plName, color = Txt2, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        Text("  •  ", color = Txt2, fontSize = 16.sp)
+                        Icon(out.second, contentDescription = null, tint = Ok, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text(out.first, color = Ok, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Spacer(Modifier.height(12.dp))
                     // pochettes des sons de la file Tidal : donnée par Tidal, sinon retrouvée dans la playlist en cours ou ton historique
@@ -219,43 +205,52 @@ internal fun QueueOverlay(s: TidalRemote.State, onLyrics: (() -> Unit)? = null, 
                             null -> ctxQueue.firstOrNull()?.let { Triple(it.title, it.artist, null) }
                                 ?: tidalAhead.firstOrNull()?.let { Triple(it.title, it.subtitle, tidalCover(it)) }
                         }
-                    // le son en cours, en petite carte avec sa progression
+                    // le son en cours : titre en couleur, bouton lecture rond à droite
                     s.track?.let { cur ->
-                        Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.06f)).padding(10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Cover(bitmap = cur.art, radius = 10.dp, modifier = Modifier.size(48.dp))
-                            Spacer(Modifier.width(12.dp))
+                        Row(Modifier.fillMaxWidth().height(UpNextRowH), verticalAlignment = Alignment.CenterVertically) {
+                            Cover(bitmap = cur.art, radius = 6.dp, modifier = Modifier.size(QCover))
+                            Spacer(Modifier.width(16.dp))
                             Column(Modifier.weight(1f)) {
-                                Text("En cours", color = Ok, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                Text(cur.title, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                if (cur.artist.isNotBlank()) Text(cur.artist, color = Txt2, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(cur.title, color = Ok, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                if (cur.artist.isNotBlank()) Text(cur.artist, color = Txt2, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Box(
+                                Modifier.size(46.dp).clip(RoundPill).background(Color.White).bounceClick(pressedScale = 0.88f) { TidalRemote.playPause() },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(if (s.isPlaying) HI.Pause else HI.Play, contentDescription = if (s.isPlaying) "Pause" else "Lecture", tint = Color.Black, modifier = Modifier.size(24.dp))
                             }
                         }
                     }
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(8.dp))
                     // toute la file défile d'un bloc (À suivre + la suite)
                     val scroll = androidx.compose.foundation.rememberScrollState()
                     DismissWhenAtTop(scroll)
                     Column(Modifier.weight(1f, fill = false).verticalScroll(scroll)) {
                     if (upNext.isNotEmpty()) {
-                        QueueHeader("À suivre", upNext.size)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f)) { QueueHeader("Suivant dans la file", null) }
+                            var confirm by remember { mutableStateOf(false) }
+                            LaunchedEffect(confirm) { if (confirm) { delay(3000); confirm = false } }
+                            Text(
+                                if (confirm) "Sûr ?" else "Effacer", color = Txt2, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clip(RoundPill).bounceClick { if (confirm) { TidalRemote.clearQueue(); confirm = false } else confirm = true }.padding(horizontal = 8.dp, vertical = 6.dp),
+                            )
+                        }
                         Spacer(Modifier.height(if (qf.queueCovers) 10.dp else 4.dp))
                         if (qf.queueCovers) CoverQueueGrid(upNext) else ReorderableUpNext(upNext)
                         val after = if (mixUp.isNotEmpty()) mixUp.size else if (ctxQueue.isNotEmpty()) ctxQueue.size else tidalAhead.size
                         if (after > 0) {
                             Spacer(Modifier.height(14.dp))
-                            Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.08f)))
-                            Spacer(Modifier.height(14.dp))
-                            QueueHeader("Ensuite", after)
+                            FromHeader(s.shuffle, plName)
                             Spacer(Modifier.height(if (qf.queueCovers) 10.dp else 4.dp))
                         }
                     }
                     if (mixUp.isNotEmpty()) {
                         // playlist lancée par Hush : on montre la vraie suite de la playlist (pas la file interne de Tidal)
                         if (upNext.isEmpty()) {
-                            QueueHeader("Ensuite" + if (s.shuffle) " · aléatoire" else "", mixUp.size)
+                            FromHeader(s.shuffle, plName)
                             Spacer(Modifier.height(4.dp))
                         }
                         if (qf.queueCovers) CoverStaticGrid(mixUp.map { e ->
@@ -287,7 +282,7 @@ internal fun QueueOverlay(s: TidalRemote.State, onLyrics: (() -> Unit)? = null, 
                     } else if (ctxQueue.isNotEmpty()) {
                         // ce que tu écoutais avant que la file passe devant : Hush le reprend ensuite
                         if (upNext.isEmpty()) {
-                            QueueHeader("Ensuite", ctxQueue.size)
+                            FromHeader(s.shuffle, plName)
                             Spacer(Modifier.height(4.dp))
                         }
                         // ta lecture reprise par Hush : se réordonne et se retire comme le reste
@@ -312,7 +307,7 @@ internal fun QueueOverlay(s: TidalRemote.State, onLyrics: (() -> Unit)? = null, 
                         // le premier est déjà en grand au-dessus : la liste commence au suivant
                         val rest = tidalAhead
                         if (upNext.isEmpty() && rest.isNotEmpty()) {
-                            QueueHeader("Ensuite", rest.size)
+                            FromHeader(s.shuffle, plName)
                             Spacer(Modifier.height(if (qf.queueCovers) 10.dp else 4.dp))
                         }
                         if (qf.queueCovers) CoverStaticGrid(rest.map { Triple(it.title, it.subtitle, tidalCover(it)) }) { i -> rest.getOrNull(i)?.let { TidalRemote.skipToQueueItem(it.id) } }
@@ -348,8 +343,28 @@ internal fun QueueOverlay(s: TidalRemote.State, onLyrics: (() -> Unit)? = null, 
                         }
                         PillButton("Sons similaires", filled = false) { TidalRemote.playSimilar(); close() }
                     }
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(110.dp))
                     } // fin de la zone qui défile
+                }
+                // en bas, posé par-dessus la liste : le bouton aléatoire (vert quand il est actif)
+                Box(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, SheetBg, SheetBg)))
+                        .navigationBarsPadding().padding(top = 18.dp, bottom = 14.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val on = s.shuffle
+                    Column(
+                        Modifier.width(176.dp).height(86.dp).clip(Rounded(14)).background(Color.White.copy(alpha = 0.09f))
+                            .bounceClick(pressedScale = 0.96f) { TidalRemote.toggleShuffle() },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(HI.Shuffle, contentDescription = null, tint = if (on) Ok else Txt, modifier = Modifier.size(30.dp))
+                        Spacer(Modifier.height(6.dp))
+                        Text("Lecture aléatoire", color = if (on) Ok else Txt, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
                 }
             }
         }
@@ -475,7 +490,9 @@ private fun CoverStaticGrid(items: List<Triple<String, String, String?>>, onTap:
 
 // ---------------------------------------------------------------- file « À suivre » réorganisable
 
-private val UpNextRowH = 58.dp
+private val UpNextRowH = 76.dp
+private val QCover = 60.dp
+private val SheetBg = Color(0xFF242424)
 
 /**
  * File « À suivre » : on déplace un son en tirant la poignée ≡,
@@ -542,7 +559,7 @@ private fun ReorderableRows(list: List<QRow>, onMove: (Int, Int) -> Unit, onRemo
                     Row(
                         Modifier.fillMaxWidth().height(UpNextRowH)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(if (dragging) Color(0xFF2E2F3D) else Color(0xFF15161D))
+                            .background(if (dragging) Color(0xFF3A3A3A) else SheetBg)
                             // maintenir n'importe où sur la ligne puis glisser : on déplace le son
                             .pointerInput(list.size, i) {
                                 detectDragGesturesAfterLongPress(
@@ -557,14 +574,14 @@ private fun ReorderableRows(list: List<QRow>, onMove: (Int, Int) -> Unit, onRemo
                                 ) { c, d -> c.consume(); dragY += d.y }
                             }
                             .then(if (onTap != null) Modifier.bounceClick(pressedScale = 0.98f) { onTap(i) } else Modifier)
-                            .padding(horizontal = 4.dp),
+                            .padding(end = 0.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Cover(model = r.cover, radius = 8.dp, modifier = Modifier.size(44.dp).shadow(if (dragging) 10.dp else 4.dp, RoundedCornerShape(8.dp)))
-                        Spacer(Modifier.width(10.dp))
+                        Cover(model = r.cover, radius = 6.dp, modifier = Modifier.size(QCover).shadow(if (dragging) 10.dp else 0.dp, RoundedCornerShape(6.dp)))
+                        Spacer(Modifier.width(16.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(r.title, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            if (r.artist.isNotBlank()) Text(r.artist, color = Txt2, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(r.title, color = Txt, fontSize = 18.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (r.artist.isNotBlank()) Text(r.artist, color = Txt2, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         r.result?.let { RatingBadge(it.title, it.artistLine) }
                         // poignée : on la tient et on déplace
@@ -595,7 +612,7 @@ private fun ReorderableRows(list: List<QRow>, onMove: (Int, Int) -> Unit, onRemo
                             },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(Icons.Rounded.DragHandle, contentDescription = "Déplacer", tint = Txt2, modifier = Modifier.size(22.dp))
+                            Icon(Icons.Rounded.DragHandle, contentDescription = "Déplacer", tint = Txt3, modifier = Modifier.size(26.dp))
                         }
                     }
                 }
@@ -604,12 +621,27 @@ private fun ReorderableRows(list: List<QRow>, onMove: (Int, Int) -> Unit, onRemo
     }
 }
 
+/** « Lecture aléatoire à partir de : » (ou « Lecture à partir de : ») suivi de la playlist. */
+@Composable
+private fun FromHeader(shuffle: Boolean, from: String) {
+    Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (shuffle) {
+            Icon(HI.Shuffle, contentDescription = null, tint = Txt2, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(
+            (if (shuffle) "Lecture aléatoire à partir de : " else "Lecture à partir de : ") + from,
+            color = Txt2, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
 /** Titre discret d'une partie de la file, avec le nombre de sons. */
 @Composable
 private fun QueueHeader(title: String, count: Int?) {
     Text(
         title + if (count != null && count > 0) " · $count" else "",
-        color = Txt2, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        color = Txt, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
     )
 }
 

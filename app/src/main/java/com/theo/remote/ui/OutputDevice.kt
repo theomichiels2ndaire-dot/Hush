@@ -133,3 +133,6 @@ fun DeviceButton() {
         Icon(out.icon, contentDescription = "Appareil : ${out.name}. Toucher pour changer", tint = Txt.copy(alpha = 0.85f), modifier = Modifier.size(17.dp))
     }
 }
+
+/** Nom et icône de la sortie en cours (pour la ligne sous « File d'attente »). */
+internal fun outputLabel(ctx: Context): Pair<String, ImageVector> = currentOutput(ctx).let { it.name to it.icon }
