@@ -260,6 +260,7 @@ fun LibraryScreen(s: TidalRemote.State, onOpen: (TidalApi.Playlist) -> Unit) {
                 if (libFlags.instantPlaylist && loggedIn) add(Triple(HI.Sparkle, "Playlist d'une phrase", { InstantPlaylist.open = true }))
                 if (libFlags.unifiedLibrary) add(Triple(HI.Queue, "Tous tes sons", { Panels.show(Panels.Kind.AllSongs) }))
                 if (libFlags.ratings) add(Triple(HI.Star, "Mes notes", { Panels.show(Panels.Kind.Ratings) }))
+                if (libFlags.musicMap) add(Triple(HI.Globe, "Ta carte", { Panels.show(Panels.Kind.MusicMap) }))
             }
             if (chips.isNotEmpty()) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1034,6 +1035,8 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
         Spacer(Modifier.weight(1f))
         if (!editing) {
             GlassCircle(HI.Swap, "Transitions", backdrop = plGlass) { TransitionEdit.forPlaylist(name, shown.ifEmpty { tracks }) }
+            Spacer(Modifier.width(8.dp))
+            GlassCircle(HI.Flow, "Ordre parfait", backdrop = plGlass) { FlowUi.open(name, shown.ifEmpty { tracks }, canWrite) }
             if (!isFav && canWrite && flags.playlistDoctor) {
                 Spacer(Modifier.width(8.dp))
                 GlassCircle(HI.Broom, "Docteur de playlist", backdrop = plGlass) {

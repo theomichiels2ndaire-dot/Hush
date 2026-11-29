@@ -47,6 +47,9 @@ class LockPlayerActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() { super.onResume(); HandWave.start(this) }
+    override fun onPause() { HandWave.stop(); super.onPause() }
+
     private fun unlock() {
         val km = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
         if (Build.VERSION.SDK_INT >= 26 && km.isKeyguardLocked) {

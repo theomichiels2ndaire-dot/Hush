@@ -1,5 +1,7 @@
 package com.theo.remote.ui
 
+import androidx.compose.foundation.horizontalScroll
+
 import com.theo.remote.playExact
 
 import androidx.compose.foundation.background
@@ -264,10 +266,11 @@ fun SoundPanel() {
             val shape = Rounded(22)
             Column(Modifier.fillMaxWidth().glass(shape, fill = 0.07f, edge = 0.12f).padding(Space.m), verticalArrangement = Arrangement.spacedBy(Space.s)) {
                 Text("Basses", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Normal", "+1", "+2", "+3").forEachIndexed { i, l -> Pick(l, bass == i) { com.theo.remote.AudioFx.setBass(i) } }
+                // 7 niveaux : du léger au très lourd
+                Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    (0..com.theo.remote.AudioFx.BASS_MAX).forEach { i -> Pick(if (i == 0) "Normal" else "+$i", bass == i) { com.theo.remote.AudioFx.setBass(i) } }
                 }
-                Text("Raccourci : le bouton ≋ dans le lecteur.", color = Txt3, fontSize = 12.sp)
+                Text("Au-delà de +4, le son peut devenir très lourd selon tes écouteurs. Raccourci : le bouton ≋ dans le lecteur.", color = Txt3, fontSize = 12.sp, lineHeight = 17.sp)
             }
         }
         if (f.spatial) item {

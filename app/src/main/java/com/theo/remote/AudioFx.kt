@@ -24,7 +24,7 @@ object AudioFx {
     enum class Status { Off, Tidal, Global, Blocked }
 
     private val _bass = MutableStateFlow(0)
-    /** 0 = normal, 1..3 = basses + */
+    /** 0 = normal, 1..7 = basses + */
     val bass: StateFlow<Int> = _bass
     private val _spatial = MutableStateFlow(false)
     val spatial: StateFlow<Boolean> = _spatial
@@ -39,13 +39,15 @@ object AudioFx {
     private val main = Handler(Looper.getMainLooper())
     private var angle = 0.0
 
-    private val BASS_DB = floatArrayOf(0f, 4f, 7f, 10f)
+    /** 7 niveaux de basses (dB sur les graves) ; le limiteur évite la saturation. */
+    private val BASS_DB = floatArrayOf(0f, 3f, 5f, 7f, 9f, 11f, 13f, 15f)
+    const val BASS_MAX = 7
 
     fun init(context: Context) {
         if (prefs != null) return
         val p = context.applicationContext.getSharedPreferences("hush", Context.MODE_PRIVATE)
         prefs = p
-        _bass.value = p.getInt("fxBass", 0).coerceIn(0, 3)
+        _bass.value = p.getInt("fxBass", 0).coerceIn(0, BASS_MAX)
         _spatial.value = p.getBoolean("fxSpatial", false)
         tidalSession = p.getInt("fxSession", 0).takeIf { it != 0 }
     }
@@ -87,12 +89,12 @@ object AudioFx {
     }
 
     fun setBass(level: Int) {
-        _bass.value = level.coerceIn(0, 3)
+        _bass.value = level.coerceIn(0, BASS_MAX)
         prefs?.edit()?.putInt("fxBass", _bass.value)?.apply()
         apply()
     }
 
-    fun cycleBass() = setBass((_bass.value + 1) % 4)
+    fun cycleBass() = setBass((_bass.value + 1) % (BASS_MAX + 1))
 
     fun setSpatial(on: Boolean) {
         _spatial.value = on

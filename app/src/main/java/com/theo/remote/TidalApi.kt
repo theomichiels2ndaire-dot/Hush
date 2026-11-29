@@ -41,6 +41,8 @@ object TidalApi {
         val bpm: Float? = null,
         /** MAJOR / MINOR… (Tidal) */
         val keyScale: String? = null,
+        /** Tonalité (C, FSharp, Eb…), quand Tidal la donne : sert à l'ordre parfait. */
+        val key: String? = null,
         /** Date d'ajout dans la playlist (ms), quand Tidal la donne. */
         val addedAt: Long? = null,
     ) {
@@ -782,6 +784,7 @@ object TidalApi {
                 itemId = ref.optJSONObject("meta")?.optString("itemId")?.ifBlank { null },
                 bpm = a.optDouble("bpm", Double.NaN).takeIf { !it.isNaN() && it > 0 }?.toFloat(),
                 keyScale = a.optString("keyScale").takeIf { it.isNotBlank() && it != "null" && it != "UNKNOWN" },
+                key = a.optString("key").takeIf { it.isNotBlank() && it != "null" && it != "UNKNOWN" },
                 addedAt = ref.optJSONObject("meta")?.optString("addedAt")?.takeIf { it.isNotBlank() && it != "null" }
                     ?.let { runCatching { java.time.Instant.parse(it).toEpochMilli() }.getOrNull() },
             )

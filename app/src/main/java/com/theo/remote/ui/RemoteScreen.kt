@@ -432,6 +432,8 @@ fun RemoteApp() {
         TrackMenuSheet(LocalMainGlass.current)
         // docteur de playlist (par-dessus la barre du bas et le mini-lecteur)
         PlaylistDoctorHost()
+        // ordre parfait d'une playlist
+        FlowHost()
         // cartes de sons : une carte en grand, et l'annonce quand une carte monte
         CardsHost()
         InstantPlaylistHost()

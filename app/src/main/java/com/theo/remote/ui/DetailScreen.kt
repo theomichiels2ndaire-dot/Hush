@@ -245,6 +245,10 @@ fun ArtistScreen(d: Detail, s: TidalRemote.State, onBack: () -> Unit) {
                             }
                         }
                     }
+                    // ---- 4.0 : par où commencer (les essentiels, les albums dans l'ordre, les featurings avec tes artistes)
+                    if (com.theo.remote.Features.flags.value.artistGuide && p.topTracks.size >= 3) item(key = "guide") {
+                        ArtistGuide(name, p, newcomer = me == null || me.plays < 5, g = g) { a -> open(Detail.AlbumRef(a)) }
+                    }
                     // ---- populaires
                     if (p.topTracks.isNotEmpty()) {
                         item(key = "topTitle") { ArtistSection("Populaires", g.padding(top = 26.dp)) }
@@ -658,5 +662,74 @@ private fun DetailPill(icon: ImageVector, label: String, filled: Boolean, modifi
         Icon(icon, contentDescription = null, tint = if (filled) Ink else Txt, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(6.dp))
         Text(label, color = if (filled) Ink else Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+    }
+}
+
+
+/** « Par où commencer » : de quoi découvrir un artiste en 3 étapes. */
+@Composable
+private fun ArtistGuide(name: String, p: TidalApi.ArtistPage, newcomer: Boolean, g: Modifier, onAlbum: (TidalApi.Album) -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val heard by com.theo.remote.History.entries.collectAsState()
+    val essentials = p.topTracks.distinctBy { it.id }.take(5)
+    val albums = p.albums.distinctBy { it.id }.filter { it.type.equals("ALBUM", true) }
+        .sortedBy { it.releaseDate ?: it.year ?: "9999" }
+    val me = com.theo.remote.QueueLogic.norm(com.theo.remote.QueueLogic.mainArtist(name))
+    val myArtists = remember(heard) { heard.map { com.theo.remote.QueueLogic.norm(com.theo.remote.QueueLogic.mainArtist(it.artist)) }.toSet() }
+    val feats = p.topTracks.distinctBy { it.id }.filter { r ->
+        r.artists.size > 1 && r.artists.any { a -> val k = com.theo.remote.QueueLogic.norm(a); k != me && k in myArtists }
+    }.take(3)
+    Column(
+        g.padding(top = 18.dp).fillMaxWidth().clip(Rounded(20)).background(Surface2).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(if (newcomer) "Par où commencer" else "L'essentiel de $name", color = Txt, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // 1. les 5 essentiels, d'un coup
+        Row(
+            Modifier.fillMaxWidth().clip(Rounded(14)).background(Color.White.copy(alpha = 0.06f))
+                .bounceClick(pressedScale = 0.98f) { com.theo.remote.MixQueue.play(ctx, essentials.map { com.theo.remote.LocalMusic.Entry.T(it) }) }
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(44.dp).clip(Rounded(12)).background(Txt), contentAlignment = Alignment.Center) {
+                Icon(HI.Play, contentDescription = null, tint = Ink, modifier = Modifier.size(22.dp))
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("1. Les ${essentials.size} essentiels", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(essentials.joinToString(" · ") { it.title }, color = Txt2, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        // 2. les albums dans l'ordre de sortie
+        if (albums.isNotEmpty()) {
+            Text("2. Ses albums, dans l'ordre", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(albums, key = { "g" + it.id }) { a ->
+                    Column(Modifier.width(96.dp).clip(Rounded(10)).bounceClick(pressedScale = 0.96f) { onAlbum(a) }) {
+                        Cover(model = a.coverUrl, radius = 10.dp, modifier = Modifier.size(96.dp))
+                        Spacer(Modifier.height(4.dp))
+                        Text(a.title, color = Txt, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(a.year ?: "", color = Txt2, fontSize = 11.sp)
+                    }
+                }
+            }
+        }
+        // 3. ses sons avec des artistes que tu écoutes déjà
+        if (feats.isNotEmpty()) {
+            Text("3. Avec des artistes que tu écoutes", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            feats.forEach { r ->
+                Row(
+                    Modifier.fillMaxWidth().clip(Rounded(10)).bounceClick(pressedScale = 0.98f, onLongClick = { TrackMenu.open(r) }) { TidalRemote.play(r) }.padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Cover(model = r.coverUrl, radius = 6.dp, modifier = Modifier.size(40.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(r.fullTitle, color = Txt, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(r.artistLine, color = Txt2, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
     }
 }

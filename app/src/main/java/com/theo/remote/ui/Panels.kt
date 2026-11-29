@@ -70,7 +70,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** Panneaux plein écran ouverts depuis n'importe où (soirée, réglages). */
 object Panels {
-    enum class Kind { None, Party, Settings, Alarm, Shazam, BlindTest, Transitions, Karaoke, Mix, Smart, Quotes, Era, Notes, IdCard, Feats, Words, Trip, Sound, Tools, Diagnostic, Albums, Credits, Concerts, Ambient, OneSong, Skips, Setlists, LyricsQuiz, Rewards, Local, Ratings, Discover, CoverWall, Growing, Stats, Cards, Dj, AllSongs, Style }
+    enum class Kind { None, Party, Settings, Alarm, Shazam, BlindTest, Transitions, Karaoke, Mix, Smart, Quotes, Era, Notes, IdCard, Feats, Words, Trip, Sound, Tools, Diagnostic, Albums, Credits, Concerts, Ambient, OneSong, Skips, Setlists, LyricsQuiz, Rewards, Local, Ratings, Discover, CoverWall, Growing, Stats, Cards, Dj, AllSongs, Style, MusicMap }
     private val _open = MutableStateFlow(Kind.None)
     val open: StateFlow<Kind> = _open
     /** Pages ouvertes avant celle-ci : le geste retour y revient au lieu de tout fermer. */
@@ -157,6 +157,7 @@ fun PanelHost() {
                     Panels.Kind.Dj -> DjPanel()
                     Panels.Kind.AllSongs -> AllSongsPanel()
                     Panels.Kind.Style -> StylePanel()
+                    Panels.Kind.MusicMap -> MusicMapPanel()
                     else -> PartyScreen()
                 }
                 }
@@ -452,7 +453,7 @@ private fun SettingsScreen() {
                 val pf by com.theo.remote.Features.flags.collectAsState()
                 if (pf.deviceProfiles) {
                     ProfileChips("Volume", listOf(null to "Ne pas toucher", 30 to "30 %", 50 to "50 %", 70 to "70 %", 100 to "100 %"), d.volume) { AutoResume.update(d.copy(volume = it)) }
-                    if (pf.bass) ProfileChips("Basses", listOf(null to "Ne pas toucher", 0 to "Normales", 1 to "Un peu", 2 to "Plus", 3 to "À fond"), d.bass) { AutoResume.update(d.copy(bass = it)) }
+                    if (pf.bass) ProfileChips("Basses", listOf(null to "Ne pas toucher", 0 to "Normales", 1 to "Un peu", 3 to "Plus", 5 to "Fort", 7 to "À fond"), d.bass) { AutoResume.update(d.copy(bass = it)) }
                     if (pf.spatial) ProfileChips("Son 8D", listOf(null to "Ne pas toucher", true to "Oui", false to "Non"), d.spatial) { AutoResume.update(d.copy(spatial = it)) }
                 }
             }

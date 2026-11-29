@@ -76,6 +76,8 @@ object HI {
     val Cards get() = if (on) B.Cards else Icons.Rounded.Style
     val Sparkle get() = if (on) B.Sparkle else Icons.Rounded.AutoAwesome
     val Library get() = if (on) B.Library else Icons.Rounded.LibraryMusic
+    val Flow get() = B.Flow
+    val Globe get() = B.Globe
     val Back get() = B.Back
     val Repeat get() = B.Repeat
     val Radio get() = B.Radio
@@ -195,6 +197,9 @@ object HI {
                 fill("M9 3h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" +
                     "M13.2 6.5v4.6a2 2 0 1 0 1.3 1.9V8.6h2.3V6.5z", evenOdd = true))
         }
+        /** Ordre parfait : une courbe qui monte puis redescend. */
+        val Flow by lazy { icon("flow", line("M3 19c2.5 0 3.5-2.5 5-6.5S11 5 13.5 5s3.2 4 4.3 7.5S19.8 19 21 19"), line("M3 21h18", 1.8f)) }
+        val Globe by lazy { icon("globe", line("M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18z", 2.0f), line("M3.5 12h17", 2.0f), line("M12 3c-2.6 2.6-3.8 5.6-3.8 9s1.2 6.4 3.8 9M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9", 2.0f)) }
         val Back by lazy { icon("back", line("M14.5 5.5L8 12l6.5 6.5", 2.4f)) }
         val Down by lazy { icon("down", line("M6 9.5l6 6 6-6", 2.4f)) }
         val Add by lazy { icon("add", line("M12 5v14M5 12h14", 2.4f)) }

@@ -179,11 +179,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
+        HandWave.stop()
         AutoResume.foreground = false
     }
 
     override fun onResume() {
         super.onResume()
+        HandWave.start(this)
         AutoResume.foreground = true
         // Revient des réglages ? On re-vérifie la permission et on se rebranche.
         TidalRemote.start(this)

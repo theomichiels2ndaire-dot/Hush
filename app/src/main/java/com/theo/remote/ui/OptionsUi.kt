@@ -202,6 +202,9 @@ fun DisplayCard() {
         OptionRow("Mains libres en voiture", "Mode voiture ouvert : Hush écoute en continu et réagit quand tu dis « Hush… » (utilise le micro et un peu plus de batterie)", f.handsFree) { Features.set(f.copy(handsFree = it)) }
         OptionRow("Hush + Orbite", "Ton île Orbite reçoit directement le son en cours et pilote Hush (les « suivant » en double sont ignorés)", f.orbiteBridge) { Features.set(f.copy(orbiteBridge = it)) }
         OptionRow("Suivant instantané", "Dès l'appui sur suivant, le prochain son s'affiche (titre, pochette) sans attendre que Tidal l'ait chargé", f.instantNext) { Features.set(f.copy(instantNext = it)) }
+        OptionRow("Geste de la main", "Hush ouvert : passe la main au-dessus du téléphone pour le son suivant, deux fois pour revenir", f.handWave) { Features.set(f.copy(handWave = it)) }
+        OptionRow("Par où commencer", "Sur la page d'un artiste : ses 5 essentiels, ses albums dans l'ordre et ses sons avec des artistes que tu écoutes", f.artistGuide) { Features.set(f.copy(artistGuide = it)) }
+        OptionRow("Ta carte", "Dans la Bibliothèque : d'où viennent les artistes que tu écoutes (pays trouvés sur MusicBrainz)", f.musicMap) { Features.set(f.copy(musicMap = it)) }
         OptionRow("Lecteur en paysage", "Tourne le téléphone : pochette et boutons à gauche, paroles ou file à droite", f.landscape) { Features.set(f.copy(landscape = it)) }
         OptionRow("Nouvelles icônes", "Icônes pleines aux coins arrondis de Hush 3.0 (coupé : les icônes d'avant)", f.modernIcons) { Features.set(f.copy(modernIcons = it)) }
         OptionRow("Boutons rectangles adoucis", "Les boutons ne sont plus des pilules mais des rectangles aux bords doux", f.softButtons) { Features.set(f.copy(softButtons = it)) }
@@ -325,7 +328,7 @@ fun PlaybackOptionsCard() {
 fun SoundOptionsCard() {
     val f by Features.flags.collectAsState()
     SettingsCard {
-        OptionRow("Booster de basses", "Bouton dans le lecteur : 3 niveaux de basses", f.bass) { Features.set(f.copy(bass = it)) }
+        OptionRow("Booster de basses", "Bouton dans le lecteur : 7 niveaux de basses", f.bass) { Features.set(f.copy(bass = it)) }
         OptionRow("Son 8D", "Le son tourne autour de ta tête (avec écouteurs)", f.spatial) { Features.set(f.copy(spatial = it)) }
         OptionRow("Profils par appareil", "Dans Appareils : volume, basses et son 8D réglés tout seuls pour chaque casque ou voiture", f.deviceProfiles) { Features.set(f.copy(deviceProfiles = it)) }
     }
@@ -681,7 +684,7 @@ object SettingsIndex {
         Flag("Recommandations dans les playlists", "En bas de tes playlists : des sons proches, à ajouter en un tap", "Playlists", { it.playlistRecs }, { f, v -> f.copy(playlistRecs = v) }),
         Flag("Retour haptique", "Une petite vibration sur chaque bouton", "Affichage", { it.haptics }, { f, v -> f.copy(haptics = v) }),
         Flag("Fichiers locaux", "Lire les sons de ton téléphone dans Hush et les ranger en playlists", "Fichiers locaux", { it.localFiles }, { f, v -> f.copy(localFiles = v) }),
-        Flag("Booster de basses", "Bouton dans le lecteur : 3 niveaux de basses", "Lecture", { it.bass }, { f, v -> f.copy(bass = v) }),
+        Flag("Booster de basses", "Bouton dans le lecteur : 7 niveaux de basses", "Lecture", { it.bass }, { f, v -> f.copy(bass = v) }),
         Flag("Son 8D", "Le son tourne autour de ta tête (avec écouteurs)", "Lecture", { it.spatial }, { f, v -> f.copy(spatial = v) }),
         Flag("Pour mon trajet", "Une file qui dure pile le temps de ton trajet", "Lecture", { it.trip }, { f, v -> f.copy(trip = v) }),
         Flag("Anti-répétition", "Mix, humeurs : pas un son déjà passé dans les 2 dernières heures", "Lecture", { it.antiRepeat }, { f, v -> f.copy(antiRepeat = v) }),
@@ -742,6 +745,9 @@ object SettingsIndex {
         Flag("Mains libres en voiture", "Dis « Hush… » sans toucher", "Lecture", { it.handsFree }, { f, v -> f.copy(handsFree = v) }),
         Flag("Hush + Orbite", "L'île reçoit le son en cours", "Lecture", { it.orbiteBridge }, { f, v -> f.copy(orbiteBridge = v) }),
         Flag("Suivant instantané", "Le prochain son s'affiche tout de suite", "Lecture", { it.instantNext }, { f, v -> f.copy(instantNext = v) }),
+        Flag("Geste de la main", "Main au-dessus du téléphone = suivant", "Lecture", { it.handWave }, { f, v -> f.copy(handWave = v) }),
+        Flag("Par où commencer", "Guide sur la page d'un artiste", "Labo", { it.artistGuide }, { f, v -> f.copy(artistGuide = v) }),
+        Flag("Ta carte", "D'où viennent tes artistes", "Labo", { it.musicMap }, { f, v -> f.copy(musicMap = v) }),
         Flag("Lecteur en paysage", "Paroles ou file à côté du lecteur", "Affichage", { it.landscape }, { f, v -> f.copy(landscape = v) }),
         Flag("Nouvelles icônes", "Icônes pleines de Hush 3.0", "Affichage", { it.modernIcons }, { f, v -> f.copy(modernIcons = v) }),
         Flag("Boutons rectangles adoucis", "Plus de pilules", "Affichage", { it.softButtons }, { f, v -> f.copy(softButtons = v) }),
