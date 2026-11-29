@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -169,8 +170,8 @@ private fun BigAction(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
 @Composable
 fun AllSongsCard() {
     Row(
-        Modifier.fillMaxWidth().height(64.dp).clip(PillShape).glass(PillShape, fill = 0.08f)
-            .bounceClick(pressedScale = 0.98f) { Panels.show(Panels.Kind.AllSongs) }.padding(horizontal = 16.dp),
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(PillShape).glass(PillShape, fill = 0.08f)
+            .bounceClick(pressedScale = 0.98f) { Panels.show(Panels.Kind.AllSongs) }.padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(HI.Queue, contentDescription = null, tint = Txt, modifier = Modifier.size(24.dp))

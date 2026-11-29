@@ -484,7 +484,7 @@ private fun SearchField(value: String, onChange: (String) -> Unit, onSearch: () 
         Icon(HI.Search, contentDescription = null, tint = Txt, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(10.dp))
         Box(Modifier.weight(1f)) {
-            if (value.isEmpty()) Text("Titres, artistes, paroles…", color = Color(0xFF8B93A3), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            if (value.isEmpty()) Text("Recherche", color = Color(0xFF8B93A3), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             BasicTextField(
                 value = value,
                 onValueChange = onChange,

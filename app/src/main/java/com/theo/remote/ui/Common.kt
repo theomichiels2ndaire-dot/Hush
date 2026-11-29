@@ -62,7 +62,7 @@ val Ink: Color get() {
         "bg:stars" -> if (f.flatStyle) return Color(0xFF0E0F24)
         "bg:sunset" -> if (f.flatStyle) return Color(0xFF231218)
     }
-    return if (f.amoled) Color.Black else Color(0xFF07080C)
+    return if (f.amoled || f.look == "noir") Color.Black else Color(0xFF07080C)
 }
 
 /** Teinte du fond selon la saison (récompense « Saisons »). */
@@ -200,6 +200,8 @@ fun rememberUrlCoverColors(url: String?): CoverColors {
 fun Ambient(colors: CoverColors, strength: Float, modifier: Modifier = Modifier, animated: Boolean = false, themeable: Boolean = false, header: Boolean = false) {
     // mode économie : fond figé
     val flagsNow = com.theo.remote.Features.flags.collectAsState().value
+    // look Noir : juste un fond noir, sans lueurs
+    if (flagsNow.look == "noir") { Box(modifier.fillMaxSize().background(Color.Black)); return }
     // style Pochette : fond noir uni ; en tête de page, la couleur de la pochette qui se fond dans le noir
     if (flagsNow.flatStyle && (themeable || header)) {
         val top by animateColorAsState(androidx.compose.ui.graphics.lerp(colors.a, Color.Black, 0.38f), SongChange.spec(), label = "top")
@@ -420,6 +422,8 @@ fun fmt(ms: Long): String {
  */
 @Composable
 fun BlurredCover(art: android.graphics.Bitmap?, modifier: Modifier = Modifier) {
+    // look Noir : pas de pochette floutée, juste du noir
+    if (com.theo.remote.Features.flags.collectAsState().value.look == "noir") { Box(modifier.fillMaxSize().background(Color.Black)); return }
     Box(modifier.fillMaxSize().background(Color.Black)) {
         androidx.compose.animation.Crossfade(targetState = art, animationSpec = SongChange.spec(), label = "blurCover") { a ->
             if (a != null) {

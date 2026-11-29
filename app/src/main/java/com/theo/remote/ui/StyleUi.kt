@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -85,6 +86,7 @@ val Looks = listOf(
     Look("verre", "Verre", "Verre dépoli et reflets, le look de Hush"),
     Look("net", "Net", "Surfaces grises unies, sans transparence"),
     Look("neon", "Néon", "Noir pur et liserés lumineux de ta couleur"),
+    Look("noir", "Noir", "Juste un fond noir, tout le reste ne change pas"),
 )
 
 /** Un look règle d'un coup les options d'affichage qui vont avec (chacune reste modifiable après). */
@@ -94,6 +96,7 @@ fun setLook(id: String) {
         when (id) {
             "net" -> f.copy(look = id, flatStyle = true, liquidGlass = false)
             "neon" -> f.copy(look = id, flatStyle = false, liquidGlass = false, amoled = true)
+            "noir" -> f.copy(look = id)
             else -> f.copy(look = "verre", flatStyle = false, liquidGlass = true, amoled = false)
         },
     )
@@ -213,6 +216,9 @@ private fun LookSwatch(id: String) {
         "net" -> Box(base.background(Color(0xFF1C1C1C)), contentAlignment = Alignment.Center) {
             Box(Modifier.size(width = 30.dp, height = 12.dp).clip(PillShape).background(Color(0xFF3A3A3A)))
         }
+        "noir" -> Box(base.background(Color.Black).border(1.dp, Color.White.copy(alpha = 0.18f), PillShape), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(width = 30.dp, height = 12.dp).clip(PillShape).background(Color.White.copy(alpha = 0.18f)))
+        }
         "neon" -> Box(base.background(Color.Black).border(1.5.dp, Ok, PillShape), contentAlignment = Alignment.Center) {
             Box(Modifier.size(width = 30.dp, height = 12.dp).clip(PillShape).border(1.5.dp, Ok, PillShape))
         }
@@ -255,15 +261,15 @@ private fun IconPreview(alias: String) {
 @Composable
 fun StyleCard() {
     Row(
-        Modifier.fillMaxWidth().height(64.dp).clip(PillShape).glass(PillShape, fill = 0.08f)
-            .bounceClick(pressedScale = 0.98f) { Panels.show(Panels.Kind.Style) }.padding(horizontal = 16.dp),
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(PillShape).glass(PillShape, fill = 0.08f)
+            .bounceClick(pressedScale = 0.98f) { Panels.show(Panels.Kind.Style) }.padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(28.dp).clip(PillShape).background(Brush.linearGradient(listOf(Ok, Color(0xFF60A5FA)))))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text("Personnaliser", color = Txt, fontSize = 16.sp, fontWeight = FontWeight.Black)
-            Text("Look, couleur, police et icône de l'appli", color = Txt2, fontSize = 13.sp)
+            Text("Look, couleur, police, icône", color = Txt2, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 2)
         }
     }
 }

@@ -145,11 +145,12 @@ fun UpdateCard() {
                     when {
                         dl != null -> "Téléchargement… ${((dl ?: 0f) * 100).toInt()} %"
                         update != null -> "${update?.name} est dispo"
-                        else -> "Touche pour chercher une nouvelle version"
+                        else -> "Chercher une nouvelle version"
                     },
-                    color = Txt2, fontSize = 13.sp,
+                    color = Txt2, fontSize = 13.sp, lineHeight = 17.sp,
                 )
             }
+            Spacer(Modifier.width(10.dp))
             PillButton(if (update != null) "Installer" else "Vérifier") {
                 val u = update
                 scope.launch { if (u != null) com.theo.remote.Updater.install(ctx, u) else com.theo.remote.Updater.check(force = true) }
