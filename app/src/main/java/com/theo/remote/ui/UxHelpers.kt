@@ -110,7 +110,7 @@ fun HintBubble(id: String, text: String, modifier: Modifier = Modifier, delayMs:
         ) {
             Text(text, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp, modifier = Modifier.weight(1f, fill = false))
             Spacer(Modifier.width(8.dp))
-            Icon(Icons.Rounded.Close, contentDescription = "Fermer l'aide", tint = Ink.copy(alpha = 0.6f), modifier = Modifier.size(16.dp))
+            Icon(HI.Close, contentDescription = "Fermer l'aide", tint = Ink.copy(alpha = 0.6f), modifier = Modifier.size(16.dp))
         }
     }
 }
@@ -203,7 +203,7 @@ fun SetupScreen() {
                         ),
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (it.ok) Icon(Icons.Rounded.Check, contentDescription = "OK", tint = Ink, modifier = Modifier.size(18.dp))
+                        if (it.ok) Icon(HI.Check, contentDescription = "OK", tint = Ink, modifier = Modifier.size(18.dp))
                         else Text(if (it.required) "!" else "–", color = if (it.required) Ink else Txt, fontWeight = FontWeight.Black, fontSize = 15.sp)
                     }
                     Spacer(Modifier.width(12.dp))

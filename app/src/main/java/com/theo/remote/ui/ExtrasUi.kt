@@ -247,7 +247,7 @@ fun DailyMixCard() {
             Modifier.size(48.dp).shadow(10.dp, PillShape).clip(PillShape).background(Txt)
                 .bounceClick { TidalRemote.playSequence(items.map { it.title to it.artist }) },
             contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Rounded.PlayArrow, contentDescription = "Lire le mix", tint = Ink, modifier = Modifier.size(28.dp)) }
+        ) { Icon(HI.Play, contentDescription = "Lire le mix", tint = Ink, modifier = Modifier.size(28.dp)) }
     }
 }
 

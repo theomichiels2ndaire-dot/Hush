@@ -196,7 +196,7 @@ private fun DoctorSection(title: String, sub: String, items: List<Pair<TidalApi.
             Box(
                 Modifier.size(26.dp).clip(PillShape).background(if (on) Txt else Color.White.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center,
-            ) { if (on) Icon(Icons.Rounded.Check, contentDescription = "Coché", tint = Ink, modifier = Modifier.size(18.dp)) }
+            ) { if (on) Icon(HI.Check, contentDescription = "Coché", tint = Ink, modifier = Modifier.size(18.dp)) }
         }
     }
 }

@@ -198,12 +198,12 @@ fun GrowingPanel() {
                 Box(
                     Modifier.size(42.dp).clip(PillShape).background(Color.White.copy(alpha = 0.12f)).bounceClick(pressedScale = 0.85f) { Growing.toss(r) },
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.Close, contentDescription = "Jeter", tint = Txt, modifier = Modifier.size(22.dp)) }
+                ) { Icon(HI.Close, contentDescription = "Jeter", tint = Txt, modifier = Modifier.size(22.dp)) }
                 Spacer(Modifier.width(8.dp))
                 Box(
                     Modifier.size(42.dp).clip(PillShape).background(Txt).bounceClick(pressedScale = 0.85f) { Growing.keep(r) },
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.Check, contentDescription = "Garder", tint = Ink, modifier = Modifier.size(22.dp)) }
+                ) { Icon(HI.Check, contentDescription = "Garder", tint = Ink, modifier = Modifier.size(22.dp)) }
             }
         }
     }

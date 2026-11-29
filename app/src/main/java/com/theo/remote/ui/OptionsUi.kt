@@ -192,6 +192,12 @@ fun DisplayCard() {
         OptionRow("Pochette floutée en fond", "Le fond du lecteur est la pochette du son, en flou (sinon : les couleurs de la pochette)", f.coverBackground) { Features.set(f.copy(coverBackground = it)) }
         OptionRow("Paroles dans le lecteur", "Le bouton paroles les affiche à la place de la pochette, sans ouvrir une autre page", f.inlineLyrics) { Features.set(f.copy(inlineLyrics = it)) }
         OptionRow("Réessai automatique", "Si Tidal ne réagit pas à un bouton (pause, suivant…) au bout de 2 s, Hush renvoie la commande une fois", f.autoRetry) { Features.set(f.copy(autoRetry = it)) }
+        OptionRow("Nouvelles icônes", "Icônes pleines aux coins arrondis de Hush 3.0 (coupé : les icônes d'avant)", f.modernIcons) { Features.set(f.copy(modernIcons = it)) }
+        OptionRow("Boutons rectangles adoucis", "Les boutons ne sont plus des pilules mais des rectangles aux bords doux", f.softButtons) { Features.set(f.copy(softButtons = it)) }
+        OptionRow("Réglages et Stats en pages", "Ils s'ouvrent comme une vraie page avec une flèche retour, plus comme une fenêtre flottante", f.pageSheets) { Features.set(f.copy(pageSheets = it)) }
+        OptionRow("DJ Hush", "Une radio sans fin dans la Bibliothèque : tes favoris, des sons oubliés et des découvertes", f.djHush) { Features.set(f.copy(djHush = it)) }
+        OptionRow("Bibliothèque unifiée", "Tes sons Tidal et tes fichiers du téléphone ensemble : une seule recherche, un seul onglet Sons", f.unifiedLibrary) { Features.set(f.copy(unifiedLibrary = it)) }
+        OptionRow("Nouveau moteur", "Tes écoutes, notes et fichiers locaux rangés dans une vraie base de données (plus rapide, plus sûr)", f.dbEngine) { Features.set(f.copy(dbEngine = it)) }
         OptionRow("Filtrer les sauts d'Orbite", "Les boutons de ton île marchent, mais quand elle envoie plusieurs « suivant » d'affilée (moins de 12 s entre deux) ou écran éteint, Hush les ignore", f.ignoreOrbite) { Features.set(f.copy(ignoreOrbite = it)) }
         OptionRow("Bloquer les sauts automatiques", "Écran éteint, si des « suivant » arrivent en rafale (3 d'affilée en moins de 20 s chacun), Hush les ignore une minute", f.ghostGuard) { Features.set(f.copy(ghostGuard = it)) }
         OptionRow("Toujours enchaîner par Hush", "Coupé : « Lire » passe par Tidal (suivant instantané) et Hush ne reprend la suite que si tu la réordonnes. Activé : Hush enchaîne tout dès le départ", f.hushChain) { Features.set(f.copy(hushChain = it)) }
@@ -723,6 +729,12 @@ object SettingsIndex {
         Flag("Pochette floutée en fond", "La pochette floutée derrière le lecteur", "Affichage", { it.coverBackground }, { f, v -> f.copy(coverBackground = v) }),
         Flag("Paroles dans le lecteur", "Afficher les paroles à la place de la pochette", "Paroles et recherche", { it.inlineLyrics }, { f, v -> f.copy(inlineLyrics = v) }),
         Flag("Réessai automatique", "Renvoyer une commande quand Tidal ne réagit pas", "Lecture", { it.autoRetry }, { f, v -> f.copy(autoRetry = v) }),
+        Flag("Nouvelles icônes", "Icônes pleines de Hush 3.0", "Affichage", { it.modernIcons }, { f, v -> f.copy(modernIcons = v) }),
+        Flag("Boutons rectangles adoucis", "Plus de pilules", "Affichage", { it.softButtons }, { f, v -> f.copy(softButtons = v) }),
+        Flag("Réglages et Stats en pages", "Plus de fenêtre flottante", "Affichage", { it.pageSheets }, { f, v -> f.copy(pageSheets = v) }),
+        Flag("DJ Hush", "Radio sans fin à ton goût", "Lecture", { it.djHush }, { f, v -> f.copy(djHush = v) }),
+        Flag("Bibliothèque unifiée", "Tidal et fichiers locaux ensemble", "Playlists", { it.unifiedLibrary }, { f, v -> f.copy(unifiedLibrary = v) }),
+        Flag("Nouveau moteur", "Base de données à la place des fichiers", "Lecture", { it.dbEngine }, { f, v -> f.copy(dbEngine = v) }),
         Flag("Filtrer les sauts d'Orbite", "Ignorer les rafales de sauts envoyées par Orbite", "Lecture", { it.ignoreOrbite }, { f, v -> f.copy(ignoreOrbite = v) }),
         Flag("Bloquer les sauts automatiques", "Ignorer les « suivant » en rafale écran éteint", "Lecture", { it.ghostGuard }, { f, v -> f.copy(ghostGuard = v) }),
         Flag("Playlists enchaînées par Hush", "Lire une playlist par Hush : démarrage direct et file modifiable", "Playlists", { it.hushChain }, { f, v -> f.copy(hushChain = v) }),
@@ -845,7 +857,7 @@ fun SettingsSearchField(query: String, onChange: (String) -> Unit) {
         Modifier.fillMaxWidth().glass(shape, fill = 0.09f, edge = 0.16f).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Search, contentDescription = null, tint = Txt2, modifier = Modifier.size(20.dp))
+        androidx.compose.material3.Icon(androidx.compose.material.icons.HI.Search, contentDescription = null, tint = Txt2, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
         Box(Modifier.weight(1f)) {
             if (query.isEmpty()) Text("Chercher un réglage", color = Txt3, fontSize = 15.sp)
@@ -858,7 +870,7 @@ fun SettingsSearchField(query: String, onChange: (String) -> Unit) {
         }
         if (query.isNotEmpty()) {
             androidx.compose.material3.Icon(
-                androidx.compose.material.icons.Icons.Rounded.Close, contentDescription = "Effacer", tint = Txt2,
+                androidx.compose.material.icons.HI.Close, contentDescription = "Effacer", tint = Txt2,
                 modifier = Modifier.size(20.dp).clip(PillShape).bounceClick(pressedScale = 0.85f) { onChange("") },
             )
         }

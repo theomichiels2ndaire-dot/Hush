@@ -106,7 +106,7 @@ fun LyricsScreen(s: TidalRemote.State, onQueue: (() -> Unit)? = null, onClose: (
                     .bounceClick(onClick = onClose),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Réduire les paroles", tint = Txt.copy(alpha = 0.6f), modifier = Modifier.size(36.dp))
+                Icon(HI.Down, contentDescription = "Réduire les paroles", tint = Txt.copy(alpha = 0.6f), modifier = Modifier.size(36.dp))
             }
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -133,7 +133,7 @@ fun LyricsScreen(s: TidalRemote.State, onQueue: (() -> Unit)? = null, onClose: (
                         Modifier.size(44.dp).clip(PillShape).bounceClick { onQueue() },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = "File d'attente", tint = Txt, modifier = Modifier.size(22.dp))
+                        Icon(HI.Queue, contentDescription = "File d'attente", tint = Txt, modifier = Modifier.size(22.dp))
                     }
                     Spacer(Modifier.width(4.dp))
                 }
@@ -225,7 +225,7 @@ fun LyricsScreen(s: TidalRemote.State, onQueue: (() -> Unit)? = null, onClose: (
                         ShuffleButton(s.shuffle)
                         LyricsPill(active = true, onClick = onClose)
                         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                            Icon(Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = null, tint = Txt.copy(alpha = 0.4f), modifier = Modifier.size(26.dp))
+                            Icon(HI.Queue, contentDescription = null, tint = Txt.copy(alpha = 0.4f), modifier = Modifier.size(26.dp))
                         }
                     }
                 }

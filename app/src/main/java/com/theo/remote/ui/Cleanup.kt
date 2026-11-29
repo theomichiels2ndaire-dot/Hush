@@ -225,7 +225,7 @@ fun CleanupHost() {
                             Box(
                                 Modifier.size(24.dp).clip(Rounded(7)).background(if (on) Txt else Color.White.copy(alpha = 0.12f)),
                                 contentAlignment = Alignment.Center,
-                            ) { if (on) Icon(Icons.Rounded.Check, contentDescription = "Coché", tint = Ink, modifier = Modifier.size(16.dp)) }
+                            ) { if (on) Icon(HI.Check, contentDescription = "Coché", tint = Ink, modifier = Modifier.size(16.dp)) }
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(s.title, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)

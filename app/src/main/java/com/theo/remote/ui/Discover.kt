@@ -214,7 +214,7 @@ fun HiddenGemCard() {
                 )
             }
             Box(Modifier.size(44.dp).clip(PillShape).background(Txt), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.PlayArrow, contentDescription = "Lire", tint = Ink, modifier = Modifier.size(26.dp))
+                Icon(HI.Play, contentDescription = "Lire", tint = Ink, modifier = Modifier.size(26.dp))
             }
         }
     }
@@ -359,7 +359,7 @@ fun FeatsPanel() {
                         color = Txt2, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Icon(Icons.Rounded.PlayArrow, contentDescription = "Lire leurs feats", tint = Txt, modifier = Modifier.size(24.dp))
+                Icon(HI.Play, contentDescription = "Lire leurs feats", tint = Txt, modifier = Modifier.size(24.dp))
             }
         }
     }
@@ -595,7 +595,7 @@ fun StatsEntry(emoji: String, title: String, sub: String, kind: Panels.Kind) {
         // vraies icônes à la place des emojis
         val ic = when (emoji) {
             "🤝" -> Icons.Rounded.Groups
-            "💬" -> Icons.Rounded.ChatBubbleOutline
+            "💬" -> HI.Lyrics
             "⭐" -> Icons.Rounded.StarOutline
             "💿" -> Icons.Rounded.Album
             "🎤" -> Icons.Rounded.Mic

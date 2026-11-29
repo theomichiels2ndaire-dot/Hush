@@ -652,7 +652,7 @@ fun ChartsAgoCard() {
             Text("${x.artist} · cette semaine-là en ${x.year}", color = Txt2, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Box(Modifier.size(40.dp).clip(PillShape).background(Txt), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.PlayArrow, contentDescription = "Lire", tint = Ink, modifier = Modifier.size(24.dp))
+            Icon(HI.Play, contentDescription = "Lire", tint = Ink, modifier = Modifier.size(24.dp))
         }
     }
 }

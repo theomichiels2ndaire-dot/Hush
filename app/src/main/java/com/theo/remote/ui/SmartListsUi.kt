@@ -97,7 +97,7 @@ fun SmartListsRow() {
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Rounded.Add, contentDescription = null, tint = Txt, modifier = Modifier.size(26.dp))
+                        Icon(HI.Add, contentDescription = null, tint = Txt, modifier = Modifier.size(26.dp))
                         Text("Créer", color = Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                 }

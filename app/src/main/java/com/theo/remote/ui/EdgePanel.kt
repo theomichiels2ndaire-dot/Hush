@@ -266,9 +266,9 @@ object EdgePanel {
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            EdgeButton(Icons.Rounded.SkipPrevious, "Précédent", Color.White.copy(alpha = 0.10f), Txt, Modifier.weight(1f)) { TidalRemote.previous() }
-                            EdgeButton(if (s.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Lecture", Txt, Ink, Modifier.weight(1f)) { TidalRemote.playPause() }
-                            EdgeButton(Icons.Rounded.SkipNext, "Suivant", Color.White.copy(alpha = 0.10f), Txt, Modifier.weight(1f)) { TidalRemote.next() }
+                            EdgeButton(HI.Prev, "Précédent", Color.White.copy(alpha = 0.10f), Txt, Modifier.weight(1f)) { TidalRemote.previous() }
+                            EdgeButton(if (s.isPlaying) HI.Pause else HI.Play, "Lecture", Txt, Ink, Modifier.weight(1f)) { TidalRemote.playPause() }
+                            EdgeButton(HI.Next, "Suivant", Color.White.copy(alpha = 0.10f), Txt, Modifier.weight(1f)) { TidalRemote.next() }
                         }
                     }
                     // tes playlists les plus jouées

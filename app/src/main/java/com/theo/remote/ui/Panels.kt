@@ -70,7 +70,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** Panneaux plein écran ouverts depuis n'importe où (soirée, réglages). */
 object Panels {
-    enum class Kind { None, Party, Settings, Alarm, Shazam, BlindTest, Transitions, Karaoke, Mix, Smart, Quotes, Era, Notes, IdCard, Feats, Words, Trip, Sound, Tools, Diagnostic, Albums, Credits, Concerts, Ambient, OneSong, Skips, Setlists, LyricsQuiz, Rewards, Local, Ratings, Discover, CoverWall, Growing, Stats, Cards }
+    enum class Kind { None, Party, Settings, Alarm, Shazam, BlindTest, Transitions, Karaoke, Mix, Smart, Quotes, Era, Notes, IdCard, Feats, Words, Trip, Sound, Tools, Diagnostic, Albums, Credits, Concerts, Ambient, OneSong, Skips, Setlists, LyricsQuiz, Rewards, Local, Ratings, Discover, CoverWall, Growing, Stats, Cards, Dj }
     private val _open = MutableStateFlow(Kind.None)
     val open: StateFlow<Kind> = _open
     /** Pages ouvertes avant celle-ci : le geste retour y revient au lieu de tout fermer. */
@@ -86,26 +86,37 @@ object Panels {
     fun closeAll() { stack.clear(); _open.value = Kind.None }
 }
 
+/** Ouverts comme une vraie page (glissée depuis la droite), plus comme une fenêtre flottante. */
+private val PageKinds = setOf(Panels.Kind.Settings, Panels.Kind.Stats)
+
+/** Vrai dans un panneau affiché en page : le titre montre une flèche retour en haut à gauche. */
+val LocalPanelPage = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 @Composable
 fun PanelHost() {
     val which by Panels.open.collectAsState()
+    val flags by com.theo.remote.Features.flags.collectAsState()
+    // garde le dernier panneau affiché pendant l'animation de fermeture
+    val last = remember { arrayOf(Panels.Kind.Party) }
+    if (which != Panels.Kind.None) last[0] = which
+    val page = flags.pageSheets && last[0] in PageKinds
     androidx.compose.animation.AnimatedVisibility(
         visible = which != Panels.Kind.None,
-        enter = androidx.compose.animation.slideInVertically(spring(dampingRatio = 0.86f, stiffness = 320f)) { it } + androidx.compose.animation.fadeIn(),
-        exit = androidx.compose.animation.slideOutVertically { it } + androidx.compose.animation.fadeOut(),
+        enter = if (page) androidx.compose.animation.slideInHorizontally(spring(dampingRatio = 0.9f, stiffness = 420f)) { it } + androidx.compose.animation.fadeIn()
+            else androidx.compose.animation.slideInVertically(spring(dampingRatio = 0.86f, stiffness = 320f)) { it } + androidx.compose.animation.fadeIn(),
+        exit = if (page) androidx.compose.animation.slideOutHorizontally { it } + androidx.compose.animation.fadeOut()
+            else androidx.compose.animation.slideOutVertically { it } + androidx.compose.animation.fadeOut(),
     ) {
-        // garde le dernier panneau affiché pendant l'animation de fermeture
-        val last = remember { arrayOf(Panels.Kind.Party) }
-        if (which != Panels.Kind.None) last[0] = which
         BackHandler { Panels.close() }
-        // verre liquide + option « Panneaux en verre » : une grande plaque de verre flottante
-        val glassy = com.theo.remote.Features.flags.collectAsState().value.glassPanels && liquidOn() && LocalMainGlass.current != null
-        SwipeDismissible(onDismiss = { Panels.close() }, modifier = Modifier.fillMaxSize()) {
+        // verre liquide + option « Panneaux en verre » : une grande plaque de verre flottante (pas pour les pages)
+        val glassy = !page && flags.glassPanels && liquidOn() && LocalMainGlass.current != null
+        val body: @Composable () -> Unit = {
             if (glassy) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)))
             Box(
                 if (glassy) Modifier.fillMaxSize() else Modifier.fillMaxSize().background(Ink),
             ) {
                 if (!glassy) Ambient(rememberCoverColors(com.theo.remote.TidalRemote.state.collectAsState().value.track?.art), strength = 0.8f, themeable = true)
+                androidx.compose.runtime.CompositionLocalProvider(LocalPanelPage provides page) {
                 PanelFrame(glassy) {
                 when (last[0]) {
                     Panels.Kind.Settings -> SettingsScreen()
@@ -142,22 +153,45 @@ fun PanelHost() {
                     Panels.Kind.Growing -> GrowingPanel()
                     Panels.Kind.Stats -> StatsScreen()
                     Panels.Kind.Cards -> CardsScreen()
+                    Panels.Kind.Dj -> DjPanel()
                     else -> PartyScreen()
+                }
                 }
                 }
             }
         }
+        // une page ne se ferme pas en la glissant vers le bas : retour ou flèche
+        if (page) Box(Modifier.fillMaxSize()) { body() }
+        else SwipeDismissible(onDismiss = { Panels.close() }, modifier = Modifier.fillMaxSize()) { body() }
     }
+}
+
+/** Flèche retour en haut à gauche d'une page (rien dans une fenêtre). */
+@Composable
+fun PageBack() {
+    if (!LocalPanelPage.current) return
+    Box(
+        Modifier.size(48.dp).clip(PillShape).background(Color.White.copy(alpha = 0.08f)).bounceClick { Panels.close() },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(HI.Back, contentDescription = "Retour", tint = Txt, modifier = Modifier.size(26.dp))
+    }
+    Spacer(Modifier.height(Space.s))
 }
 
 @Composable
 fun PanelTitle(title: String) {
+    if (LocalPanelPage.current) {
+        PageBack()
+        Text(title, color = Txt, fontSize = 34.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.6).sp)
+        return
+    }
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Box(
             Modifier.size(width = 72.dp, height = 44.dp).clip(PillShape).bounceClick { Panels.close() },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Fermer", tint = Txt.copy(alpha = 0.6f), modifier = Modifier.size(36.dp))
+            Icon(HI.Down, contentDescription = "Fermer", tint = Txt.copy(alpha = 0.6f), modifier = Modifier.size(36.dp))
         }
     }
     Spacer(Modifier.height(Space.s))

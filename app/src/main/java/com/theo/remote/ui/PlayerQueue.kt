@@ -440,7 +440,7 @@ private fun CoverQueueGrid(list: List<com.theo.remote.TidalApi.Result>) {
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Box(Modifier.size(22.dp).clip(PillShape).background(Color.Black.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Rounded.Close, contentDescription = "Retirer de la file", tint = Color.White, modifier = Modifier.size(14.dp))
+                                    Icon(HI.Close, contentDescription = "Retirer de la file", tint = Color.White, modifier = Modifier.size(14.dp))
                                 }
                             }
                         }

@@ -191,8 +191,8 @@ fun LocalPanel() {
                     )
                     Spacer(Modifier.height(16.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        LocalPill(Icons.Rounded.PlayArrow, "Lire", true, Modifier.weight(1f)) { com.theo.remote.MixQueue.play(ctx, entries, 0) }
-                        LocalPill(Icons.Rounded.Shuffle, "Aléatoire", false, Modifier.weight(1f)) {
+                        LocalPill(HI.Play, "Lire", true, Modifier.weight(1f)) { com.theo.remote.MixQueue.play(ctx, entries, 0) }
+                        LocalPill(HI.Shuffle, "Aléatoire", false, Modifier.weight(1f)) {
                             com.theo.remote.MixQueue.play(ctx, SmartShuffle.order(entries, { e -> entryTitle(e) }, { e -> entryArtist(e) }), 0)
                         }
                         GlassCircle(Icons.AutoMirrored.Rounded.ArrowBack, "Retour") { openId = null }
@@ -254,8 +254,8 @@ fun LocalPanel() {
                             LocalSearch(filter) { filter = it }
                             Spacer(Modifier.height(8.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                LocalPill(Icons.Rounded.PlayArrow, "Tout lire", true, Modifier.weight(1f)) { LocalPlayer.play(ctx, shown, 0) }
-                                LocalPill(Icons.Rounded.Shuffle, "Aléatoire", false, Modifier.weight(1f)) {
+                                LocalPill(HI.Play, "Tout lire", true, Modifier.weight(1f)) { LocalPlayer.play(ctx, shown, 0) }
+                                LocalPill(HI.Shuffle, "Aléatoire", false, Modifier.weight(1f)) {
                                     LocalPlayer.play(ctx, SmartShuffle.order(shown, { it.title }, { it.artist }), 0)
                                 }
                             }
@@ -283,7 +283,7 @@ fun LocalPanel() {
                         ) {
                             if (selected.isNotEmpty()) CheckDot(sel)
                             else Box(Modifier.size(40.dp).clip(PillShape).bounceClick(pressedScale = 0.8f) { menuFor = t }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Rounded.MoreVert, contentDescription = "Plus d'actions", tint = Txt2, modifier = Modifier.size(22.dp))
+                                Icon(HI.MoreV, contentDescription = "Plus d'actions", tint = Txt2, modifier = Modifier.size(22.dp))
                             }
                         }
                     }
@@ -331,7 +331,7 @@ fun LocalPanel() {
                     LocalMusic.remove(selected); TidalRemote.showToast("Retiré de Hush (le fichier reste sur ton téléphone)"); selected = emptySet()
                 }
                 Spacer(Modifier.width(8.dp))
-                GlassCircle(Icons.Rounded.Close, "Annuler") { selected = emptySet() }
+                GlassCircle(HI.Close, "Annuler") { selected = emptySet() }
             }
         }
 
@@ -497,9 +497,9 @@ fun PanelMiniPlayer(modifier: Modifier = Modifier) {
                     Text(tr.title, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(tr.artist, color = Txt2, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                MiniBtn(Icons.Rounded.SkipPrevious, "Précédent", 24) { TidalRemote.previous() }
-                MiniBtn(if (s.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (s.isPlaying) "Pause" else "Lecture", 28) { TidalRemote.playPause() }
-                MiniBtn(Icons.Rounded.SkipNext, "Suivant", 24) { TidalRemote.next() }
+                MiniBtn(HI.Prev, "Précédent", 24) { TidalRemote.previous() }
+                MiniBtn(if (s.isPlaying) HI.Pause else HI.Play, if (s.isPlaying) "Pause" else "Lecture", 28) { TidalRemote.playPause() }
+                MiniBtn(HI.Next, "Suivant", 24) { TidalRemote.next() }
             }
             Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 12.dp).fillMaxWidth().height(2.dp).background(Color.White.copy(alpha = 0.15f))) {
                 Box(Modifier.fillMaxHeight().fillMaxWidth(progress).background(Txt))
@@ -557,8 +557,8 @@ private fun LocalTrackMenu(t: LocalMusic.Track, onClose: () -> Unit, onPlaylist:
             }
         }
         Spacer(Modifier.height(Space.s))
-        MenuAction(Icons.Rounded.PlayArrow, "Lire") { onClose(); LocalPlayer.play(ctx, listOf(t), 0) }
-        MenuAction(Icons.AutoMirrored.Rounded.QueueMusic, "Lire ensuite") { onClose(); LocalPlayer.playNext(ctx, listOf(t)); TidalRemote.showToast("Joué juste après") }
+        MenuAction(HI.Play, "Lire") { onClose(); LocalPlayer.play(ctx, listOf(t), 0) }
+        MenuAction(HI.Queue, "Lire ensuite") { onClose(); LocalPlayer.playNext(ctx, listOf(t)); TidalRemote.showToast("Joué juste après") }
         MenuAction(Icons.AutoMirrored.Rounded.PlaylistAdd, "Ajouter à une playlist") { onPlaylist() }
         MenuAction(Icons.Rounded.Edit, "Modifier les infos") { onEdit() }
         MenuAction(Icons.Rounded.DeleteOutline, "Retirer de Hush", Ko) {
@@ -697,7 +697,7 @@ private fun CheckDot(on: Boolean) {
             .border(1.5.dp, if (on) Color.White else Txt3, PillShape),
         contentAlignment = Alignment.Center,
     ) {
-        if (on) Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
+        if (on) Icon(HI.Check, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
     }
 }
 

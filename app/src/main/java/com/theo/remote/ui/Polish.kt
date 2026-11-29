@@ -236,7 +236,7 @@ fun FoldSection(title: String, content: @Composable () -> Unit) {
                 modifier = Modifier.weight(1f),
             )
             Icon(
-                Icons.Rounded.KeyboardArrowDown, contentDescription = if (isOpen) "Replier" else "Déplier", tint = Txt2,
+                HI.Down, contentDescription = if (isOpen) "Replier" else "Déplier", tint = Txt2,
                 modifier = Modifier.size(22.dp).rotate(angle),
             )
         }
@@ -274,16 +274,16 @@ fun MostUsedCard() {
 private fun sectionStyle(title: String): Pair<androidx.compose.ui.graphics.vector.ImageVector, androidx.compose.ui.graphics.Color> {
     fun C(v: Long) = androidx.compose.ui.graphics.Color(v)
     return when (title) {
-        "Lecture" -> Icons.Rounded.PlayArrow to C(0xFFFF3B5C)
+        "Lecture" -> HI.Play to C(0xFFFF3B5C)
         "Affichage" -> Icons.Rounded.Palette to C(0xFF5E5CE6)
         "Tes notes" -> Icons.Rounded.Star to C(0xFFFFB020)
         "Playlists" -> Icons.Rounded.LibraryMusic to C(0xFFFF2D87)
         "Fichiers locaux" -> Icons.Rounded.Folder to C(0xFF0A84FF)
         "Fun et découverte" -> Icons.Rounded.Celebration to C(0xFFFF8A00)
         "Stats" -> Icons.Rounded.BarChart to C(0xFF30C85E)
-        "Paroles et recherche" -> Icons.Rounded.Search to C(0xFFAF52DE)
+        "Paroles et recherche" -> HI.Search to C(0xFFAF52DE)
         "Widgets et notifications" -> Icons.Rounded.Widgets to C(0xFF00B5C8)
-        "Tes goûts" -> Icons.Rounded.Favorite to C(0xFFFF453A)
+        "Tes goûts" -> HI.Heart to C(0xFFFF453A)
         "Données", "Avancé" -> Icons.Rounded.Storage to C(0xFF8E8E93)
         "Notifications" -> Icons.Rounded.Widgets to C(0xFF00B5C8)
         else -> Icons.Rounded.Settings to C(0xFF8E8E93)
