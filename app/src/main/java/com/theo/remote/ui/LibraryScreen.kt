@@ -61,6 +61,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -230,7 +233,7 @@ fun LibraryScreen(s: TidalRemote.State, onOpen: (TidalApi.Playlist) -> Unit) {
         Modifier.fillMaxSize().statusBarsPadding(),
         state = libList,
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 190.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         item {
             // boutons en haut : Stats à gauche (l'onglet est devenu Cartes), réglages à droite
@@ -248,28 +251,20 @@ fun LibraryScreen(s: TidalRemote.State, onOpen: (TidalApi.Playlist) -> Unit) {
                     GlassCircle(Icons.Rounded.Refresh, "Resynchroniser") { reload++ }
                 }
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
             Text("Bibliothèque", color = Txt, fontSize = 34.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.6).sp)
-            Spacer(Modifier.height(12.dp))
-            // une playlist faite à partir d'une phrase
-            if (libFlags.instantPlaylist && loggedIn) {
-                Row(
-                    Modifier.fillMaxWidth().height(50.dp).clip(PillShape).glass(PillShape, fill = 0.08f, edge = 0.14f)
-                        .bounceClick(pressedScale = 0.98f) { InstantPlaylist.open = true }.padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Txt, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Text("Playlist instantanée : « rap FR calme pour la nuit »…", color = Txt2, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Spacer(Modifier.height(16.dp))
+            // raccourcis sur une seule ligne fine (au lieu de grandes barres empilées)
+            val chips = buildList<Triple<androidx.compose.ui.graphics.vector.ImageVector, String, () -> Unit>> {
+                if (libFlags.djHush && loggedIn) add(Triple(HI.Radio, "DJ Hush", { Panels.show(Panels.Kind.Dj) }))
+                if (libFlags.instantPlaylist && loggedIn) add(Triple(Icons.Rounded.AutoAwesome, "Playlist d'une phrase", { InstantPlaylist.open = true }))
+                if (libFlags.unifiedLibrary) add(Triple(HI.Queue, "Tous tes sons", { Panels.show(Panels.Kind.AllSongs) }))
+                if (libFlags.ratings) add(Triple(Icons.Rounded.Star, "Mes notes", { Panels.show(Panels.Kind.Ratings) }))
+            }
+            if (chips.isNotEmpty()) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    chips.forEach { (icon, label, go) -> LibChip(icon, label, go) }
                 }
-                Spacer(Modifier.height(12.dp))
-            }
-            if (libFlags.djHush && loggedIn) {
-                DjCard()
-                Spacer(Modifier.height(12.dp))
-            }
-            if (libFlags.unifiedLibrary) {
-                AllSongsCard()
                 Spacer(Modifier.height(12.dp))
             }
         }
@@ -337,35 +332,33 @@ fun LibraryScreen(s: TidalRemote.State, onOpen: (TidalApi.Playlist) -> Unit) {
             } else FavoritesCard { onOpen(FavoritesPlaylist) }
             Spacer(Modifier.height(6.dp))
         }
-        if (libFlags.ratings) item(key = "ratings") {
-            RatingsLibRow()
-            Spacer(Modifier.height(6.dp))
-        }
-        item(key = "new") {
-            if (canWrite) {
-                NewPlaylistRow(dashed = true) { name -> PlaylistEdit.createWith(name, emptyList()) }
-            } else {
-                val shape = Rounded(18)
-                Column(Modifier.fillMaxWidth().glass(shape, fill = 0.06f, edge = 0.12f).padding(14.dp)) {
-                    Text("Créer et modifier tes playlists", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(4.dp))
-                    Text("Reconnecte ton compte une fois pour donner ce droit à Hush.", color = Txt2, fontSize = 13.sp, lineHeight = 18.sp)
-                    Spacer(Modifier.height(12.dp))
-                    PillButton("Reconnecter Tidal", filled = false) { TidalAuth.logout(); PlaylistStore.clear(); TidalAuth.login(ctx) }
-                }
+        if (!canWrite) item(key = "new") {
+            val shape = Rounded(18)
+            Column(Modifier.fillMaxWidth().glass(shape, fill = 0.06f, edge = 0.12f).padding(14.dp)) {
+                Text("Créer et modifier tes playlists", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(4.dp))
+                Text("Reconnecte ton compte une fois pour donner ce droit à Hush.", color = Txt2, fontSize = 13.sp, lineHeight = 18.sp)
+                Spacer(Modifier.height(12.dp))
+                PillButton("Reconnecter Tidal", filled = false) { TidalAuth.logout(); PlaylistStore.clear(); TidalAuth.login(ctx) }
             }
-            Spacer(Modifier.height(6.dp))
         }
 
         val all = playlists.orEmpty()
         val list = if (libFlags.folders && folderSel != null) all.filter { folderMap[it.id] == folderSel } else all
         if (all.isNotEmpty()) {
             item {
-                Text(
-                    "${list.size} playlist${if (list.size > 1) "s" else ""}" + if (loading) " · mise à jour…" else "",
-                    color = Txt, fontSize = 22.sp, fontWeight = FontWeight.Black,
-                    modifier = Modifier.padding(top = 10.dp),
-                )
+                var creating by remember { mutableStateOf(false) }
+                Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "${list.size} playlist${if (list.size > 1) "s" else ""}" + if (loading) " · mise à jour…" else "",
+                        color = Txt, fontSize = 22.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f),
+                    )
+                    if (canWrite) GlassCircle(if (creating) HI.Close else HI.Add, if (creating) "Annuler" else "Nouvelle playlist") { creating = !creating }
+                }
+                if (creating) {
+                    Spacer(Modifier.height(8.dp))
+                    NewPlaylistRow(dashed = true) { name -> creating = false; PlaylistEdit.createWith(name, emptyList()) }
+                }
                 if (libFlags.folders) FolderChips()
             }
             // grille 2 colonnes
@@ -389,6 +382,20 @@ fun LibraryScreen(s: TidalRemote.State, onOpen: (TidalApi.Playlist) -> Unit) {
             }
         }
     }
+    }
+}
+
+/** Raccourci fin de la Biblio (DJ Hush, Tous tes sons…). */
+@Composable
+private fun LibChip(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    Row(
+        Modifier.height(44.dp).clip(PillShape).background(Color.White.copy(alpha = 0.08f))
+            .bounceClick(pressedScale = 0.96f, onClick = onClick).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = Txt, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(label, color = Txt, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
