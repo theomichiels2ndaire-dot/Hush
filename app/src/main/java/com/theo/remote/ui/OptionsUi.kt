@@ -857,7 +857,7 @@ fun SettingsSearchField(query: String, onChange: (String) -> Unit) {
         Modifier.fillMaxWidth().glass(shape, fill = 0.09f, edge = 0.16f).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        androidx.compose.material3.Icon(androidx.compose.material.icons.HI.Search, contentDescription = null, tint = Txt2, modifier = Modifier.size(20.dp))
+        androidx.compose.material3.Icon(HI.Search, contentDescription = null, tint = Txt2, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
         Box(Modifier.weight(1f)) {
             if (query.isEmpty()) Text("Chercher un réglage", color = Txt3, fontSize = 15.sp)
@@ -870,7 +870,7 @@ fun SettingsSearchField(query: String, onChange: (String) -> Unit) {
         }
         if (query.isNotEmpty()) {
             androidx.compose.material3.Icon(
-                androidx.compose.material.icons.HI.Close, contentDescription = "Effacer", tint = Txt2,
+                HI.Close, contentDescription = "Effacer", tint = Txt2,
                 modifier = Modifier.size(20.dp).clip(PillShape).bounceClick(pressedScale = 0.85f) { onChange("") },
             )
         }

@@ -108,6 +108,10 @@ fun SearchScreen(s: TidalRemote.State) {
     val localHits = remember(localAll, query, searched) {
         val q = query.trim()
         if (q.length < 2 || !searched) emptyList()
+        else if (com.theo.remote.Features.flags.value.unifiedLibrary)
+            // bibliothèque unifiée : tes fichiers sont cherchés comme Tidal, fautes de frappe comprises
+            localAll.asSequence().map { it to com.theo.remote.Fuzzy.score(q, it.title + " " + it.artist + " " + it.album) }
+                .filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first }.take(20).toList()
         else localAll.filter { it.title.contains(q, true) || it.artist.contains(q, true) || it.album.contains(q, true) }.take(20)
     }
     val nowLocal by com.theo.remote.LocalPlayer.now.collectAsState()

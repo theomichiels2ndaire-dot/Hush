@@ -153,7 +153,7 @@ object DjHush {
 
     private suspend fun addSimilar(trackId: String) = withContext(Dispatchers.IO) {
         val favIds = pool.filter { it.src != DjLogic.Src.Discovery }.map { it.id }.toSet()
-        val sim = TidalApi.similarTracks(trackId).filter { it.id !in favIds && it.id !in results }
+        val sim = TidalApi.similarTracks(trackId).filter { it.id !in favIds && !results.containsKey(it.id) }
         sim.forEach { results[it.id] = it }
         pool = pool + sim.map { DjLogic.Cand(it.id, it.title, it.artistLine, DjLogic.Src.Discovery, it.bpm) }
         publishCounts()
@@ -177,7 +177,7 @@ object DjHush {
         watcher = scope.launch {
             while (isActive) {
                 delay(4_000)
-                if (!MixQueue.active || MixQueue.current()?.let { it is LocalMusic.Entry.T && it.r.id in picked } == false) { stop(); break }
+                if (!MixQueue.active || MixQueue.current()?.let { it is LocalMusic.Entry.T && picked.containsKey(it.r.id) } == false) { stop(); break }
                 if (MixQueue.remaining() < 4) {
                     // la réserve s'épuise : on la regarnit avec des sons proches du son en cours
                     if (pool.count { it.key !in played } < 10) currentCand()?.let { runCatching { addSimilar(it.id) } }

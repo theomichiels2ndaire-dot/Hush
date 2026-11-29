@@ -268,6 +268,10 @@ fun LibraryScreen(s: TidalRemote.State, onOpen: (TidalApi.Playlist) -> Unit) {
                 DjCard()
                 Spacer(Modifier.height(12.dp))
             }
+            if (libFlags.unifiedLibrary) {
+                AllSongsCard()
+                Spacer(Modifier.height(12.dp))
+            }
         }
 
         // playlists intelligentes (pas besoin d'être connecté : elles viennent de tes écoutes)
