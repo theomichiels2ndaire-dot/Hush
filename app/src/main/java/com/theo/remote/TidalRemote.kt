@@ -377,6 +377,7 @@ object TidalRemote {
             val prevKey = lastKey
             val prevRemaining = lastRemaining
             lastKey = key
+            val prevKeyChangedAt = keyChangedAt
             keyChangedAt = now
             lastRemaining = Long.MAX_VALUE
             val ours = now - lastFireAt < 6000 ||
@@ -385,7 +386,10 @@ object TidalRemote {
             // (20 s de marge : l'horloge de Hush peut être un peu en avance ou en retard sur le vrai son)
             val missed = PlaybackRules.isMissedHandoff(prevKey != null, prevRemaining, upNextFiredFor == prevKey, ours, hasPending())
             // son coupé avant la fin : on cherche qui l'a passé, et on prévient (pas pour tes propres « suivant »)
-            if (prevKey != null && prevRemaining in 20_000..3_600_000 && !LocalPlayer.active) {
+            // (pas pour le son que Tidal avait mis tout seul et que Hush vient de remplacer : il a joué quelques secondes à peine)
+            val prevPlayedMs = now - prevKeyChangedAt
+            if (prevKey != null && prevRemaining in 20_000..3_600_000 && !LocalPlayer.active &&
+                !(prevPlayedMs < 8000 && now - lastFireAt < 6000)) {
                 val cause = when {
                     now - lastPrevAt < 4000 -> null
                     now - lastNextAt < 4000 -> lastNextFrom

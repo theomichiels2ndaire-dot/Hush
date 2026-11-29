@@ -191,6 +191,7 @@ fun DisplayCard() {
         OptionRow("Mode nuit automatique", "De 21 h à 7 h, l'écran de Hush est un peu adouci pour ne pas t'éblouir", f.nightDim) { Features.set(f.copy(nightDim = it)) }
         OptionRow("Pochette floutée en fond", "Le fond du lecteur est la pochette du son, en flou (sinon : les couleurs de la pochette)", f.coverBackground) { Features.set(f.copy(coverBackground = it)) }
         OptionRow("Paroles dans le lecteur", "Le bouton paroles les affiche à la place de la pochette, sans ouvrir une autre page", f.inlineLyrics) { Features.set(f.copy(inlineLyrics = it)) }
+        OptionRow("Ignorer Orbite", "Les « suivant » et « précédent » envoyés par ton île Orbite sont ignorés (elle passait des sons toute seule)", f.ignoreOrbite) { Features.set(f.copy(ignoreOrbite = it)) }
         OptionRow("Bloquer les sauts automatiques", "Écran éteint, si des « suivant » arrivent en rafale (3 d'affilée en moins de 20 s chacun), Hush les ignore une minute", f.ghostGuard) { Features.set(f.copy(ghostGuard = it)) }
         OptionRow("Playlists enchaînées par Hush", "« Lire » démarre tout de suite et tu peux réordonner ou retirer chaque son de la suite", f.hushChain) { Features.set(f.copy(hushChain = it)) }
         OptionRow("Écrans allégés", "Accueil et lecteur sans les sections et petits textes secondaires (date, album, cartes…)", f.lightUi) { Features.set(f.copy(lightUi = it)) }
@@ -720,6 +721,7 @@ object SettingsIndex {
         Flag("Mode nuit automatique", "Adoucir l'écran le soir (21 h – 7 h)", "Affichage", { it.nightDim }, { f, v -> f.copy(nightDim = v) }),
         Flag("Pochette floutée en fond", "La pochette floutée derrière le lecteur", "Affichage", { it.coverBackground }, { f, v -> f.copy(coverBackground = v) }),
         Flag("Paroles dans le lecteur", "Afficher les paroles à la place de la pochette", "Paroles et recherche", { it.inlineLyrics }, { f, v -> f.copy(inlineLyrics = v) }),
+        Flag("Ignorer Orbite", "Ignorer les sauts envoyés par Orbite", "Lecture", { it.ignoreOrbite }, { f, v -> f.copy(ignoreOrbite = v) }),
         Flag("Bloquer les sauts automatiques", "Ignorer les « suivant » en rafale écran éteint", "Lecture", { it.ghostGuard }, { f, v -> f.copy(ghostGuard = v) }),
         Flag("Playlists enchaînées par Hush", "Lire une playlist par Hush : démarrage direct et file modifiable", "Playlists", { it.hushChain }, { f, v -> f.copy(hushChain = v) }),
         Flag("Écrans allégés", "Accueil et lecteur avec l'essentiel seulement", "Affichage", { it.lightUi }, { f, v -> f.copy(lightUi = v) }),

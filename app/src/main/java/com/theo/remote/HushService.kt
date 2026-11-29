@@ -120,6 +120,11 @@ class HushService : Service() {
                 val who = if (android.os.Build.VERSION.SDK_INT >= 28) runCatching { ms.currentControllerInfo?.packageName }.getOrNull() ?: "?" else "?"
                 val now = android.os.SystemClock.elapsedRealtime()
                 val screenOn = runCatching { getSystemService(android.os.PowerManager::class.java)?.isInteractive }.getOrNull() ?: true
+                // Orbite (ton île) envoyait des « suivant » sans que tu touches à rien : ignorés
+                if (Features.flags.value.ignoreOrbite && who.startsWith("com.theo.orbite")) {
+                    Diag.add(Diag.Kind.GhostSkip, "Orbite (ignoré)")
+                    return
+                }
                 val list = ghostLog.getOrPut(who) { ArrayList() }
                 if (now < ghostBlockedUntil[who] ?: 0L ||
                     (Features.flags.value.ghostGuard && QueueLogic.isGhostSkip(list, now, screenOn))) {
@@ -133,7 +138,11 @@ class HushService : Service() {
                 list.add(now); while (list.size > 5) list.removeAt(0)
                 TidalRemote.next("bouton casque ou notification · $who")
             }
-            override fun onSkipToPrevious() = TidalRemote.previous()
+            override fun onSkipToPrevious() {
+                val who = if (android.os.Build.VERSION.SDK_INT >= 28) runCatching { ms.currentControllerInfo?.packageName }.getOrNull() ?: "?" else "?"
+                if (Features.flags.value.ignoreOrbite && who.startsWith("com.theo.orbite")) { Diag.add(Diag.Kind.GhostSkip, "Orbite (ignoré)"); return }
+                TidalRemote.previous()
+            }
             override fun onSeekTo(pos: Long) = TidalRemote.seekTo(pos)
             override fun onCustomAction(action: String, extras: android.os.Bundle?) {
                 val s = TidalRemote.state.value
