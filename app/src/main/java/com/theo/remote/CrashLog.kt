@@ -44,7 +44,7 @@ object CrashLog {
             f.readText().split(SEP).filter { it.isNotBlank() }.mapNotNull { block ->
                 val nl = block.indexOf('\n')
                 if (nl < 0) null else Crash(block.substring(0, nl).trim().toLongOrNull() ?: 0L, block.substring(nl + 1))
-            }
+            }.filter { System.currentTimeMillis() - it.at < 3 * 86_400_000L } // les vieux plantages (déjà corrigés) ne restent pas
         }.getOrDefault(emptyList())
     }
 

@@ -49,12 +49,10 @@ object HushPlaylist {
         scope.launch {
             val id = runCatching {
                 withContext(Dispatchers.IO) {
-                    val old = prefs(ctx).getString("hushNowId", null)
                     val pl = TidalApi.createPlaylist(NAME, "Lecture en cours depuis Hush (remplacée à chaque lecture)")
-                    TidalApi.addToPlaylist(pl.id, ordered.map { it.id })
-                    prefs(ctx).edit().putString("hushNowId", pl.id).apply()
-                    // l'ancienne n'a plus d'utilité
-                    if (old != null && old != pl.id) runCatching { TidalApi.deletePlaylist(old) }
+                    // playlist neuve : pas besoin de vérifier les doublons (une requête de moins).
+                    // Les 100 premiers d'abord : la lecture part tout de suite, le reste suit en fond.
+                    TidalApi.addToPlaylist(pl.id, ordered.take(100).map { it.id }, checkExisting = false)
                     pl.id
                 }
             }.getOrNull()
@@ -66,6 +64,13 @@ object HushPlaylist {
             activeId = id
             TidalRemote.setShuffle(false)
             TidalRemote.playPlaylist(NAME, id)
+            // en fond : le reste de la liste, puis on supprime l'ancienne playlist « Hush · en cours »
+            launch(Dispatchers.IO) {
+                if (ordered.size > 100) runCatching { TidalApi.addToPlaylist(id, ordered.drop(100).map { it.id }, checkExisting = false) }
+                val old = prefs(ctx).getString("hushNowId", null)
+                prefs(ctx).edit().putString("hushNowId", id).apply()
+                if (old != null && old != id) runCatching { TidalApi.deletePlaylist(old) }
+            }
         }
         return true
     }
@@ -75,6 +80,6 @@ object HushPlaylist {
         val id = activeId ?: return
         val ids = more.mapNotNull { (it as? LocalMusic.Entry.T)?.r?.id }
         if (ids.isEmpty()) return
-        scope.launch { runCatching { withContext(Dispatchers.IO) { TidalApi.addToPlaylist(id, ids.take(MAX)) } } }
+        scope.launch { runCatching { withContext(Dispatchers.IO) { TidalApi.addToPlaylist(id, ids.take(MAX), checkExisting = false) } } }
     }
 }

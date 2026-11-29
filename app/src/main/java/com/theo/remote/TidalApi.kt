@@ -619,9 +619,9 @@ object TidalApi {
      * Ajoute des sons à une playlist, sans jamais mettre deux fois le même :
      * ceux qui y sont déjà sont ignorés (et on le dit).
      */
-    suspend fun addToPlaylist(id: String, trackIds: List<String>) = withContext(Dispatchers.IO) {
+    suspend fun addToPlaylist(id: String, trackIds: List<String>, checkExisting: Boolean = true) = withContext(Dispatchers.IO) {
         val wanted = trackIds.distinct()
-        val existing = if (Features.flags.value.noDuplicates) runCatching { playlistTrackIds(id) }.getOrNull() else null
+        val existing = if (checkExisting && Features.flags.value.noDuplicates) runCatching { playlistTrackIds(id) }.getOrNull() else null
         val toAdd = if (existing == null) wanted else wanted.filter { it !in existing }
         val skipped = wanted.size - toAdd.size
         if (toAdd.isEmpty()) {

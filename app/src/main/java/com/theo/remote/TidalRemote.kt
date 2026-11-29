@@ -413,7 +413,7 @@ object TidalRemote {
             }
             upNextFiredFor = null
             // le bon son vient de démarrer : on remet le son (petit délai, le temps qu'il sorte vraiment)
-            if (hushMuted && ours) main.postDelayed({ unmuteHandoff() }, 450)
+            if (hushMuted && ours) main.postDelayed({ unmuteHandoff() }, 150)
             // sans blanc : Tidal vient d'enchaîner le son qu'on avait glissé dans sa file
             val qn = queuedNext
             if (qn != null && prevKey == queuedFor && matches(t.title, qn)) {
@@ -807,7 +807,29 @@ object TidalRemote {
 
         // On vérifie que le titre lancé depuis Hush est bien celui demandé
         val launch = _state.value.launch
-        if (changed && launch?.status == LaunchStatus.Pending) {
+        val launchAge = launch?.let { SystemClock.elapsedRealtime() - it.sentAt } ?: Long.MAX_VALUE
+        val earlyWrong = changed && launch?.status == LaunchStatus.Pending && launchAge < 1500 &&
+            !QueueLogic.isRightSong(track!!.title, track.artist, launch.expected, launch.artist)
+        if (earlyWrong) {
+            // un autre titre juste après l'envoi : souvent Tidal qui finit de basculer. On attend un peu
+            // avant de relancer (sinon on relançait pour rien : 3 s de plus et parfois deux sons de suite)
+            val l0 = launch!!
+            main.postDelayed({
+                val st2 = _state.value
+                val l = st2.launch
+                val t2 = st2.track
+                if (l == null || l.sentAt != l0.sentAt || l.status != LaunchStatus.Pending || t2 == null) return@postDelayed
+                if (QueueLogic.isRightSong(t2.title, t2.artist, l.expected, l.artist)) {
+                    _state.update { it.copy(launch = l.copy(status = LaunchStatus.Ok, actual = t2.title)) }
+                    lastGoodLaunch = l
+                    if (hushMuted) unmuteHandoff()
+                } else if (Features.flags.value.fixVersions && l.tries < 2 && l.trackId.all { it.isDigit() }) {
+                    Diag.add(Diag.Kind.OtherVersion, "« ${t2.title} » au lieu de « ${l.expected} »")
+                    retryLaunch(l)
+                }
+            }, 1600 - launchAge)
+        }
+        if (changed && launch?.status == LaunchStatus.Pending && !earlyWrong) {
             val ok = QueueLogic.isRightSong(track!!.title, track.artist, launch.expected, launch.artist)
             val canFix = !ok && Features.flags.value.fixVersions && launch.tries < 2 && launch.trackId.all { it.isDigit() }
             if (!ok && launch.tries == 0) Diag.add(Diag.Kind.OtherVersion, "« ${track.title} » au lieu de « ${launch.expected} »")
@@ -821,7 +843,7 @@ object TidalRemote {
                 }
                 if (ok) lastGoodLaunch = launch
                 // le son demandé (ou un autre) est là : on remet le son tout de suite
-                if (hushMuted) main.postDelayed({ unmuteHandoff() }, 300)
+                if (hushMuted) main.postDelayed({ unmuteHandoff() }, 120)
                 if (ok && (launch.viaLink || launch.tries == 1)) { linkIgnored = 0; if (trackLinkMode != 1) trackLinkMode = 1 }
                 else if (ok && launch.tries > 0) { log("Bonne version retrouvée : ${launch.expected}"); Diag.add(Diag.Kind.Fixed, launch.expected) }
             }
@@ -859,7 +881,11 @@ object TidalRemote {
 
     internal val controls get() = controller?.transportControls
 
+    /** Augmente à chaque appui (lecture, pause, suivant, précédent) : un réessai périmé ne part pas. */
+    @Volatile internal var cmdSeq = 0
+
     fun playPause() {
+        val seq = ++cmdSeq
         val c = controls
         if (c == null) { showToast("Tidal ne joue rien : lance un son dans Tidal"); return }
         val playing = _state.value.isPlaying
@@ -874,6 +900,8 @@ object TidalRemote {
         if (Features.flags.value.autoRetry) {
             val wantPlay = !playing
             main.postDelayed({
+                // tu as rappuyé entre-temps (pause puis lecture…) : on ne renvoie surtout pas l'ancienne commande
+                if (cmdSeq != seq) return@postDelayed
                 val ctl = tidal() ?: return@postDelayed
                 val state = ctl.playbackState?.state
                 val nowPlaying = state in PLAYING_LIKE
@@ -890,7 +918,9 @@ object TidalRemote {
     /** Si le son n'a pas changé après [delayMs] (et que Tidal ne charge pas), on renvoie la commande une fois. */
     internal fun retrySkipIfStuck(before: String?, delayMs: Long, label: String, send: () -> Unit) {
         if (!Features.flags.value.autoRetry || before == null) return
+        val seq = cmdSeq
         main.postDelayed({
+            if (cmdSeq != seq) return@postDelayed
             val now = _state.value.track?.let { "${it.title}|${it.artist}" }
             val state = tidal()?.playbackState?.state
             val loading = state == PlaybackState.STATE_BUFFERING || state == PlaybackState.STATE_CONNECTING
@@ -918,6 +948,7 @@ object TidalRemote {
     fun justToggled() = SystemClock.elapsedRealtime() - wantPlayingAt < 1500
 
     fun next(from: String? = null) {
+        cmdSeq++
         lastNextAt = SystemClock.elapsedRealtime(); lastNextFrom = from
         Speed.start("suivant")
         // 4.0 : le prochain son s'affiche tout de suite, sans attendre Tidal
@@ -983,6 +1014,7 @@ object TidalRemote {
     }
 
     fun previous() {
+        cmdSeq++
         val now = SystemClock.elapsedRealtime()
         // deux appuis rapprochés : le 1er a remis le son au début, le 2e revient vraiment au son d'avant
         val again = now - lastPrevAt < 2500

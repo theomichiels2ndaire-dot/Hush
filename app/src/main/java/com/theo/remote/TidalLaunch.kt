@@ -68,7 +68,7 @@ fun TidalRemote.playPlaylist(name: String, id: String? = null, woke: Boolean = f
         if (!woke) {
             appContext?.let { wakeInBackground(it) }
             showToast("Tidal se réveille…")
-            main.postDelayed({ if (tidalCtl != null) playPlaylist(name, id, woke = true) else showToast("Ouvre Tidal une fois, puis relance") }, 2500)
+            whenTidalReady { ok -> if (ok) playPlaylist(name, id, woke = true) else showToast("Ouvre Tidal une fois, puis relance") }
         }
         return log("Pas de session Tidal active — réveil de Tidal")
     }
@@ -145,7 +145,7 @@ fun TidalRemote.playPlaylistFrom(name: String, fullTitle: String, title: String,
         val wait = object : Runnable {
             override fun run() {
                 val cur = _state.value.track?.title
-                if (cur != null && (matches(cur, fullTitle) || matches(cur, title))) { main.postDelayed({ unmuteHandoff() }, 250); return }
+                if (cur != null && (matches(cur, fullTitle) || matches(cur, title))) { main.postDelayed({ unmuteHandoff() }, 120); return }
                 if (SystemClock.elapsedRealtime() - t0 > 3500) { unmuteHandoff(); return }
                 main.postDelayed(this, 100)
             }
@@ -217,12 +217,25 @@ fun TidalRemote.skipToQueueItem(id: Long) {
     controls?.skipToQueueItem(id)
 }
 
+/** Tidal se réveille : on relance dès qu'il est prêt (au lieu d'attendre 2,5 s à chaque fois), 4 s au plus. */
+internal fun TidalRemote.whenTidalReady(then: (Boolean) -> Unit) {
+    val t0 = SystemClock.elapsedRealtime()
+    val poll = object : Runnable {
+        override fun run() {
+            if (tidalCtl != null) { then(true); return }
+            if (SystemClock.elapsedRealtime() - t0 > 4000) { then(false); return }
+            main.postDelayed(this, 150)
+        }
+    }
+    main.postDelayed(poll, 150)
+}
+
 internal fun TidalRemote.launch(id: String, expected: String, query: String, artist: String = "") {
     Speed.start("lancement")
     val c = tidal() ?: run {
         // Tidal fermé entre deux sons : on le réveille et on réessaie une fois
         appContext?.let { wakeInBackground(it) }
-        main.postDelayed({ if (tidalCtl != null) launch(id, expected, query, artist) }, 2500)
+        whenTidalReady { ok -> if (ok) launch(id, expected, query, artist) }
         return log("Tidal se réveille…")
     }
     playlistSentAt = 0L
