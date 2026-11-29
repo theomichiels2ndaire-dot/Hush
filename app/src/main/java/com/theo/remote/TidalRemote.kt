@@ -377,6 +377,7 @@ object TidalRemote {
             val prevKey = lastKey
             val prevRemaining = lastRemaining
             lastKey = key
+            Speed.end("suivant"); Speed.end("précédent"); Speed.end("lancement")
             val prevKeyChangedAt = keyChangedAt
             keyChangedAt = now
             lastRemaining = Long.MAX_VALUE
@@ -846,6 +847,7 @@ object TidalRemote {
             wantPlaying = !playing; wantPlayingAt = SystemClock.elapsedRealtime()
             _state.update { it.copy(isPlaying = !playing) }
         }
+        Speed.start(if (playing) "pause" else "lecture")
         if (playing) c.pause() else c.play()
     }
 
@@ -855,6 +857,7 @@ object TidalRemote {
     @Volatile internal var wantPlayingAt = 0L
 
     internal fun steadyPlaying(reported: Boolean): Boolean {
+        Speed.end(if (reported) "lecture" else "pause")
         val want = wantPlaying ?: return reported
         if (reported == want || SystemClock.elapsedRealtime() - wantPlayingAt > 2500) { wantPlaying = null; return reported }
         return want
@@ -865,6 +868,7 @@ object TidalRemote {
 
     fun next(from: String? = null) {
         lastNextAt = SystemClock.elapsedRealtime(); lastNextFrom = from
+        Speed.start("suivant")
         if (from != null) { log("Suivant ← $from"); Diag.skipFrom(from) }
         if (LocalPlayer.active) { LocalPlayer.next(); return }
         // 0) le son suivant de la playlist est déjà glissé dans la file de Tidal (sans blanc) : Tidal y passe tout de suite
@@ -924,8 +928,9 @@ object TidalRemote {
         lastPrevAt = now
         if (LocalPlayer.active) { controls?.skipToPrevious(); return }
         if (!again && _state.value.livePosition() > 3000) { seekTo(0); return }
-        // playlist enchaînée par Hush : c'est Hush qui y revient
-        if (MixQueue.active) { MixQueue.back(); return }
+        Speed.start("précédent")
+        // playlist enchaînée par Hush : c'est Hush qui y revient (le son en cours se tait tout de suite)
+        if (MixQueue.active) { if (Features.flags.value.instantUi) muteHandoff(); MixQueue.back(); return }
         // Tidal connaît le son d'avant dans sa file
         val st = _state.value
         val qi = st.queue.indexOfFirst { it.id == st.activeQueueId }
@@ -934,6 +939,7 @@ object TidalRemote {
         val b = backStack.removeLastOrNull()
         if (b == null) { controls?.skipToPrevious(); return }
         st.track?.let { cur -> _context.update { listOf(Ctx(cur.title, cur.artist)) + it } }
+        if (Features.flags.value.instantUi) muteHandoff()
         goingBack = true
         launch(b.id ?: "${b.title}|${b.artist}", b.title, listOf(b.title, b.artist).filter { it.isNotBlank() }.joinToString(" "), b.artist)
     }

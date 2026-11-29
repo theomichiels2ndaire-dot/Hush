@@ -201,6 +201,7 @@ fun TidalRemote.skipToQueueItem(id: Long) {
 }
 
 internal fun TidalRemote.launch(id: String, expected: String, query: String, artist: String = "") {
+    Speed.start("lancement")
     val c = tidal() ?: run {
         // Tidal fermé entre deux sons : on le réveille et on réessaie une fois
         appContext?.let { wakeInBackground(it) }
