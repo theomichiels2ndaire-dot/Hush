@@ -332,12 +332,6 @@ fun SearchScreen(s: TidalRemote.State) {
             }
         }
 
-        // déjà écoutés : tout de suite, avant même la réponse de Tidal
-        if (instant.isNotEmpty() && filterKind != 2) {
-            item(key = "instantHead") { SearchLabel("Déjà écoutés") }
-            items(instant, key = { "in-" + it.key }) { e -> HeardRow(e, Modifier.animateItem()) }
-            item(key = "instantGap") { Spacer(Modifier.height(12.dp)) }
-        }
         // recherche corrigée
         if (correctedTo != null && !loading) item(key = "corrected") {
             val from = correctedFrom
@@ -407,7 +401,7 @@ fun SearchScreen(s: TidalRemote.State) {
                 if (filterKind == 0) {
                     SearchLabel("Meilleur résultat")
                     if (artistFirst && topArtist != null) BestArtistCard(topArtist)
-                    else if (best != null) BestTrackCard(best, playing = isCurrent(s, best)) { playFromSearch(best) }
+                    else if (best != null) SwipeToQueue(best) { BestTrackCard(best, playing = isCurrent(s, best)) { playFromSearch(best) } }
                     Spacer(Modifier.height(20.dp))
                     val more = if (artistFirst) artists.drop(1) else artists
                     if (more.isNotEmpty()) {
@@ -714,7 +708,7 @@ private fun BestTrackCard(r: TidalApi.Result, playing: Boolean, onClick: () -> U
     Box(
         Modifier.fillMaxWidth().shadow(20.dp, shape, ambientColor = cc.a, spotColor = cc.a).clip(shape)
             .background(Brush.linearGradient(listOf(androidx.compose.ui.graphics.lerp(cc.a, Color.Black, 0.35f), androidx.compose.ui.graphics.lerp(cc.b, Color.Black, 0.6f))))
-            .bounceClick(pressedScale = 0.98f, onClick = onClick).padding(18.dp),
+            .bounceClick(pressedScale = 0.98f, onLongClick = { TrackMenu.open(r) }, onClick = onClick).padding(18.dp),
     ) {
         Column {
             Box(Modifier.size(132.dp).shadow(18.dp, Rounded(14)).clip(Rounded(14))) {
