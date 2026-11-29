@@ -16,7 +16,7 @@ Côté Orbite (manifest) :
 
 ## Orbite → Hush
 ```kotlin
-context.sendBroadcast(Intent("com.theo.hush.COMMAND").setPackage("com.theo.remote").putExtra("cmd", "next"))
+context.sendBroadcast(Intent("com.theo.hush.COMMAND").setPackage("com.theo.hush").putExtra("cmd", "next"))
 ```
 `cmd` : `play`, `pause`, `toggle`, `next`, `prev`, `like`. Hush ignore un second `next` à moins de 1,5 s.
-Orbite doit déclarer `<queries><package android:name="com.theo.remote" /></queries>`.
+Orbite doit déclarer `<queries><package android:name="com.theo.hush" /></queries>`.
