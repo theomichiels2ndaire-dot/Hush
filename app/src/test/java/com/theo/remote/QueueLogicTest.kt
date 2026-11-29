@@ -107,4 +107,11 @@ class QueueLogicTest {
         assertEquals("\"My House (Challenge Version)\" Beyoncé", QueueLogic.preciseQuery("My House (Challenge Version)", "Beyoncé", "My House Challenge Version Beyoncé"))
         assertEquals("\"Karma\" JUL", QueueLogic.preciseQuery("Karma", "", "Karma JUL"))
     }
+
+    @Test fun orbiteBursts() {
+        assertTrue(QueueLogic.orbiteSkipOk(0L, 5_000L))
+        assertTrue(QueueLogic.orbiteSkipOk(1_000L, 60_000L))
+        // 6 s après le précédent : rafale, ignoré
+        assertFalse(QueueLogic.orbiteSkipOk(10_000L, 16_000L))
+    }
 }

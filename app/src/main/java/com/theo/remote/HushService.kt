@@ -108,6 +108,19 @@ class HushService : Service() {
 
     private var session: android.media.session.MediaSession? = null
     private val ghostLog = HashMap<String, ArrayList<Long>>()
+    private var lastOrbiteAt = 0L
+
+    /**
+     * Un saut venant d'Orbite est accepté s'il est seul : écran allumé et pas d'autre saut d'Orbite
+     * dans les 12 dernières secondes. Les rafales (plusieurs sons passés en quelques secondes) sont ignorées.
+     */
+    private fun orbiteAllowed(): Boolean {
+        val now = android.os.SystemClock.elapsedRealtime()
+        val screenOn = runCatching { getSystemService(android.os.PowerManager::class.java)?.isInteractive }.getOrNull() ?: true
+        val ok = screenOn && QueueLogic.orbiteSkipOk(lastOrbiteAt, now)
+        lastOrbiteAt = now
+        return ok
+    }
     private val ghostBlockedUntil = HashMap<String, Long>()
     private var lastMetaKey: List<Any?>? = null
 
@@ -120,9 +133,9 @@ class HushService : Service() {
                 val who = if (android.os.Build.VERSION.SDK_INT >= 28) runCatching { ms.currentControllerInfo?.packageName }.getOrNull() ?: "?" else "?"
                 val now = android.os.SystemClock.elapsedRealtime()
                 val screenOn = runCatching { getSystemService(android.os.PowerManager::class.java)?.isInteractive }.getOrNull() ?: true
-                // Orbite (ton île) envoyait des « suivant » sans que tu touches à rien : ignorés
-                if (Features.flags.value.ignoreOrbite && who.startsWith("com.theo.orbite")) {
-                    Diag.add(Diag.Kind.GhostSkip, "Orbite (ignoré)")
+                // Orbite (ton île) : ses boutons marchent, mais ses rafales de « suivant » non voulus sont filtrées
+                if (Features.flags.value.ignoreOrbite && who.startsWith("com.theo.orbite") && !orbiteAllowed()) {
+                    Diag.add(Diag.Kind.GhostSkip, "Orbite (rafale ignorée)")
                     return
                 }
                 val list = ghostLog.getOrPut(who) { ArrayList() }
@@ -140,7 +153,7 @@ class HushService : Service() {
             }
             override fun onSkipToPrevious() {
                 val who = if (android.os.Build.VERSION.SDK_INT >= 28) runCatching { ms.currentControllerInfo?.packageName }.getOrNull() ?: "?" else "?"
-                if (Features.flags.value.ignoreOrbite && who.startsWith("com.theo.orbite")) { Diag.add(Diag.Kind.GhostSkip, "Orbite (ignoré)"); return }
+                if (Features.flags.value.ignoreOrbite && who.startsWith("com.theo.orbite") && !orbiteAllowed()) { Diag.add(Diag.Kind.GhostSkip, "Orbite (rafale ignorée)"); return }
                 TidalRemote.previous()
             }
             override fun onSeekTo(pos: Long) = TidalRemote.seekTo(pos)

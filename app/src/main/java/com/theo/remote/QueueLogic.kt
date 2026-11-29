@@ -46,6 +46,9 @@ object QueueLogic {
         return b - a < gapMs && now - b < gapMs
     }
 
+    /** Un saut d'Orbite est accepté s'il arrive plus de 12 s après le précédent (sinon c'est une rafale). */
+    fun orbiteSkipOk(lastAt: Long, now: Long, gapMs: Long = 12_000): Boolean = lastAt == 0L || now - lastAt > gapMs
+
     /** Le titre précise une version (« Challenge Version », « Remix », « Sped Up »…). */
     fun hasVersion(title: String): Boolean = Regex("""\(([^)]*)\)\s*$""").containsMatchIn(title.trim()) &&
         !Regex("""\((feat|ft|with)[ .]""", RegexOption.IGNORE_CASE).containsMatchIn(title)
