@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
@@ -257,8 +258,17 @@ private fun SyncedLyrics(
     LaunchedEffect(current) {
         if (current < 0) return@LaunchedEffect
         // centré : la ligne chantée se place au milieu de la zone, sinon juste sous la ligne d'avant
-        if (centered) list.animateScrollToItem(current, -(list.layoutInfo.viewportSize.height / 3))
-        else list.animateScrollToItem((current - 1).coerceAtLeast(0))
+        if (centered) {
+            // la ligne chantée au milieu exact de la zone (même quand elle fait plusieurs lignes)
+            fun centerDelta(): Float? {
+                val li = list.layoutInfo
+                val it = li.visibleItemsInfo.firstOrNull { v -> v.index == current } ?: return null
+                val mid = (li.viewportStartOffset + li.viewportEndOffset) / 2f
+                return it.offset + it.size / 2f - mid
+            }
+            val d = centerDelta() ?: run { list.scrollToItem(current); centerDelta() }
+            if (d != null) list.animateScrollBy(d, tween(450, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+        } else list.animateScrollToItem((current - 1).coerceAtLeast(0))
     }
 
     LazyColumn(
@@ -367,7 +377,11 @@ fun InlineLyrics(s: TidalRemote.State, modifier: Modifier = Modifier, fontSize: 
             l.synced != null -> SyncedLyrics(
                 l.synced, pos,
                 onSave = if (features.quotes && t != null) { line: Lyrics.Line -> com.theo.remote.LyricQuotes.add(line.text, t.title, t.artist, line.timeMs) } else null,
-                fontSize = fontSize, pad = PaddingValues(start = 4.dp, end = 4.dp, top = 24.dp, bottom = 160.dp), dismissOnTop = false, centered = centered,
+                fontSize = fontSize,
+                // centré : de la marge en haut et en bas pour que même la 1re et la dernière ligne puissent venir au milieu
+                pad = if (centered) PaddingValues(start = 4.dp, end = 4.dp, top = 220.dp, bottom = 260.dp)
+                else PaddingValues(start = 4.dp, end = 4.dp, top = 24.dp, bottom = 160.dp),
+                dismissOnTop = false, centered = centered,
             )
             else -> PlainLyrics(l.plain.orEmpty())
         }
