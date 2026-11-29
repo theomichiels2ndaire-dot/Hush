@@ -1,6 +1,8 @@
 <resources>
     <string name="app_name">Hush</string>
     <string name="widget_desc">Pochette et commandes du son en cours</string>
+    <string name="lock_widget_desc">Écran de verrouillage : précédent, lecture, suivant</string>
+    <string name="lock_widget_name">Hush · verrouillage</string>
     <string name="widget_square_desc">Pochette du son en cours, lecture / pause</string>
     <string name="widget_square_name">Hush carré</string>
     <string name="widget_playlists_name">Hush playlists</string>

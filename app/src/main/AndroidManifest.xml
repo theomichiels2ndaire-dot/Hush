@@ -316,6 +316,19 @@
                 android:resource="@xml/hush_widget_info" />
         </receiver>
 
+        <!-- 4.0 : widget pour l'écran de verrouillage -->
+        <receiver
+            android:name=".HushLockWidgetReceiver"
+            android:exported="true"
+            android:label="@string/lock_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/hush_lock_info" />
+        </receiver>
+
         <!-- Sert uniquement à obtenir le droit de lire/piloter les lecteurs média.
              L'appli ne lit pas le contenu de tes notifications. -->
         <service

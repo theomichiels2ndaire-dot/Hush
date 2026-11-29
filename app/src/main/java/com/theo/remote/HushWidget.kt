@@ -169,6 +169,7 @@ class HushWidget : GlanceAppWidget() {
                         runCatching { HushWidget().updateAll(ctx) }
                         runCatching { HushSquareWidget().updateAll(ctx) }
                         runCatching { HushDiscWidget().updateAll(ctx) }
+                        runCatching { HushLockWidget().updateAll(ctx) }
                     }
             }
             // widget stats : mis à jour quand ton historique bouge
