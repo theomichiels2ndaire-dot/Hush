@@ -203,6 +203,7 @@ object TidalRemote {
 
         override fun onQueueChanged(queue: MutableList<android.media.session.MediaSession.QueueItem>?) {
             refresh()
+            NextPreview.prefetch()
         }
 
         override fun onSessionDestroyed() {
@@ -378,6 +379,9 @@ object TidalRemote {
             val prevRemaining = lastRemaining
             lastKey = key
             Speed.end("suivant"); Speed.end("précédent"); Speed.end("lancement")
+            // le vrai son est là : on arrête l'aperçu, et on prépare la pochette du suivant
+            NextPreview.clear()
+            main.postDelayed({ NextPreview.prefetch() }, 1500)
             val prevKeyChangedAt = keyChangedAt
             keyChangedAt = now
             lastRemaining = Long.MAX_VALUE
@@ -413,7 +417,14 @@ object TidalRemote {
             val qn = queuedNext
             if (qn != null && prevKey == queuedFor && matches(t.title, qn)) {
                 queuedNext = null
-                MixQueue.acceptNext()
+                if (queuedSrc == "up") {
+                    // le son d'« À suivre » est parti : on le retire de la file Hush
+                    val first = _upNext.value.firstOrNull()
+                    if (first != null && (matches(t.title, first.fullTitle) || matches(t.title, first.title))) {
+                        captureContext()
+                        _upNext.update { it.drop(1) }; saveUpNext()
+                    }
+                } else MixQueue.acceptNext()
                 log("Enchaîné sans blanc : ${t.title}")
                 Diag.add(Diag.Kind.Gapless, t.title)
                 return true
@@ -471,6 +482,8 @@ object TidalRemote {
     internal val GAP_FORMATS = listOf<(String) -> String>({ it }, { "track:$it" }, { "tidal://track/$it" }, { "https://tidal.com/browse/track/$it" })
     internal var queuedFor: String? = null
     internal var queuedNext: String? = null
+    /** D'où vient le son glissé dans la file de Tidal : "up" (À suivre) ou "mix" (playlist enchaînée par Hush). */
+    internal var queuedSrc: String = "mix"
     internal var gapProbe = 0
     internal var tidalCompatCache: Pair<MediaSession.Token, MediaControllerCompat>? = null
 
@@ -488,11 +501,14 @@ object TidalRemote {
     }
 
     internal fun maybeQueueNext(key: String, now: Long) {
-        if (!Features.flags.value.gapless || !MixQueue.active || LocalPlayer.active) return
+        if (!Features.flags.value.gapless || LocalPlayer.active) return
         if (queuedFor == key || now - keyChangedAt < 3500) return
         val st = _state.value
         if (!st.isPlaying || st.launch?.status == LaunchStatus.Pending) return
-        val next = MixQueue.peekNext() as? LocalMusic.Entry.T ?: return
+        // 4.0 : aussi pour « À suivre » (pas seulement les playlists enchaînées) : « suivant » devient instantané
+        val upFirst = _upNext.value.firstOrNull()
+        val nextR = upFirst ?: (if (MixQueue.active) (MixQueue.peekNext() as? LocalMusic.Entry.T)?.r else null) ?: return
+        queuedSrc = if (upFirst != null) "up" else "mix"
         val fmt = gapFormat
         if (fmt == -2) return
         queuedFor = key
@@ -503,16 +519,16 @@ object TidalRemote {
         }
         val tryFmt = if (fmt >= 0) fmt else gapProbe
         val desc = android.support.v4.media.MediaDescriptionCompat.Builder()
-            .setMediaId(GAP_FORMATS[tryFmt](next.r.id)).setTitle(next.r.fullTitle).setSubtitle(next.r.artistLine).build()
+            .setMediaId(GAP_FORMATS[tryFmt](nextR.id)).setTitle(nextR.fullTitle).setSubtitle(nextR.artistLine).build()
         val activeIdx = st.queue.indexOfFirst { it.id == st.activeQueueId }
         runCatching { if (activeIdx >= 0) c.addQueueItem(desc, activeIdx + 1) else c.addQueueItem(desc) }
             .onFailure { gapFormat = -2; return log("Sans blanc : refusé par Tidal (${it.message})") }
-        queuedNext = next.r.fullTitle
+        queuedNext = nextR.fullTitle
         // on vérifie que le son est bien arrivé juste après celui en cours
         main.postDelayed({
             val q = _state.value.queue
             val ai = q.indexOfFirst { it.id == _state.value.activeQueueId }
-            val landed = ai >= 0 && q.getOrNull(ai + 1)?.title?.let { matches(it, next.r.fullTitle) || matches(it, next.r.title) } == true
+            val landed = ai >= 0 && q.getOrNull(ai + 1)?.title?.let { matches(it, nextR.fullTitle) || matches(it, nextR.title) } == true
             if (landed) {
                 if (gapFormat != tryFmt) { gapFormat = tryFmt; log("Enchaînement sans blanc activé") }
             } else {
@@ -899,11 +915,17 @@ object TidalRemote {
     fun next(from: String? = null) {
         lastNextAt = SystemClock.elapsedRealtime(); lastNextFrom = from
         Speed.start("suivant")
+        // 4.0 : le prochain son s'affiche tout de suite, sans attendre Tidal
+        NextPreview.show()
         if (from != null) { log("Suivant ← $from"); Diag.skipFrom(from) }
         if (LocalPlayer.active) { LocalPlayer.next(); return }
         // 0) le son suivant de la playlist est déjà glissé dans la file de Tidal (sans blanc) : Tidal y passe tout de suite
         val curKey = _state.value.track?.let { "${it.title}|${it.artist}" }
-        if (_upNext.value.isEmpty() && MixQueue.hasNext() && queuedNext != null && queuedFor == curKey) {
+        val queuedOk = queuedNext != null && queuedFor == curKey && (
+            (queuedSrc == "mix" && _upNext.value.isEmpty() && MixQueue.hasNext()) ||
+                (queuedSrc == "up" && _upNext.value.firstOrNull()?.let { matches(it.fullTitle, queuedNext!!) || matches(it.title, queuedNext!!) } == true)
+            )
+        if (queuedOk) {
             lastFireAt = SystemClock.elapsedRealtime()
             upNextFiredFor = curKey
             controls?.skipToNext()

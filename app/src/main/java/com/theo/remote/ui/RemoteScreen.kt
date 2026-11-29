@@ -103,6 +103,10 @@ private enum class Sheet { None, Player, Lyrics }
 @Composable
 fun RemoteApp() {
     val s by TidalRemote.state.collectAsState()
+    // 4.0 : « suivant » instantané à l'écran (le prochain son s'affiche avant que Tidal l'ait chargé)
+    val preview by com.theo.remote.NextPreview.preview.collectAsState()
+    LaunchedEffect(preview) { if (preview != null) { kotlinx.coroutines.delay(6100); com.theo.remote.NextPreview.clear() } }
+    val shown = com.theo.remote.NextPreview.display(s, preview)
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     // Cartes à la place de Stats (et inversement si l'option est coupée)
     val cardsOn = com.theo.remote.Features.flags.collectAsState().value.songCards
@@ -324,7 +328,7 @@ fun RemoteApp() {
                     exit = slideOutVertically { it } + fadeOut(),
                 ) {
                     Column {
-                        MiniPlayer(s, backdrop, onOpen = { sheetDrag = 0f; sheet = Sheet.Player })
+                        MiniPlayer(shown, backdrop, onOpen = { sheetDrag = 0f; sheet = Sheet.Player })
                         Spacer(Modifier.height(8.dp))
                     }
                 }
@@ -404,9 +408,9 @@ fun RemoteApp() {
                             ) {
                                 // 4.0 : téléphone tourné → lecteur en paysage (paroles ou file à côté)
                                 val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-                                if (landscape) LandscapePlayer(s, onClose = { sheet = Sheet.None })
+                                if (landscape) LandscapePlayer(shown, onClose = { sheet = Sheet.None })
                                 else PlayerScreen(
-                                    s,
+                                    shown,
                                     onClose = { sheet = Sheet.None },
                                     onLyrics = { sheet = Sheet.Lyrics },
                                 )
