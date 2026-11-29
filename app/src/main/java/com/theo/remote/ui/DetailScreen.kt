@@ -173,7 +173,7 @@ fun ArtistScreen(d: Detail, s: TidalRemote.State, onBack: () -> Unit) {
                                 .clip(PillShape).background(accent)
                                 .bounceClick(pressedScale = 0.88f) { TidalRemote.setShuffle(false); TidalRemote.playArtist(name) },
                             contentAlignment = Alignment.Center,
-                        ) { Icon(Icons.Rounded.PlayArrow, contentDescription = "Lire $name", tint = Ink, modifier = Modifier.size(32.dp)) }
+                        ) { Icon(HI.Play, contentDescription = "Lire $name", tint = Ink, modifier = Modifier.size(32.dp)) }
                     }
                 }
             }
@@ -181,8 +181,8 @@ fun ArtistScreen(d: Detail, s: TidalRemote.State, onBack: () -> Unit) {
             item(key = "actions") {
                 Column(g.padding(top = 18.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        ArtistButton(Icons.Rounded.PlayArrow, "Lire", accent, Ink, Modifier.weight(1f)) { TidalRemote.setShuffle(false); TidalRemote.playArtist(name) }
-                        ArtistButton(Icons.Rounded.Shuffle, "Aléatoire", Surface2, Txt, Modifier.weight(1f)) { TidalRemote.setShuffle(true); TidalRemote.playArtist(name) }
+                        ArtistButton(HI.Play, "Lire", accent, Ink, Modifier.weight(1f)) { TidalRemote.setShuffle(false); TidalRemote.playArtist(name) }
+                        ArtistButton(HI.Shuffle, "Aléatoire", Surface2, Txt, Modifier.weight(1f)) { TidalRemote.setShuffle(true); TidalRemote.playArtist(name) }
                         if (flags.follow) {
                             val followed by com.theo.remote.Follow.artists.collectAsState()
                             val isF = followed.any { it.equals(name, ignoreCase = true) }
@@ -190,7 +190,7 @@ fun ArtistScreen(d: Detail, s: TidalRemote.State, onBack: () -> Unit) {
                                 Modifier.size(52.dp).glass(PillShape, fill = if (isF) 0.24f else 0.12f)
                                     .bounceClick { com.theo.remote.Follow.toggle(ctx, name) },
                                 contentAlignment = Alignment.Center,
-                            ) { Icon(if (isF) Icons.Rounded.Check else Icons.Rounded.Add, contentDescription = if (isF) "Suivi" else "Suivre", tint = Txt, modifier = Modifier.size(22.dp)) }
+                            ) { Icon(if (isF) HI.Check else HI.Add, contentDescription = if (isF) "Suivi" else "Suivre", tint = Txt, modifier = Modifier.size(22.dp)) }
                         }
                     }
                     if (flags.discography) page?.let { Spacer(Modifier.height(12.dp)); DiscographyBar(name, it) }
@@ -228,7 +228,7 @@ fun ArtistScreen(d: Detail, s: TidalRemote.State, onBack: () -> Unit) {
                                 Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(Txt)
                                     .bounceClick { TidalRemote.playAlbum(latest.title, latest.artist ?: name) },
                                 contentAlignment = Alignment.Center,
-                            ) { Icon(Icons.Rounded.PlayArrow, contentDescription = "Lire ${latest.title}", tint = Ink, modifier = Modifier.size(24.dp)) }
+                            ) { Icon(HI.Play, contentDescription = "Lire ${latest.title}", tint = Ink, modifier = Modifier.size(24.dp)) }
                         }
                     }
                     // ---- toi et l'artiste
@@ -499,13 +499,13 @@ fun AlbumScreen(d: Detail, s: TidalRemote.State, onBack: () -> Unit) {
             // ---- Lire, Aléatoire, ajouter à une playlist
             item(key = "actions") {
                 Row(g.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ArtistButton(Icons.Rounded.PlayArrow, "Lire", accent, Ink, Modifier.weight(1f)) { TidalRemote.setShuffle(false); TidalRemote.playAlbum(title, artist.orEmpty()) }
-                    ArtistButton(Icons.Rounded.Shuffle, "Aléatoire", Surface2, Txt, Modifier.weight(1f)) { TidalRemote.setShuffle(true); TidalRemote.playAlbum(title, artist.orEmpty()) }
+                    ArtistButton(HI.Play, "Lire", accent, Ink, Modifier.weight(1f)) { TidalRemote.setShuffle(false); TidalRemote.playAlbum(title, artist.orEmpty()) }
+                    ArtistButton(HI.Shuffle, "Aléatoire", Surface2, Txt, Modifier.weight(1f)) { TidalRemote.setShuffle(true); TidalRemote.playAlbum(title, artist.orEmpty()) }
                     Box(
                         Modifier.size(52.dp).glass(PillShape, fill = 0.14f)
                             .bounceClick { page?.tracks?.takeIf { it.isNotEmpty() }?.let { PlaylistEdit.pick(it) } },
                         contentAlignment = Alignment.Center,
-                    ) { Icon(Icons.Rounded.Add, contentDescription = "Ajouter l'album à une playlist", tint = Txt, modifier = Modifier.size(22.dp)) }
+                    ) { Icon(HI.Add, contentDescription = "Ajouter l'album à une playlist", tint = Txt, modifier = Modifier.size(22.dp)) }
                 }
             }
             if (com.theo.remote.Features.flags.value.focusAlbum) item(key = "focus") {
@@ -623,7 +623,7 @@ private fun CloseHandle(onBack: () -> Unit) {
             Modifier.size(width = 72.dp, height = 44.dp).clip(PillShape).bounceClick(onClick = onBack),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Fermer", tint = Txt.copy(alpha = 0.6f), modifier = Modifier.size(36.dp))
+            Icon(HI.Down, contentDescription = "Fermer", tint = Txt.copy(alpha = 0.6f), modifier = Modifier.size(36.dp))
         }
     }
 }

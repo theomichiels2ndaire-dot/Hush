@@ -233,9 +233,9 @@ private fun FoundCard(f: Recognizer.Found) {
         Spacer(Modifier.height(Space.m))
         val r: TidalApi.Result? = f.tidal
         Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-            FoundAction(Icons.Rounded.PlayArrow, "Lire", filled = true) { r?.let { TidalRemote.play(it) } ?: TidalRemote.playTitle(f.title, f.artist) }
+            FoundAction(HI.Play, "Lire", filled = true) { r?.let { TidalRemote.play(it) } ?: TidalRemote.playTitle(f.title, f.artist) }
             if (r != null) {
-                FoundAction(Icons.AutoMirrored.Rounded.QueueMusic, "À suivre", filled = false) { TidalRemote.addToQueue(r) }
+                FoundAction(HI.Queue, "À suivre", filled = false) { TidalRemote.addToQueue(r) }
                 FoundAction(Icons.AutoMirrored.Rounded.PlaylistAdd, "Playlist", filled = false) { PlaylistEdit.pick(listOf(r)) }
             }
         }

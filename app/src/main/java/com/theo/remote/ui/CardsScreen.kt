@@ -423,10 +423,10 @@ fun CardsScreen() = CardEffects {
             // recherche
             item {
                 Row(
-                    Modifier.fillMaxWidth().height(48.dp).clip(Rounded(24)).background(Color.White.copy(alpha = 0.09f)).padding(horizontal = 16.dp),
+                    Modifier.fillMaxWidth().height(48.dp).clip(PillShape).background(Color.White.copy(alpha = 0.09f)).padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Rounded.Search, contentDescription = null, tint = Txt2, modifier = Modifier.size(20.dp))
+                    Icon(HI.Search, contentDescription = null, tint = Txt2, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(10.dp))
                     Box(Modifier.weight(1f)) {
                         if (query.isEmpty()) Text("Chercher une carte ou un artiste", color = Txt3, fontSize = 15.sp)
@@ -437,7 +437,7 @@ fun CardsScreen() = CardEffects {
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                    if (query.isNotEmpty()) Icon(Icons.Rounded.Close, contentDescription = "Effacer", tint = Txt2, modifier = Modifier.size(20.dp).clip(PillShape).clickable { query = "" })
+                    if (query.isNotEmpty()) Icon(HI.Close, contentDescription = "Effacer", tint = Txt2, modifier = Modifier.size(20.dp).clip(PillShape).clickable { query = "" })
                 }
             }
             // cartes / classeur par artiste, puis le tri
@@ -662,7 +662,7 @@ private fun CardViewer(c: SongCards.Card) {
     ) {
         Halo(if (f.cardSpecial && c.special != null) Color(0xFFFF8AD8) else m.glow, Modifier.align(Alignment.Center).fillMaxWidth().height(620.dp), alpha = 0.55f)
         Box(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(16.dp)) {
-            GlassCircle(Icons.Rounded.Close, "Fermer") { CardsState.open = null }
+            GlassCircle(HI.Close, "Fermer") { CardsState.open = null }
         }
         Box(
             Modifier.align(Alignment.Center).padding(bottom = 60.dp).fillMaxWidth(0.82f)
@@ -723,7 +723,7 @@ private fun CardViewer(c: SongCards.Card) {
                     Modifier.weight(1f).height(54.dp).clip(Rounded(16)).background(Color.White).bounceClick { TidalRemote.playTitle(c.title, c.artist) },
                     horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.Black)
+                    Icon(HI.Play, contentDescription = null, tint = Color.Black)
                     Spacer(Modifier.width(4.dp))
                     Text("LIRE", color = Color.Black, fontSize = 15.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
                 }

@@ -186,7 +186,7 @@ object InstantPlaylist {
 
     @Volatile private var favCache: List<TidalApi.Result>? = null
 
-    private suspend fun favorites(progress: (String) -> Unit = {}): List<TidalApi.Result> = favCache ?: run {
+    internal suspend fun favorites(progress: (String) -> Unit = {}): List<TidalApi.Result> = favCache ?: run {
         val all = ArrayList<TidalApi.Result>()
         var next: String? = null
         var guard = 0
@@ -270,7 +270,7 @@ fun InstantPlaylistHost() {
                 Text("Playlist instantanée", color = Txt, fontSize = 26.sp, fontWeight = FontWeight.Black)
                 Text("Dis ce que tu veux écouter, Hush la fait avec tes favoris.", color = Txt2, fontSize = 15.sp)
                 Row(
-                    Modifier.fillMaxWidth().height(52.dp).clip(Rounded(26)).background(Color.White.copy(alpha = 0.1f)).padding(start = 18.dp, end = 6.dp),
+                    Modifier.fillMaxWidth().height(52.dp).clip(PillShape).background(Color.White.copy(alpha = 0.1f)).padding(start = 18.dp, end = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(Modifier.weight(1f)) {

@@ -147,7 +147,7 @@ internal fun GlassMixPlayer(s: TidalRemote.State, onClose: () -> Unit, onLyrics:
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Drop(44.dp, "Réduire le lecteur", onClick = onClose) {
-                Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = Txt, modifier = Modifier.size(24.dp))
+                Icon(HI.Down, contentDescription = null, tint = Txt, modifier = Modifier.size(24.dp))
             }
             Column(Modifier.weight(1f).padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("EN LECTURE", color = Txt.copy(alpha = 0.7f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
@@ -163,7 +163,7 @@ internal fun GlassMixPlayer(s: TidalRemote.State, onClose: () -> Unit, onLyrics:
                     Drop(44.dp, "Plus d'options", onClick = {
                         if (sheetGlass != null) { PlayerOverlay.menuAnchor = anchor; PlayerOverlay.menu = menuContent } else menu = true
                     }) {
-                        Icon(Icons.Rounded.MoreHoriz, contentDescription = null, tint = Txt, modifier = Modifier.size(22.dp))
+                        Icon(HI.More, contentDescription = null, tint = Txt, modifier = Modifier.size(22.dp))
                     }
                 }
                 DropdownMenu(
@@ -248,13 +248,13 @@ internal fun GlassMixPlayer(s: TidalRemote.State, onClose: () -> Unit, onLyrics:
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     Drop(62.dp, "Précédent", onClick = { TidalRemote.previous() }) {
-                        Icon(Icons.Rounded.SkipPrevious, contentDescription = null, tint = Txt, modifier = Modifier.size(32.dp))
+                        Icon(HI.Prev, contentDescription = null, tint = Txt, modifier = Modifier.size(32.dp))
                     }
                     Spacer(Modifier.width(24.dp))
                     MilkPlay(s.isPlaying, colors)
                     Spacer(Modifier.width(24.dp))
                     Drop(62.dp, "Suivant", onClick = { TidalRemote.next() }) {
-                        Icon(Icons.Rounded.SkipNext, contentDescription = null, tint = Txt, modifier = Modifier.size(32.dp))
+                        Icon(HI.Next, contentDescription = null, tint = Txt, modifier = Modifier.size(32.dp))
                     }
                 }
 
@@ -269,11 +269,11 @@ internal fun GlassMixPlayer(s: TidalRemote.State, onClose: () -> Unit, onLyrics:
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Tool(Icons.Rounded.ChatBubbleOutline, "Paroles", active = false, onClick = onLyrics)
-                    Tool(Icons.Rounded.Shuffle, if (s.shuffle) "Désactiver l'aléatoire" else "Lecture aléatoire", active = s.shuffle) { TidalRemote.toggleShuffle() }
+                    Tool(HI.Lyrics, "Paroles", active = false, onClick = onLyrics)
+                    Tool(HI.Shuffle, if (s.shuffle) "Désactiver l'aléatoire" else "Lecture aléatoire", active = s.shuffle) { TidalRemote.toggleShuffle() }
                     if (flags.ratings) Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { QuickRateStar(t?.title, t?.artist) }
                     if (flags.bass) Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { BassButton() }
-                    Tool(Icons.AutoMirrored.Rounded.QueueMusic, "File d'attente", active = showQueue) { showQueue = !showQueue }
+                    Tool(HI.Queue, "File d'attente", active = showQueue) { showQueue = !showQueue }
                     if (flags.deviceChip) Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { DeviceButton() }
                 }
             }
@@ -344,7 +344,7 @@ private fun MilkPlay(playing: Boolean, colors: CoverColors) {
             },
             label = "milkPlay",
         ) { p ->
-            Icon(if (p) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = if (p) "Pause" else "Lecture", tint = ink, modifier = Modifier.size(42.dp))
+            Icon(if (p) HI.Pause else HI.Play, contentDescription = if (p) "Pause" else "Lecture", tint = ink, modifier = Modifier.size(42.dp))
         }
     }
 }

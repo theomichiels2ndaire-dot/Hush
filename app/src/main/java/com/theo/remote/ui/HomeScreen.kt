@@ -425,7 +425,7 @@ private fun ResumeCard(s: TidalRemote.State) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(42.dp).clip(PillShape).background(Txt), contentAlignment = Alignment.Center) {
-            Icon(androidx.compose.material.icons.Icons.Rounded.PlayArrow, contentDescription = "Reprendre", tint = Ink, modifier = Modifier.size(26.dp))
+            Icon(androidx.compose.material.icons.HI.Play, contentDescription = "Reprendre", tint = Ink, modifier = Modifier.size(26.dp))
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -437,7 +437,7 @@ private fun ResumeCard(s: TidalRemote.State) {
             Modifier.size(44.dp).clip(PillShape).bounceClick(pressedScale = 0.85f) { com.theo.remote.LastPlay.dismiss(); spot = null },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(androidx.compose.material.icons.Icons.Rounded.Close, contentDescription = "Ignorer", tint = Txt2, modifier = Modifier.size(18.dp))
+            Icon(androidx.compose.material.icons.HI.Close, contentDescription = "Ignorer", tint = Txt2, modifier = Modifier.size(18.dp))
         }
     }
 }

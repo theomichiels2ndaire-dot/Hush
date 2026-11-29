@@ -138,7 +138,7 @@ private fun BigCard(c: ForYouCard) {
                 Box(
                     Modifier.size(46.dp).shadow(10.dp, PillShape).clip(PillShape).background(Color.White).bounceClick(onClick = play),
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.PlayArrow, contentDescription = "Lire ${c.title}", tint = Color.Black, modifier = Modifier.size(26.dp)) }
+                ) { Icon(HI.Play, contentDescription = "Lire ${c.title}", tint = Color.Black, modifier = Modifier.size(26.dp)) }
             }
         }
     }

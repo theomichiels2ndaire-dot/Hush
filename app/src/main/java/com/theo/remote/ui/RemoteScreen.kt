@@ -633,7 +633,7 @@ private fun MiniPlayer(s: TidalRemote.State, backdrop: Backdrop, onOpen: () -> U
             ) {
                 Crossfade(s.isPlaying, label = "miniPlay") { playing ->
                     Icon(
-                        if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        if (playing) HI.Pause else HI.Play,
                         contentDescription = if (playing) "Pause" else "Lecture",
                         tint = Txt,
                         modifier = Modifier.size(28.dp),
@@ -644,7 +644,7 @@ private fun MiniPlayer(s: TidalRemote.State, backdrop: Backdrop, onOpen: () -> U
                 Modifier.size(44.dp).clip(PillShape).bounceClick(pressedScale = 0.8f) { miniHaptic(); TidalRemote.next() },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.SkipNext, contentDescription = "Suivant", tint = Txt, modifier = Modifier.size(26.dp))
+                Icon(HI.Next, contentDescription = "Suivant", tint = Txt, modifier = Modifier.size(26.dp))
             }
         }
         Box(
@@ -666,8 +666,8 @@ private fun MiniPlayer(s: TidalRemote.State, backdrop: Backdrop, onOpen: () -> U
 private fun BottomNav(tab: Tab, backdrop: Backdrop, onLong: (Tab) -> Unit = {}, onTab: (Tab) -> Unit) {
     val haptic = rememberHaptic()
     val tabs = listOf(
-        Tab.Home to (Icons.Rounded.Home to "Accueil"),
-        Tab.Search to (Icons.Rounded.Search to "Recherche"),
+        Tab.Home to (HI.Home to "Accueil"),
+        Tab.Search to (HI.Search to "Recherche"),
         Tab.Library to (LibraryIcon to "Biblio"),
     ) + run {
         val nf = com.theo.remote.Features.flags.collectAsState().value

@@ -495,7 +495,7 @@ fun RatePromptBubble() {
             Box(
                 Modifier.size(40.dp).clip(PillShape).bounceClick { RatePrompt.ask.value = null },
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.Close, contentDescription = "Plus tard", tint = Txt2, modifier = Modifier.size(20.dp)) }
+            ) { Icon(HI.Close, contentDescription = "Plus tard", tint = Txt2, modifier = Modifier.size(20.dp)) }
         }
     }
 }

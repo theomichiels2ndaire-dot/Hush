@@ -190,24 +190,24 @@ private fun CarBigButtons(s: TidalRemote.State, haptic: () -> Unit, modifier: Mo
         Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             InlineLyrics(s, Modifier.weight(1f).fillMaxWidth(), fontSize = 36, centered = true)
             Row(Modifier.fillMaxWidth().height(112.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                CarTile(Icons.Rounded.SkipPrevious, "Précédent", Modifier.weight(1f).fillMaxHeight(), corner = 28, iconSize = 56.dp) { haptic(); TidalRemote.previous() }
+                CarTile(HI.Prev, "Précédent", Modifier.weight(1f).fillMaxHeight(), corner = 28, iconSize = 56.dp) { haptic(); TidalRemote.previous() }
                 CarTile(
-                    if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (playing) "Pause" else "Lecture",
+                    if (playing) HI.Pause else HI.Play, if (playing) "Pause" else "Lecture",
                     Modifier.weight(1.3f).fillMaxHeight(), corner = 28, iconSize = 64.dp, strong = true,
                 ) { haptic(); TidalRemote.playPause() }
-                CarTile(Icons.Rounded.SkipNext, "Suivant", Modifier.weight(1f).fillMaxHeight(), corner = 28, iconSize = 56.dp) { haptic(); TidalRemote.next() }
+                CarTile(HI.Next, "Suivant", Modifier.weight(1f).fillMaxHeight(), corner = 28, iconSize = 56.dp) { haptic(); TidalRemote.next() }
             }
         }
         return
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         CarTile(
-            if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (playing) "Pause" else "Lecture",
+            if (playing) HI.Pause else HI.Play, if (playing) "Pause" else "Lecture",
             Modifier.weight(1f).fillMaxWidth(), corner = 32, iconSize = 88.dp, strong = true,
         ) { haptic(); TidalRemote.playPause() }
         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            CarTile(Icons.Rounded.SkipPrevious, "Précédent", Modifier.weight(1f).fillMaxHeight(), corner = 28, iconSize = 64.dp) { haptic(); TidalRemote.previous() }
-            CarTile(Icons.Rounded.SkipNext, "Suivant", Modifier.weight(1f).fillMaxHeight(), corner = 28, iconSize = 64.dp) { haptic(); TidalRemote.next() }
+            CarTile(HI.Prev, "Précédent", Modifier.weight(1f).fillMaxHeight(), corner = 28, iconSize = 64.dp) { haptic(); TidalRemote.previous() }
+            CarTile(HI.Next, "Suivant", Modifier.weight(1f).fillMaxHeight(), corner = 28, iconSize = 64.dp) { haptic(); TidalRemote.next() }
         }
     }
 }
@@ -234,15 +234,15 @@ private fun CarBottomRow(s: TidalRemote.State, haptic: () -> Unit) {
     val liked = s.tidalFavorite ?: (t != null && likes.contains(History.keyOf(t.title, t.artist)))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         CarPill(
-            if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (liked) "Aimé" else "J'aime",
+            if (liked) HI.Heart else HI.HeartOutline, if (liked) "Aimé" else "J'aime",
             Modifier.weight(1f), tint = if (liked) Color(0xFFFF4D6D) else Txt,
         ) { haptic(); t?.let { toggleHeart(s, it) } }
         CarPill(
-            Icons.Rounded.Shuffle, "Aléatoire", Modifier.weight(1f), tint = if (s.shuffle) Ok else Txt,
+            HI.Shuffle, "Aléatoire", Modifier.weight(1f), tint = if (s.shuffle) Ok else Txt,
         ) { haptic(); TidalRemote.toggleShuffle() }
         val lyricsOn by CarMode.lyrics.collectAsState()
         CarPill(
-            Icons.Rounded.ChatBubbleOutline, "Paroles", Modifier.weight(1f), tint = if (lyricsOn) Ok else Txt,
+            HI.Lyrics, "Paroles", Modifier.weight(1f), tint = if (lyricsOn) Ok else Txt,
         ) { haptic(); CarMode.lyrics.value = !lyricsOn }
     }
 }
@@ -278,7 +278,7 @@ private fun CarTopBar() {
             contentAlignment = Alignment.Center,
         ) {
             CarGlassLayer(PillShape, 27.dp, 20.dp, 11.dp)
-            Icon(Icons.Rounded.Close, contentDescription = "Quitter le mode voiture", tint = Txt, modifier = Modifier.size(28.dp))
+            Icon(HI.Close, contentDescription = "Quitter le mode voiture", tint = Txt, modifier = Modifier.size(28.dp))
         }
     }
 }
@@ -328,7 +328,7 @@ private fun CarInfo(s: TidalRemote.State, haptic: () -> Unit) {
         ) {
             CarGlassLayer(PillShape, 31.dp, 22.dp, 12.dp)
             Icon(
-                if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                if (liked) HI.Heart else HI.HeartOutline,
                 contentDescription = if (liked) "Retirer des favoris" else "J'aime",
                 tint = if (liked) Color(0xFFFF4D6D) else Txt,
                 modifier = Modifier.size(30.dp),
@@ -362,12 +362,12 @@ private fun CarControls(s: TidalRemote.State, haptic: () -> Unit, compact: Boole
     val side = if (compact) 92.dp else 108.dp
     val main = if (compact) 120.dp else 140.dp
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-        CarIcon(Icons.Rounded.SkipPrevious, "Précédent", side, 0.66f) { haptic(); TidalRemote.previous() }
+        CarIcon(HI.Prev, "Précédent", side, 0.66f) { haptic(); TidalRemote.previous() }
         CarIcon(
-            if (rememberSteadyPlaying(s.isPlaying)) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+            if (rememberSteadyPlaying(s.isPlaying)) HI.Pause else HI.Play,
             "Lecture / pause", main, 0.78f,
         ) { haptic(); TidalRemote.playPause() }
-        CarIcon(Icons.Rounded.SkipNext, "Suivant", side, 0.66f) { haptic(); TidalRemote.next() }
+        CarIcon(HI.Next, "Suivant", side, 0.66f) { haptic(); TidalRemote.next() }
     }
 }
 

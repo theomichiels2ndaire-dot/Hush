@@ -200,7 +200,7 @@ fun PlayerScreen(s: TidalRemote.State, onClose: () -> Unit, onLyrics: () -> Unit
                 .bounceClick(onClick = onClose),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Réduire le lecteur", tint = Txt.copy(alpha = 0.6f), modifier = Modifier.size(36.dp))
+            Icon(HI.Down, contentDescription = "Réduire le lecteur", tint = Txt.copy(alpha = 0.6f), modifier = Modifier.size(36.dp))
         }
 
         Spacer(Modifier.height(16.dp))
@@ -277,7 +277,7 @@ fun PlayerScreen(s: TidalRemote.State, onClose: () -> Unit, onLyrics: () -> Unit
                     // contenu du menu ⋯ (le même en verre liquide ou en menu classique)
                     val menuContent: @Composable (close: () -> Unit) -> Unit = { closeMenu -> PlayerMoreMenu(t, ctx, closeMenu) }
                     Box(Modifier.onGloballyPositioned { anchor = it.boundsInRoot() }) {
-                        GlassCircle(Icons.Rounded.MoreHoriz, "Plus d'options", backdrop = LocalPlayerGlass.current) {
+                        GlassCircle(HI.More, "Plus d'options", backdrop = LocalPlayerGlass.current) {
                             if (sheetGlass != null) { PlayerOverlay.menuAnchor = anchor; PlayerOverlay.menu = menuContent } else menu = true
                         }
                     }
@@ -454,7 +454,7 @@ fun PlayerScreen(s: TidalRemote.State, onClose: () -> Unit, onLyrics: () -> Unit
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    Icons.Rounded.ChatBubbleOutline, contentDescription = if (lyricsOpen) "Masquer les paroles" else "Paroles",
+                    HI.Lyrics, contentDescription = if (lyricsOpen) "Masquer les paroles" else "Paroles",
                     tint = if (inlineLyrics && lyricsOpen) Ink else Txt.copy(alpha = 0.75f), modifier = Modifier.size(25.dp),
                 )
             }
@@ -463,7 +463,7 @@ fun PlayerScreen(s: TidalRemote.State, onClose: () -> Unit, onLyrics: () -> Unit
                 Modifier.size(48.dp).clip(PillShape).bounceClick(pressedScale = 0.96f) { showQueue = !showQueue },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = "File d'attente", tint = if (showQueue) Txt else Txt.copy(alpha = 0.75f), modifier = Modifier.size(26.dp))
+                Icon(HI.Queue, contentDescription = "File d'attente", tint = if (showQueue) Txt else Txt.copy(alpha = 0.75f), modifier = Modifier.size(26.dp))
             }
         }
         }
@@ -573,7 +573,7 @@ fun LyricsPill(active: Boolean, onClick: () -> Unit) {
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = null, tint = if (active) Ink else Txt, modifier = Modifier.size(20.dp))
+        Icon(HI.Lyrics, contentDescription = null, tint = if (active) Ink else Txt, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
         Text("Paroles", color = if (active) Ink else Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
     }
@@ -660,7 +660,7 @@ fun HeartButton(liked: Boolean, onClick: () -> Unit) {
         }
         Crossfade(liked, label = "heart") { on ->
             Icon(
-                if (on) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                if (on) HI.Heart else HI.HeartOutline,
                 contentDescription = if (on) "Retirer des favoris" else "Ajouter aux favoris",
                 tint = if (on) pink else Txt,
                 modifier = Modifier.size(21.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value },
@@ -693,7 +693,7 @@ fun PlayPauseButton(playing: Boolean, size: Dp) {
             label = "playPause",
         ) { p ->
             Icon(
-                if (p) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                if (p) HI.Pause else HI.Play,
                 contentDescription = if (p) "Pause" else "Lecture",
                 tint = Txt,
                 modifier = Modifier.size(iconSize),
@@ -711,7 +711,7 @@ fun ShuffleButton(on: Boolean) {
         Modifier.size(44.dp).clip(PillShape).background(bg).bounceClick(pressedScale = 0.85f) { haptic(); TidalRemote.toggleShuffle() },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.Rounded.Shuffle, contentDescription = if (on) "Désactiver l'aléatoire" else "Lecture aléatoire", tint = fg, modifier = Modifier.size(22.dp))
+        Icon(HI.Shuffle, contentDescription = if (on) "Désactiver l'aléatoire" else "Lecture aléatoire", tint = fg, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -983,7 +983,7 @@ private fun SwipeableCover(s: TidalRemote.State, onTap: () -> Unit = {}) {
         // gros cœur du double-tap
         if (bigHeartAlpha.value > 0f) {
             Icon(
-                Icons.Rounded.Favorite, contentDescription = null, tint = Color.White,
+                HI.Heart, contentDescription = null, tint = Color.White,
                 modifier = Modifier.align(Alignment.Center).size(120.dp).graphicsLayer {
                     scaleX = bigHeart.value; scaleY = bigHeart.value
                     alpha = bigHeartAlpha.value

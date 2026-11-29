@@ -169,7 +169,7 @@ private fun FocusAlbumScreen(x: FocusAlbum.Session, s: TidalRemote.State) {
                         Box(
                             Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(alpha = 0.35f)).bounceClick { FocusAlbum.stop() },
                             contentAlignment = Alignment.Center,
-                        ) { Icon(Icons.Rounded.Close, contentDescription = "Quitter l'écoute", tint = Txt, modifier = Modifier.size(22.dp)) }
+                        ) { Icon(HI.Close, contentDescription = "Quitter l'écoute", tint = Txt, modifier = Modifier.size(22.dp)) }
                     }
                     Spacer(Modifier.height(8.dp))
                     Cover(model = x.cover?.let { TidalApi.bigPicture(it) }, radius = 12.dp, modifier = Modifier.size(280.dp))
@@ -231,7 +231,7 @@ private fun FocusAlbumScreen(x: FocusAlbum.Session, s: TidalRemote.State) {
                 .size(72.dp).clip(RoundedCornerShape(12.dp)).background(accent).bounceClick { TidalRemote.playPause() },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(if (s.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = if (s.isPlaying) "Pause" else "Lecture", tint = Ink, modifier = Modifier.size(38.dp))
+            Icon(if (s.isPlaying) HI.Pause else HI.Play, contentDescription = if (s.isPlaying) "Pause" else "Lecture", tint = Ink, modifier = Modifier.size(38.dp))
         }
     }
 }

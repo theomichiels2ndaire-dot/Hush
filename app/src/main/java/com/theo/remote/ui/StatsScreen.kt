@@ -119,6 +119,7 @@ fun StatsScreen() {
             .padding(start = Space.gutter, end = Space.gutter, top = Space.l, bottom = 190.dp),
         verticalArrangement = Arrangement.spacedBy(Space.m),
     ) {
+        PageBack()
         Text("Stats", color = Txt, fontSize = 34.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.6).sp)
         LevelCard()
         LocalStatsCard()

@@ -141,11 +141,11 @@ fun TrackMenuSheet(backdrop: Backdrop? = null) {
                     }
                 }
                 Spacer(Modifier.height(Space.s))
-                MenuItem(Icons.Rounded.PlayArrow, "Lire") {
+                MenuItem(HI.Play, "Lire") {
                     TrackMenu.close(); x.result?.let { TidalRemote.play(it) } ?: TidalRemote.playTitle(x.title, x.artist)
                 }
                 x.result?.let { r ->
-                    MenuItem(Icons.AutoMirrored.Rounded.QueueMusic, "Ajouter à la file") { TrackMenu.close(); TidalRemote.addToQueue(r) }
+                    MenuItem(HI.Queue, "Ajouter à la file") { TrackMenu.close(); TidalRemote.addToQueue(r) }
                 }
                 MenuItem(Icons.AutoMirrored.Rounded.PlaylistAdd, "Ajouter à une playlist") {
                     TrackMenu.close(); x.result?.let { PlaylistEdit.pick(listOf(it)) } ?: PlaylistEdit.pickCurrent(x.title, x.artist)

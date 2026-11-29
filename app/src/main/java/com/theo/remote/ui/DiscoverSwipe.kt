@@ -185,8 +185,8 @@ fun DiscoverPanel() {
         }
         // boutons pour ceux qui préfèrent toucher
         if (top != null) Row(Modifier.padding(vertical = 22.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-            RoundAction(Icons.Rounded.Close, "Pas pour moi", Surface2, Txt) { DiscoverDeck.nope(top) }
-            RoundAction(Icons.Rounded.Favorite, "Ajouter", Txt, Ink) { DiscoverDeck.like(top) }
+            RoundAction(HI.Close, "Pas pour moi", Surface2, Txt) { DiscoverDeck.nope(top) }
+            RoundAction(HI.Heart, "Ajouter", Txt, Ink) { DiscoverDeck.like(top) }
         } else Spacer(Modifier.height(40.dp))
     }
 }

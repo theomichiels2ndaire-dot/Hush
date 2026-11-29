@@ -95,7 +95,15 @@ object PillShape : Shape {
         val w = size.width; val h = size.height
         val round = minOf(w, h) / 2f
         val square = kotlin.math.abs(w - h) <= 0.2f * maxOf(w, h)
-        val r = if (!com.theo.remote.Features.flags.value.crispShapes || square) round else minOf(round, with(density) { 12.dp.toPx() })
+        val f = com.theo.remote.Features.flags.value
+        val minD = minOf(w, h)
+        val r = when {
+            // 3.0 : rectangles aux bords adoucis (les fines barres et petits points restent ronds)
+            f.softButtons && minD >= with(density) { 14.dp.toPx() } ->
+                minOf(round, maxOf(with(density) { 10.dp.toPx() }, minD * 0.27f))
+            !f.crispShapes || square -> round
+            else -> minOf(round, with(density) { 12.dp.toPx() })
+        }
         return androidx.compose.ui.graphics.Outline.Rounded(androidx.compose.ui.geometry.RoundRect(0f, 0f, w, h, androidx.compose.ui.geometry.CornerRadius(r, r)))
     }
 }

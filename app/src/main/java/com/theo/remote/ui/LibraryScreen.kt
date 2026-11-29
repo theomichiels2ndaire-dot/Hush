@@ -254,7 +254,7 @@ fun LibraryScreen(s: TidalRemote.State, onOpen: (TidalApi.Playlist) -> Unit) {
             // une playlist faite à partir d'une phrase
             if (libFlags.instantPlaylist && loggedIn) {
                 Row(
-                    Modifier.fillMaxWidth().height(50.dp).clip(Rounded(25)).glass(Rounded(25), fill = 0.08f, edge = 0.14f)
+                    Modifier.fillMaxWidth().height(50.dp).clip(PillShape).glass(PillShape, fill = 0.08f, edge = 0.14f)
                         .bounceClick(pressedScale = 0.98f) { InstantPlaylist.open = true }.padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -262,6 +262,10 @@ fun LibraryScreen(s: TidalRemote.State, onOpen: (TidalApi.Playlist) -> Unit) {
                     Spacer(Modifier.width(10.dp))
                     Text("Playlist instantanée : « rap FR calme pour la nuit »…", color = Txt2, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
+                Spacer(Modifier.height(12.dp))
+            }
+            if (libFlags.djHush && loggedIn) {
+                DjCard()
                 Spacer(Modifier.height(12.dp))
             }
         }
@@ -314,7 +318,7 @@ fun LibraryScreen(s: TidalRemote.State, onOpen: (TidalApi.Playlist) -> Unit) {
                 val localPls by com.theo.remote.LocalMusic.playlists.collectAsState()
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     LibTile(
-                        "Ma Musique", "Favoris Tidal", Icons.Rounded.Favorite,
+                        "Ma Musique", "Favoris Tidal", HI.Heart,
                         flatOr(listOf(Color(0xFF5B3CF0), Color(0xFFE0458B)), flat = androidx.compose.ui.graphics.lerp(Ok, Color.Black, 0.55f)),
                         Modifier.weight(1f).cascadeIn(0, "tileFav"),
                     ) { onOpen(FavoritesPlaylist) }
@@ -415,7 +419,7 @@ private fun FavoritesCard(onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.Favorite, contentDescription = null, tint = Txt, modifier = Modifier.size(28.dp))
+            Icon(HI.Heart, contentDescription = null, tint = Txt, modifier = Modifier.size(28.dp))
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
@@ -745,7 +749,7 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
                             .background(flatOr(listOf(Color(0xFF5B3CF0), Color(0xFFE0458B)), flat = androidx.compose.ui.graphics.lerp(Ok, Color.Black, 0.55f))),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Rounded.Favorite, contentDescription = null, tint = Txt, modifier = Modifier.size(88.dp))
+                        Icon(HI.Heart, contentDescription = null, tint = Txt, modifier = Modifier.size(88.dp))
                     }
                 } else {
                     val headerMosaic = remember(tracks.size, preview.size) { (tracks.ifEmpty { preview }).mapNotNull { it.coverUrl }.distinct().take(4) }
@@ -802,7 +806,7 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
             )
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                ActionPill(Icons.Rounded.PlayArrow, "Lire", filled = true, modifier = Modifier.weight(1f)) {
+                ActionPill(HI.Play, "Lire", filled = true, modifier = Modifier.weight(1f)) {
                     // tri par énergie : on lit la playlist dans cet ordre-là (montée ou descente en puissance)
                     if (sort != Sort.Recent) playInOrder(shown, 0)
                     // favoris et playlists avec fichiers locaux : Hush enchaîne lui-même toute la liste
@@ -814,7 +818,7 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
                         TidalRemote.playPlaylist(p.name, p.id.takeIf { !isFav })
                     }
                 }
-                ActionPill(Icons.Rounded.Shuffle, "Aléatoire", filled = false, modifier = Modifier.weight(1f)) {
+                ActionPill(HI.Shuffle, "Aléatoire", filled = false, modifier = Modifier.weight(1f)) {
                     // vrai aléatoire sur toute la playlist (pas une file d'attente) : Hush mélange tout, le bouton du lecteur reste actif
                     val all = tracks.ifEmpty { preview }
                     if (locals.isNotEmpty() || isFav || (com.theo.remote.Features.flags.value.smartShuffle && all.size >= 3)) playMixed(true)
@@ -856,7 +860,7 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
                         .padding(horizontal = 16.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Txt, modifier = Modifier.size(20.dp))
+                    Icon(HI.Play, contentDescription = null, tint = Txt, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
                         "Reprendre · ${spot.title} · ${spot.posMs / 60000}:${"%02d".format((spot.posMs / 1000) % 60)}",
@@ -874,7 +878,7 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
                     Modifier.fillMaxWidth().height(46.dp).glass(shape, fill = 0.08f, edge = 0.14f).padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Rounded.Search, contentDescription = null, tint = Txt2, modifier = Modifier.size(20.dp))
+                    Icon(HI.Search, contentDescription = null, tint = Txt2, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
                     Box(Modifier.weight(1f)) {
                         if (filter.isEmpty()) Text(if (isFav) "Chercher dans tes favoris" else "Chercher dans la playlist", color = Txt3, fontSize = 15.sp)
@@ -1014,7 +1018,7 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
         Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GlassCircle(Icons.Rounded.KeyboardArrowDown, "Fermer la playlist", backdrop = plGlass) { onBack() }
+        GlassCircle(HI.Down, "Fermer la playlist", backdrop = plGlass) { onBack() }
         Spacer(Modifier.weight(1f))
         if (!editing) {
             GlassCircle(Icons.Rounded.SwapVert, "Transitions", backdrop = plGlass) { TransitionEdit.forPlaylist(name, shown.ifEmpty { tracks }) }
@@ -1109,7 +1113,7 @@ private fun PlaylistRecs(p: TidalApi.Playlist, tracks: List<TidalApi.Result>, ca
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(if (busy) Icons.Rounded.Check else Icons.Rounded.Add, contentDescription = "Ajouter à la playlist", tint = Txt, modifier = Modifier.size(22.dp))
+                        Icon(if (busy) HI.Check else HI.Add, contentDescription = "Ajouter à la playlist", tint = Txt, modifier = Modifier.size(22.dp))
                     }
                 }
             }

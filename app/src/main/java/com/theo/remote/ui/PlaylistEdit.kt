@@ -283,7 +283,7 @@ fun PlaylistPicker() {
                                             Modifier.size(24.dp).clip(PillShape).background(if (on) Color.White else Color.Transparent)
                                                 .border(1.5.dp, if (on) Color.White else Txt3, PillShape),
                                             contentAlignment = Alignment.Center,
-                                        ) { if (on) Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp)) }
+                                        ) { if (on) Icon(HI.Check, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp)) }
                                     }
                                 }
                                 item(key = "tidalHead") { Text("Playlists Tidal", color = Txt2, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)) }
@@ -312,7 +312,7 @@ fun PlaylistPicker() {
                                             .border(1.5.dp, if (on) Color.White else Txt3, PillShape),
                                         contentAlignment = Alignment.Center,
                                     ) {
-                                        if (on) Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
+                                        if (on) Icon(HI.Check, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
                                     }
                                 }
                             }
@@ -340,7 +340,7 @@ fun NewPlaylistRow(dashed: Boolean = false, onCreate: (String) -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(48.dp).glass(RoundedCornerShape(8.dp), fill = 0.10f, edge = 0.16f), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Add, contentDescription = null, tint = Txt, modifier = Modifier.size(26.dp))
+                Icon(HI.Add, contentDescription = null, tint = Txt, modifier = Modifier.size(26.dp))
             }
             Spacer(Modifier.width(12.dp))
             Text("Nouvelle playlist", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)

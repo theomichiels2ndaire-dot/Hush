@@ -318,7 +318,7 @@ fun SearchScreen(s: TidalRemote.State) {
                                     Modifier.size(36.dp).clip(PillShape).bounceClick(pressedScale = 0.8f) { History.removeSearch(q) },
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    Icon(Icons.Rounded.Close, contentDescription = "Retirer « $q »", tint = Txt2, modifier = Modifier.size(14.dp))
+                                    Icon(HI.Close, contentDescription = "Retirer « $q »", tint = Txt2, modifier = Modifier.size(14.dp))
                                 }
                             }
                         }
@@ -477,7 +477,7 @@ private fun SearchField(value: String, onChange: (String) -> Unit, onSearch: () 
         Modifier.fillMaxWidth().height(54.dp).shadow(14.dp, shape).glass(shape, fill = 0.11f, edge = 0.22f).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Rounded.Search, contentDescription = null, tint = Txt, modifier = Modifier.size(22.dp))
+        Icon(HI.Search, contentDescription = null, tint = Txt, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(10.dp))
         Box(Modifier.weight(1f)) {
             if (value.isEmpty()) Text("Titres, artistes, paroles…", color = Color(0xFF8B93A3), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
@@ -505,7 +505,7 @@ private fun SearchField(value: String, onChange: (String) -> Unit, onSearch: () 
                 Modifier.size(32.dp).clip(PillShape).background(Color.White.copy(alpha = 0.14f)).bounceClick(onClick = onClear),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.Close, contentDescription = "Effacer", tint = Txt, modifier = Modifier.size(16.dp))
+                Icon(HI.Close, contentDescription = "Effacer", tint = Txt, modifier = Modifier.size(16.dp))
             }
         }
     }
@@ -537,7 +537,7 @@ private fun BestResult(r: TidalApi.Result, playing: Boolean, onClick: () -> Unit
             Modifier.size(50.dp).shadow(10.dp, PillShape).clip(PillShape).background(Txt),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.PlayArrow, contentDescription = "Lire", tint = Ink, modifier = Modifier.size(28.dp))
+            Icon(HI.Play, contentDescription = "Lire", tint = Ink, modifier = Modifier.size(28.dp))
         }
     }
 }
@@ -614,7 +614,7 @@ fun SwipeToQueue(r: TidalApi.Result, modifier: Modifier = Modifier, enabled: Boo
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
-                    if (armed) Icons.Rounded.Check else Icons.AutoMirrored.Rounded.PlaylistAdd, contentDescription = null,
+                    if (armed) HI.Check else Icons.AutoMirrored.Rounded.PlaylistAdd, contentDescription = null,
                     tint = if (armed) Ink else Txt, modifier = Modifier.size(22.dp),
                 )
                 Spacer(Modifier.width(6.dp))
@@ -668,7 +668,7 @@ fun AddToQueueButton(r: TidalApi.Result) {
     ) {
         androidx.compose.animation.Crossfade(added, label = "queued") { done ->
             Icon(
-                if (done) Icons.Rounded.Check else Icons.AutoMirrored.Rounded.PlaylistAdd,
+                if (done) HI.Check else Icons.AutoMirrored.Rounded.PlaylistAdd,
                 contentDescription = "Ajouter à la file d'attente",
                 tint = if (done) Ok else Txt2,
                 modifier = Modifier.size(22.dp),
@@ -692,7 +692,7 @@ private fun LyricHit(m: com.theo.remote.Lyrics.Match, modifier: Modifier = Modif
         Text("« ${m.line} »", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 20.sp)
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Txt2, modifier = Modifier.size(16.dp))
+            Icon(HI.Play, contentDescription = null, tint = Txt2, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
             Text("${m.title} · ${m.artist}", color = Txt2, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -728,7 +728,7 @@ private fun BestTrackCard(r: TidalApi.Result, playing: Boolean, onClick: () -> U
             Box(
                 Modifier.size(52.dp).shadow(10.dp, PillShape).clip(PillShape).background(Color.White),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.PlayArrow, contentDescription = "Lire", tint = Color.Black, modifier = Modifier.size(28.dp)) }
+            ) { Icon(HI.Play, contentDescription = "Lire", tint = Color.Black, modifier = Modifier.size(28.dp)) }
         }
     }
 }
@@ -755,7 +755,7 @@ private fun BestArtistCard(a: TidalApi.Artist) {
             Modifier.align(Alignment.BottomEnd).size(52.dp).shadow(10.dp, PillShape).clip(PillShape).background(Color.White)
                 .bounceClick { TidalRemote.playArtist(a.name) },
             contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Rounded.PlayArrow, contentDescription = "Lancer ${a.name}", tint = Color.Black, modifier = Modifier.size(28.dp)) }
+        ) { Icon(HI.Play, contentDescription = "Lancer ${a.name}", tint = Color.Black, modifier = Modifier.size(28.dp)) }
     }
 }
 

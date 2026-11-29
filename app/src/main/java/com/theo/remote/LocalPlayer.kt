@@ -459,6 +459,11 @@ object MixQueue {
     /** Où commence ce qui joue maintenant (un son Tidal, ou le début d'un passage local). */
     private var lastStart = 0
 
+    /** Ce qui joue maintenant dans la suite (pour DJ Hush : « plus de ça », « jamais ça »). */
+    fun current(): LocalMusic.Entry? = all.getOrNull(lastStart)
+    /** Combien de sons restent avant de reboucler. */
+    fun remaining(): Int = (all.size - cursor).coerceAtLeast(0)
+
     /** Le prochain son de la playlist (sans le lancer). */
     fun peekNext(): LocalMusic.Entry? = if (all.size < 2) null else all[if (cursor >= all.size) 0 else cursor]
 
