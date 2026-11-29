@@ -23,6 +23,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         CrashLog.install(this)
         Images.install(this)
+        Speed.init(this)
         TidalApi.detailDir = java.io.File(filesDir, "detail_cache")
         History.init(this)
         AutoResume.init(this)
@@ -183,6 +184,8 @@ class MainActivity : ComponentActivity() {
         AutoResume.foreground = true
         // Revient des réglages ? On re-vérifie la permission et on se rebranche.
         TidalRemote.start(this)
+        // Tidal endormi : on le réveille en fond tout de suite, pour que le premier son parte sans attente
+        if (!TidalRemote.state.value.connected) runCatching { TidalRemote.wakeInBackground(this) }
         // revient du réglage « par-dessus les autres applis » : on affiche le panneau latéral
         runCatching { com.theo.remote.ui.EdgePanel.sync(this) }
     }

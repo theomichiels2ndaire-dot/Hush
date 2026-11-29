@@ -239,6 +239,13 @@ fun buildReport(ctx: Context): String {
     sb.appendLine("Service : ${HushService.running} · Internet : ${Net.online.value}")
     sb.appendLine("Options : simple=${f.simpleMode} verre=${f.glassPlayer} formesNettes=${f.crispShapes} 3onglets=${f.threeTabs}")
     sb.appendLine()
+    // combien Tidal met à réagir à chaque bouton (du plus lent au plus rapide)
+    val speed = com.theo.remote.Speed.report()
+    if (speed.isNotEmpty()) {
+        sb.appendLine("--- Vitesse de Tidal ---")
+        speed.forEach { sb.appendLine(it) }
+        sb.appendLine()
+    }
     sb.appendLine("--- Derniers événements ---")
     Diag.events.value.takeLast(40).asReversed().forEach { e -> sb.appendLine("${fmt.format(java.util.Date(e.at))} · ${e.kind.name} · ${e.detail}") }
     val crashes = runCatching { CrashLog.list() }.getOrDefault(emptyList())
