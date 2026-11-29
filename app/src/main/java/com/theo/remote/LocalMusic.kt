@@ -81,7 +81,10 @@ object LocalMusic {
         file = File(ctx.filesDir, "local_music.json")
         artDir = File(ctx.filesDir, "local_art").apply { mkdirs() }
         // le fichier principal, sinon la dernière copie saine (si l'appli a été coupée pendant un enregistrement)
-        val text = SafeFile.read(file!!)
+        HushDb.init(ctx)
+        val fileText = SafeFile.read(file!!)
+        // nouveau moteur : la base ou le fichier, la copie saine la plus récente
+        val text = HushDb.read("local", EngineLogic.Copy(fileText, file!!.lastModified())) ?: fileText
         if (text == null && SafeFile.exists(file!!)) {
             // illisible : on ne l'écrasera pas avec une liste vide
             loadFailed = true
@@ -133,7 +136,9 @@ object LocalMusic {
         o.put("tidal", History.encodeResults(used.mapNotNull { tidalItems[it] }))
         o.put("attached", JSONObject().apply { _attached.value.forEach { (k, v) -> if (v.isNotEmpty()) put(k, JSONArray(v)) } })
         o.put("stats", JSONObject().apply { _stats.value.forEach { (k, v) -> put(k, JSONArray().put(v.plays).put(v.ms)) } })
-        SafeFile.write(f, o.toString())
+        val body = o.toString()
+        SafeFile.write(f, body)
+        HushDb.put("local", body)
     }
 
     fun entriesOf(p: Playlist): List<Entry> = p.ids.mapNotNull { id ->

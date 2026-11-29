@@ -101,7 +101,9 @@ class MainActivity : ComponentActivity() {
             androidx.compose.runtime.CompositionLocalProvider(
                 androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(base.density, base.fontScale * f.textScale / 100f),
             ) {
-                MaterialTheme(colorScheme = darkColorScheme()) {
+                val family = com.theo.remote.ui.fontFamilyOf(f.font)
+                MaterialTheme(colorScheme = darkColorScheme(), typography = com.theo.remote.ui.typographyWith(family)) {
+                androidx.compose.material3.ProvideTextStyle(androidx.compose.ui.text.TextStyle(fontFamily = family)) {
                     // le noir pur change le fond partout : on redessine tout
                     androidx.compose.runtime.key(f.amoled) {
                         androidx.compose.foundation.layout.Box {
@@ -113,6 +115,7 @@ class MainActivity : ComponentActivity() {
                             com.theo.remote.ui.NightDim()
                         }
                     }
+                }
                 }
             }
         }

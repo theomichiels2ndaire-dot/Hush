@@ -109,7 +109,10 @@ object PillShape : Shape {
 }
 
 fun Modifier.glass(shape: Shape, fill: Float = 0.08f, edge: Float = 0.12f): Modifier =
-    if (com.theo.remote.Features.flags.value.flatStyle)
+    if (com.theo.remote.Features.flags.value.look == "neon")
+        // look Néon : fond presque noir, liseré lumineux de la couleur d'accent
+        this.clip(shape).background(Ok.copy(alpha = 0.06f)).border(1.2.dp, Ok.copy(alpha = 0.75f), shape)
+    else if (com.theo.remote.Features.flags.value.flatStyle)
         // style Pochette : surfaces grises unies, sans liseré de verre
         this.clip(shape).background(Color.White.copy(alpha = if (fill <= 0.08f) 0.055f else 0.09f))
     else this
