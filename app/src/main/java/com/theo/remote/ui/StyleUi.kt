@@ -44,6 +44,8 @@ import androidx.compose.ui.unit.sp
 import com.theo.remote.Accent
 import com.theo.remote.Features
 import com.theo.remote.Rewards
+import androidx.glance.appwidget.updateAll
+import kotlinx.coroutines.launch
 
 // ---------------------------------------------------------------- police
 
@@ -176,6 +178,35 @@ fun StylePanel() {
                     val fam = remember(id) { fontFamilyOf(id) }
                     Text("Aa", color = if (on) Ink else Txt, fontSize = 26.sp, fontFamily = fam, fontWeight = FontWeight.Bold)
                     Text(name, color = if (on) Ink else Txt2, fontSize = 12.sp, fontFamily = fam, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        StyleLabel("Widget")
+        Text("Le widget de l'écran d'accueil.", color = Txt3, fontSize = 13.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf("noir" to "Noir", "clair" to "Clair", "pochette" to "Pochette").forEach { (id, name) ->
+                val on = f.widgetStyle == id
+                Column(
+                    Modifier.weight(1f).clip(PillShape).background(if (on) Txt else Color.White.copy(alpha = 0.07f))
+                        .bounceClick {
+                            Features.set(f.copy(widgetStyle = id))
+                            kotlinx.coroutines.MainScope().launch { runCatching { com.theo.remote.HushWidget().updateAll(ctx) } }
+                        }.padding(vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        Modifier.size(width = 56.dp, height = 28.dp).clip(Rounded(8))
+                            .background(
+                                when (id) {
+                                    "clair" -> Brush.linearGradient(listOf(Color(0xFFF2F3F5), Color(0xFFF2F3F5)))
+                                    "pochette" -> Brush.linearGradient(listOf(Color(0xFF6B3A6E), Color(0xFF243B63)))
+                                    else -> Brush.linearGradient(listOf(Color(0xFF0B0C10), Color(0xFF0B0C10)))
+                                },
+                            ).border(1.dp, Color.White.copy(alpha = 0.2f), Rounded(8)),
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(name, color = if (on) Ink else Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

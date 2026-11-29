@@ -65,23 +65,40 @@ object TidalApi {
         parse(json)
     }
 
-    data class SearchAll(val tracks: List<Result>, val artists: List<Artist>)
+    data class SearchAll(
+        val tracks: List<Result>,
+        val artists: List<Artist>,
+        val albums: List<Album> = emptyList(),
+        val playlists: List<Playlist> = emptyList(),
+    )
 
-    /** Recherche complète : les titres + les artistes (avec leur photo), en un seul appel. */
+    /** Recherche complète : titres, artistes, albums et playlists, en un seul appel. */
     suspend fun searchAll(query: String): SearchAll = withContext(Dispatchers.IO) {
         if (!isConfigured) throw ApiException("Identifiants Tidal manquants dans local.properties")
         val q = URLEncoder.encode(query.trim(), "UTF-8")
-        val include = URLEncoder.encode("tracks,tracks.artists,tracks.albums,tracks.albums.coverArt,artists,artists.profileArt", "UTF-8")
-        val root = runCatching { get("$API/searchResults?filter%5Bquery%5D=$q&countryCode=$COUNTRY&include=$include") }.getOrNull()
+        val full = URLEncoder.encode("tracks,tracks.artists,tracks.albums,tracks.albums.coverArt,artists,artists.profileArt,albums,albums.artists,albums.coverArt,playlists,playlists.coverArt", "UTF-8")
+        val basic = URLEncoder.encode("tracks,tracks.artists,tracks.albums,tracks.albums.coverArt,artists,artists.profileArt", "UTF-8")
+        // si Tidal refuse la version complète, on retombe sur titres + artistes
+        val root = runCatching { get("$API/searchResults?filter%5Bquery%5D=$q&countryCode=$COUNTRY&include=$full") }.getOrNull()
+            ?: runCatching { get("$API/searchResults?filter%5Bquery%5D=$q&countryCode=$COUNTRY&include=$basic") }.getOrNull()
             ?: return@withContext SearchAll(search(query), emptyList())
         val tracks = parse(root)
         val byKey = index(root)
         val data = root.opt("data")
         val first = when (data) { is JSONArray -> if (data.length() > 0) data.getJSONObject(0) else null; is JSONObject -> data; else -> null }
-        val artists = relIds(first?.optJSONObject("relationships"), "artists")
+        val rel = first?.optJSONObject("relationships")
+        val artists = relIds(rel, "artists")
             .mapNotNull { id -> byKey["artists:$id"]?.let { artistFrom(it, byKey) } }
             .filter { it.name.isNotBlank() }
-        SearchAll(tracks, artists.take(10))
+        val albums = relIds(rel, "albums")
+            .mapNotNull { id -> byKey["albums:$id"]?.let { albumFrom(it, byKey) } }
+            .filter { it.title.isNotBlank() }
+        val playlists = relIds(rel, "playlists").mapNotNull { id ->
+            val pl = byKey["playlists:$id"] ?: return@mapNotNull null
+            val a = pl.optJSONObject("attributes") ?: return@mapNotNull null
+            Playlist(id, a.optString("name").ifBlank { "Sans titre" }, a.optInt("numberOfItems", 0), coverFor(pl, byKey))
+        }
+        SearchAll(tracks, artists.take(10), albums.take(20), playlists.take(20))
     }
 
     // ------------------------------------------------------------------ artistes et albums

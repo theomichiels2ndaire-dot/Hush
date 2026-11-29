@@ -61,69 +61,68 @@ class HushWidget : GlanceAppWidget() {
         val s = TidalRemote.state.value
         val art = s.track?.art
         val cover = art?.let { scaled(it, 260) }
-        val flat = Features.flags.value.flatStyle
-        // nouveau design : nuit éclairée par deux lumières aux couleurs de la pochette (comme le lecteur)
-        val blurred = if (flat) null else glowBitmap(art, 560, 260)
-        // style Pochette : un aplat de la couleur de la pochette, assombri
-        val flatColor = if (!flat) null else art?.let { a ->
-            runCatching {
-                val p = androidx.palette.graphics.Palette.from(a).maximumColorCount(12).generate()
-                val c = p.vibrantSwatch?.rgb ?: p.dominantSwatch?.rgb ?: return@runCatching null
-                androidx.core.graphics.ColorUtils.blendARGB(c, android.graphics.Color.BLACK, 0.4f)
-            }.getOrNull()
-        }
-        provideContent { Content(s.track?.title, s.track?.artist, s.isPlaying, cover, blurred, flatColor) }
+        // 3.0 : Noir ou Clair (uni), ou Pochette (les lumières de la pochette, comme avant)
+        val style = Features.flags.value.widgetStyle
+        val blurred = if (style == "pochette") glowBitmap(art, 560, 260) else null
+        val liked = s.track?.let { s.tidalFavorite ?: History.isLiked(it.title, it.artist) } ?: false
+        provideContent { Content(s.track?.title, s.track?.artist, s.isPlaying, liked, cover, blurred, style == "clair") }
     }
 
     @Composable
-    private fun Content(title: String?, artist: String?, playing: Boolean, cover: Bitmap?, blurred: Bitmap?, flatColor: Int? = null) {
+    private fun Content(title: String?, artist: String?, playing: Boolean, liked: Boolean, cover: Bitmap?, blurred: Bitmap?, light: Boolean) {
         val wide = LocalSize.current.width >= 250.dp
-        val white = ColorProvider(Color.White)
-        val dim = ColorProvider(Color.White.copy(alpha = 0.7f))
-        Box(GlanceModifier.fillMaxSize().cornerRadius(26.dp).background(if (flatColor != null) Color(flatColor) else Color(0xFF0B0B10))) {
-            if (blurred != null) {
-                Image(ImageProvider(blurred), null, GlanceModifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            }
+        val ink = if (light) Color(0xFF0B0C10) else Color(0xFFF5F6F8)
+        val sub = if (light) Color(0xFF0B0C10).copy(alpha = 0.6f) else Color.White.copy(alpha = 0.7f)
+        val bg = if (light) Color(0xFFF2F3F5) else Color(0xFF0B0C10)
+        val btn = if (light) Color.Black.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.10f)
+        Box(GlanceModifier.fillMaxSize().cornerRadius(26.dp).background(bg)) {
+            if (blurred != null) Image(ImageProvider(blurred), null, GlanceModifier.fillMaxSize(), contentScale = ContentScale.Crop)
             Row(
                 GlanceModifier.fillMaxSize().padding(12.dp).clickable(actionStartActivity<MainActivity>()),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val coverSize = if (wide) 90.dp else 66.dp
+                val coverSize = if (wide) 96.dp else 70.dp
                 if (cover != null) {
-                    Image(ImageProvider(cover), null, GlanceModifier.size(coverSize).cornerRadius(16.dp), contentScale = ContentScale.Crop)
+                    Image(ImageProvider(cover), null, GlanceModifier.size(coverSize).cornerRadius(18.dp), contentScale = ContentScale.Crop)
                 } else {
-                    Box(GlanceModifier.size(coverSize).cornerRadius(14.dp).background(Color.White.copy(alpha = 0.1f)), contentAlignment = Alignment.Center) {
+                    Box(GlanceModifier.size(coverSize).cornerRadius(18.dp).background(btn), contentAlignment = Alignment.Center) {
                         Image(ImageProvider(R.drawable.ic_launcher_fg), null, GlanceModifier.size(coverSize))
                     }
                 }
                 Spacer(GlanceModifier.width(12.dp))
                 Column(GlanceModifier.defaultWeight()) {
-                    Text(
-                        title ?: "Hush",
-                        maxLines = 1,
-                        style = TextStyle(color = white, fontSize = if (wide) 18.sp else 15.sp, fontWeight = FontWeight.Bold),
-                    )
-                    Text(
-                        artist ?: "Lance un son dans Tidal",
-                        maxLines = 1,
-                        style = TextStyle(color = dim, fontSize = if (wide) 14.sp else 12.sp),
-                    )
-                    Spacer(GlanceModifier.height(8.dp))
                     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Control(R.drawable.ic_w_prev, actionRunCallback<PrevAction>(), 38)
-                        Spacer(GlanceModifier.defaultWeight())
+                        Column(GlanceModifier.defaultWeight()) {
+                            Text(title ?: "Hush", maxLines = 1, style = TextStyle(color = ColorProvider(ink), fontSize = if (wide) 18.sp else 15.sp, fontWeight = FontWeight.Bold))
+                            Text(artist ?: "Lance un son dans Tidal", maxLines = 1, style = TextStyle(color = ColorProvider(sub), fontSize = if (wide) 14.sp else 12.sp))
+                        }
+                        if (wide && title != null) Box(
+                            GlanceModifier.size(36.dp).cornerRadius(18.dp).clickable(actionRunCallback<LikeAction>()),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Image(
+                                ImageProvider(R.drawable.ic_w_heart), "J'aime", GlanceModifier.size(22.dp),
+                                colorFilter = ColorFilter.tint(ColorProvider(if (liked) Color(Accent.current()) else sub)),
+                            )
+                        }
+                    }
+                    Spacer(GlanceModifier.height(10.dp))
+                    // les boutons : des rectangles aux bords adoucis, lecture au milieu en grand
+                    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Control(R.drawable.ic_w_prev, actionRunCallback<PrevAction>(), btn, ink, GlanceModifier.defaultWeight())
+                        Spacer(GlanceModifier.width(8.dp))
                         Box(
-                            GlanceModifier.size(44.dp).cornerRadius(22.dp).background(Color.White)
+                            GlanceModifier.defaultWeight().height(44.dp).cornerRadius(14.dp).background(ink)
                                 .clickable(actionRunCallback<PlayPauseAction>()),
                             contentAlignment = Alignment.Center,
                         ) {
                             Image(
-                                ImageProvider(if (playing) R.drawable.ic_w_pause else R.drawable.ic_w_play), "Lecture",
-                                GlanceModifier.size(24.dp), colorFilter = ColorFilter.tint(ColorProvider(Color(0xFF0B0B10))),
+                                ImageProvider(if (playing) R.drawable.ic_w_pause else R.drawable.ic_w_play), if (playing) "Pause" else "Lecture",
+                                GlanceModifier.size(24.dp), colorFilter = ColorFilter.tint(ColorProvider(bg)),
                             )
                         }
-                        Spacer(GlanceModifier.defaultWeight())
-                        Control(R.drawable.ic_w_next, actionRunCallback<NextAction>(), 38)
+                        Spacer(GlanceModifier.width(8.dp))
+                        Control(R.drawable.ic_w_next, actionRunCallback<NextAction>(), btn, ink, GlanceModifier.defaultWeight())
                     }
                 }
             }
@@ -131,12 +130,12 @@ class HushWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun Control(icon: Int, action: androidx.glance.action.Action, size: Int) {
+    private fun Control(icon: Int, action: androidx.glance.action.Action, bg: Color, tint: Color, modifier: GlanceModifier) {
         Box(
-            GlanceModifier.size(size.dp).cornerRadius((size / 2).dp).background(ImageProvider(R.drawable.widget_button)).clickable(action),
+            modifier.height(44.dp).cornerRadius(14.dp).background(bg).clickable(action),
             contentAlignment = Alignment.Center,
         ) {
-            Image(ImageProvider(icon), null, GlanceModifier.size(22.dp), colorFilter = ColorFilter.tint(ColorProvider(Color.White)))
+            Image(ImageProvider(icon), null, GlanceModifier.size(22.dp), colorFilter = ColorFilter.tint(ColorProvider(tint)))
         }
     }
 
@@ -297,6 +296,17 @@ class PrevAction : ActionCallback {
 class NextAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         kotlinx.coroutines.withContext(Dispatchers.Main) { History.init(context); TidalRemote.start(context); TidalRemote.next("widget") }
+    }
+}
+
+class LikeAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        kotlinx.coroutines.withContext(Dispatchers.Main) {
+            History.init(context); TidalRemote.start(context)
+            val s = TidalRemote.state.value
+            s.track?.let { com.theo.remote.ui.toggleHeart(s, it) }
+            runCatching { HushWidget().updateAll(context) }
+        }
     }
 }
 

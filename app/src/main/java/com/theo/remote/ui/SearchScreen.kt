@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -72,6 +74,8 @@ import kotlinx.coroutines.launch
 // gardés en mémoire quand on change d'onglet
 private var lastResults: List<TidalApi.Result> = emptyList()
 private var lastArtists: List<TidalApi.Artist> = emptyList()
+private var lastAlbums: List<TidalApi.Album> = emptyList()
+private var lastPlaylists: List<TidalApi.Playlist> = emptyList()
 private var lastLyrics: List<com.theo.remote.Lyrics.Match> = emptyList()
 
 /** Dernières recherches gardées en mémoire : revenir en arrière (effacer une lettre) est instantané. */
@@ -80,13 +84,15 @@ private val searchCache = object : LinkedHashMap<String, TidalApi.SearchAll>(32,
 }
 
 /** Oublie la dernière recherche : en revenant sur l'onglet, on retombe sur l'historique. */
-internal fun resetSearch() { lastResults = emptyList(); lastArtists = emptyList(); lastLyrics = emptyList() }
+internal fun resetSearch() { lastResults = emptyList(); lastArtists = emptyList(); lastAlbums = emptyList(); lastPlaylists = emptyList(); lastLyrics = emptyList() }
 
 @Composable
 fun SearchScreen(s: TidalRemote.State) {
     var query by rememberSaveable { mutableStateOf("") }
     var results by remember { mutableStateOf(lastResults) }
     var artists by remember { mutableStateOf(lastArtists) }
+    var albums by remember { mutableStateOf(lastAlbums) }
+    var foundPls by remember { mutableStateOf(lastPlaylists) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var searched by remember { mutableStateOf(lastResults.isNotEmpty()) }
@@ -97,8 +103,12 @@ fun SearchScreen(s: TidalRemote.State) {
     val pastSearches by History.searches.collectAsState()
     val pastTracks by History.searchTracks.collectAsState()
 
+    val sctx = LocalContext.current
+    LaunchedEffect(Unit) { SearchPicks.init(sctx) }
+    val picks by SearchPicks.list.collectAsState()
     fun playFromSearch(r: TidalApi.Result) {
         History.addSearchTrack(r)
+        SearchPicks.track(r)
         TidalRemote.play(r)
     }
 
@@ -160,8 +170,8 @@ fun SearchScreen(s: TidalRemote.State) {
         searchJob?.cancel()
         correctedFrom = null; correctedTo = null
         searchCache[q.lowercase()]?.let { hit ->
-            results = hit.tracks; artists = hit.artists
-            lastResults = results; lastArtists = artists
+            results = hit.tracks; artists = hit.artists; albums = hit.albums; foundPls = hit.playlists
+            lastResults = results; lastArtists = artists; lastAlbums = albums; lastPlaylists = foundPls
             searched = true; loading = false
             if (autoPlay) { results.firstOrNull()?.let { playFromSearch(it) }; autoPlay = false }
             return
@@ -189,8 +199,12 @@ fun SearchScreen(s: TidalRemote.State) {
                 searchCache[q.lowercase()] = all
                 results = all.tracks
                 artists = all.artists
+                albums = all.albums
+                foundPls = all.playlists
                 lastResults = results
                 lastArtists = artists
+                lastAlbums = albums
+                lastPlaylists = foundPls
                 // « mets du Jok'Air » à la voix : on lance directement le meilleur résultat
                 if (autoPlay) results.firstOrNull()?.let { playFromSearch(it) }
                 autoPlay = false
@@ -261,16 +275,24 @@ fun SearchScreen(s: TidalRemote.State) {
                 searched = false
             })
             Spacer(Modifier.height(16.dp))
-            if (searched && (results.isNotEmpty() || localHits.isNotEmpty())) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Tout", "Sons", "Local").forEachIndexed { i, label ->
-                        if (i == 2 && localAll.isEmpty()) return@forEachIndexed
+            if (searched && (results.isNotEmpty() || artists.isNotEmpty() || albums.isNotEmpty() || foundPls.isNotEmpty() || localHits.isNotEmpty())) {
+                // filtres façon Spotify (les numéros restent ceux d'avant : 0 tout, 1 titres, 2 local)
+                val chips = buildList {
+                    add(0 to "Tout")
+                    if (results.isNotEmpty()) add(1 to "Titres")
+                    if (artists.isNotEmpty()) add(3 to "Artistes")
+                    if (albums.isNotEmpty()) add(4 to "Albums")
+                    if (foundPls.isNotEmpty()) add(5 to "Playlists")
+                    if (localAll.isNotEmpty() && localHits.isNotEmpty()) add(2 to "Local")
+                }
+                Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    chips.forEach { (i, label) ->
                         val on = filterKind == i
                         val shape = BtnShape
                         Box(
                             Modifier.clip(shape).then(if (on) Modifier.background(Txt) else Modifier.glass(shape, fill = 0.08f, edge = 0.16f))
                                 .bounceClick { filterKind = i }.padding(horizontal = 16.dp, vertical = 8.dp),
-                        ) { Text(label + if (i == 2 && localHits.isNotEmpty()) " (${localHits.size})" else "", color = if (on) Ink else Txt, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold) }
+                        ) { Text(label, color = if (on) Ink else Txt, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold) }
                     }
                 }
                 Spacer(Modifier.height(12.dp))
@@ -279,24 +301,36 @@ fun SearchScreen(s: TidalRemote.State) {
 
         // historique : visible tant qu'aucune recherche n'est affichée
         val showHistory = !loading && results.isEmpty() && !searched && error == null && instant.isEmpty()
-        if (showHistory && (pastSearches.isNotEmpty() || pastTracks.isNotEmpty())) {
+        if (showHistory && (pastSearches.isNotEmpty() || pastTracks.isNotEmpty() || picks.isNotEmpty())) {
             item(key = "histHeader") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Récents", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
                     Text(
                         "Tout effacer",
                         color = Txt2, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).bounceClick(pressedScale = 0.95f) { History.clearSearchHistory() }
+                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).bounceClick(pressedScale = 0.95f) { History.clearSearchHistory(); SearchPicks.clear() }
                             .padding(horizontal = 6.dp, vertical = 6.dp),
                     )
                 }
                 Spacer(Modifier.height(8.dp))
             }
-            // derniers sons cherchés : une rangée de pochettes à toucher (appui long = retirer)
-            if (pastTracks.isNotEmpty()) {
+            // récents façon Spotify : sons, artistes, albums et playlists mélangés (appui long = retirer)
+            if (picks.isNotEmpty() || pastTracks.isNotEmpty()) {
                 item(key = "histCovers") {
+                    val openD = LocalOpenDetail.current
                     androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(pastTracks, key = { "hc-" + it.id }) { r ->
+                        if (picks.isNotEmpty()) items(picks, key = { "pk-" + it.key }) { p ->
+                            val tr = if (p.kind == SearchPicks.Kind.Track) pastTracks.firstOrNull { it.id == p.id } else null
+                            if (tr != null) RecentCover(tr, playing = isCurrent(s, tr), modifier = Modifier.animateItem(), onRemove = { SearchPicks.remove(p) }) { playFromSearch(tr) }
+                            else if (p.kind != SearchPicks.Kind.Track) RecentPick(p, Modifier.animateItem()) {
+                                when (p.kind) {
+                                    SearchPicks.Kind.Artist -> openD(Detail.ArtistRef(SearchPicks.asArtist(p)))
+                                    SearchPicks.Kind.Album -> openD(Detail.AlbumRef(SearchPicks.asAlbum(p)))
+                                    SearchPicks.Kind.Playlist -> NavEvents.openPlaylist(SearchPicks.asPlaylist(p))
+                                    else -> {}
+                                }
+                            }
+                        } else items(pastTracks, key = { "hc-" + it.id }) { r ->
                             RecentCover(r, playing = isCurrent(s, r), modifier = Modifier.animateItem()) { playFromSearch(r) }
                         }
                     }
@@ -346,7 +380,7 @@ fun SearchScreen(s: TidalRemote.State) {
                             loading = true
                             searchJob = scope.launch {
                                 runCatching { TidalApi.searchAll(from) }.onSuccess { r ->
-                                    results = r.tracks; artists = r.artists; lastResults = results; lastArtists = artists
+                                    results = r.tracks; artists = r.artists; albums = r.albums; foundPls = r.playlists; lastResults = results; lastArtists = artists; lastAlbums = albums; lastPlaylists = foundPls
                                 }
                                 loading = false
                             }
@@ -366,7 +400,7 @@ fun SearchScreen(s: TidalRemote.State) {
 
         // trouvé grâce aux paroles
         // tes fichiers locaux qui correspondent
-        if (!loading && localHits.isNotEmpty() && filterKind != 1) {
+        if (!loading && localHits.isNotEmpty() && (filterKind == 0 || filterKind == 2)) {
             item(key = "localHead") { SearchLabel("Sur ton téléphone") }
             itemsIndexed(localHits, key = { _, t -> "loc-" + t.id }) { i, t ->
                 AttachedLocalRow(t, playing = nowLocal == t.id, onClick = { com.theo.remote.LocalPlayer.play(ctx, localHits, i) }) {
@@ -376,7 +410,7 @@ fun SearchScreen(s: TidalRemote.State) {
             item(key = "localGap") { Spacer(Modifier.height(12.dp)) }
         }
 
-        if (filterKind != 2 && !loading && (lyricHits.isNotEmpty() || lyricLoading)) {
+        if ((filterKind == 0 || filterKind == 1) && !loading && (lyricHits.isNotEmpty() || lyricLoading)) {
             item(key = "lyricsHeader") {
                 Spacer(Modifier.height(if (results.isEmpty()) 0.dp else 4.dp))
                 Text("Dans les paroles", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
@@ -389,7 +423,15 @@ fun SearchScreen(s: TidalRemote.State) {
             item(key = "lyricsGap") { Spacer(Modifier.height(16.dp)) }
         }
 
-        if (filterKind != 2 && !loading && (results.isNotEmpty() || artists.isNotEmpty())) {
+        // une seule catégorie : artistes, albums ou playlists en liste
+        if (!loading && filterKind in 3..5) {
+            when (filterKind) {
+                3 -> items(artists, key = { "ar-" + it.id }) { a -> ArtistRow(a) }
+                4 -> items(albums, key = { "al-" + it.id }) { a -> AlbumRow(a) }
+                else -> items(foundPls, key = { "pl-" + it.id }) { p -> PlaylistRow(p) }
+            }
+        }
+        if ((filterKind == 0 || filterKind == 1) && !loading && (results.isNotEmpty() || artists.isNotEmpty())) {
             // meilleur résultat : l'artiste si c'est lui que tu as tapé, sinon le premier titre
             val q = query.trim()
             fun nz(x: String) = x.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
@@ -407,6 +449,16 @@ fun SearchScreen(s: TidalRemote.State) {
                     if (more.isNotEmpty()) {
                         SearchLabel("Artistes")
                         ArtistCards(more)
+                        Spacer(Modifier.height(20.dp))
+                    }
+                    if (albums.isNotEmpty()) {
+                        SearchLabel("Albums")
+                        AlbumCards(albums.take(10))
+                        Spacer(Modifier.height(20.dp))
+                    }
+                    if (foundPls.isNotEmpty()) {
+                        SearchLabel("Playlists")
+                        PlaylistCards(foundPls.take(10))
                         Spacer(Modifier.height(20.dp))
                     }
                 }
@@ -740,7 +792,7 @@ private fun BestArtistCard(a: TidalApi.Artist) {
     Box(
         Modifier.fillMaxWidth().shadow(20.dp, shape, ambientColor = cc.a, spotColor = cc.a).clip(shape)
             .background(Brush.linearGradient(listOf(androidx.compose.ui.graphics.lerp(cc.a, Color.Black, 0.35f), androidx.compose.ui.graphics.lerp(cc.b, Color.Black, 0.6f))))
-            .bounceClick(pressedScale = 0.98f) { open(Detail.ArtistRef(a)) }.padding(18.dp),
+            .bounceClick(pressedScale = 0.98f) { SearchPicks.artist(a); open(Detail.ArtistRef(a)) }.padding(18.dp),
     ) {
         Column {
             Cover(model = a.pictureUrl, radius = 66.dp, modifier = Modifier.size(132.dp).shadow(18.dp, RoundedCornerShape(66.dp)))
@@ -766,7 +818,7 @@ private fun ArtistCards(list: List<TidalApi.Artist>) {
             val a = list[i]
             Column(
                 Modifier.width(118.dp).clip(Rounded(16))
-                    .bounceClick(pressedScale = 0.96f) { open(Detail.ArtistRef(a)) }.padding(vertical = 8.dp),
+                    .bounceClick(pressedScale = 0.96f) { SearchPicks.artist(a); open(Detail.ArtistRef(a)) }.padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Cover(model = a.pictureUrl, radius = 50.dp, modifier = Modifier.size(100.dp).shadow(14.dp, Rounded(50)))
@@ -780,11 +832,11 @@ private fun ArtistCards(list: List<TidalApi.Artist>) {
 
 /** Un son cherché récemment : grande pochette en relief + titre. Appui long : le retirer de l'historique. */
 @Composable
-private fun RecentCover(r: TidalApi.Result, playing: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun RecentCover(r: TidalApi.Result, playing: Boolean, modifier: Modifier = Modifier, onRemove: (() -> Unit)? = null, onClick: () -> Unit) {
     val glow = rememberUrlCoverColors(r.coverUrl).a
     val haptic = rememberHaptic(strong = true)
     Column(
-        modifier.width(120.dp).bounceClick(pressedScale = 0.94f, onLongClick = { haptic(); History.removeSearchTrack(r.id) }, onClick = onClick),
+        modifier.width(120.dp).bounceClick(pressedScale = 0.94f, onLongClick = { haptic(); History.removeSearchTrack(r.id); onRemove?.invoke() }, onClick = onClick),
     ) {
         Box(Modifier.size(120.dp).shadow(14.dp, Rounded(16), ambientColor = glow, spotColor = glow).clip(Rounded(16))) {
             Cover(model = r.coverUrl, radius = 16.dp, modifier = Modifier.fillMaxSize())
@@ -794,4 +846,84 @@ private fun RecentCover(r: TidalApi.Result, playing: Boolean, modifier: Modifier
         Text(r.fullTitle, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(r.artistLine, color = Txt2, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
+}
+
+
+// ---------------------------------------------------------------- albums, playlists et récents (3.0)
+
+/** Un artiste, album ou playlist ouvert récemment depuis la recherche. */
+@Composable
+private fun RecentPick(p: SearchPicks.Pick, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val haptic = rememberHaptic(strong = true)
+    val round = p.kind == SearchPicks.Kind.Artist
+    Column(modifier.width(120.dp).bounceClick(pressedScale = 0.94f, onLongClick = { haptic(); SearchPicks.remove(p) }, onClick = onClick)) {
+        Cover(model = p.cover, radius = if (round) 60.dp else 16.dp, modifier = Modifier.size(120.dp))
+        Spacer(Modifier.height(8.dp))
+        Text(p.title, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(p.sub, color = Txt2, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun AlbumCards(list: List<TidalApi.Album>) {
+    val open = LocalOpenDetail.current
+    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        items(list.size) { i ->
+            val a = list[i]
+            Column(Modifier.width(140.dp).bounceClick(pressedScale = 0.96f) { SearchPicks.album(a); open(Detail.AlbumRef(a)) }) {
+                Cover(model = a.coverUrl, radius = 12.dp, modifier = Modifier.size(140.dp))
+                Spacer(Modifier.height(8.dp))
+                Text(a.title, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(listOfNotNull(a.year, a.artist).joinToString(" · ").ifBlank { "Album" }, color = Txt2, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlaylistCards(list: List<TidalApi.Playlist>) {
+    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        items(list.size) { i ->
+            val p = list[i]
+            Column(Modifier.width(140.dp).bounceClick(pressedScale = 0.96f) { SearchPicks.playlist(p); NavEvents.openPlaylist(p) }) {
+                Cover(model = p.coverUrl, radius = 12.dp, modifier = Modifier.size(140.dp))
+                Spacer(Modifier.height(8.dp))
+                Text(p.name, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (p.count > 0) "${p.count} titres" else "Playlist", color = Txt2, fontSize = 12.sp, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** Ligne de liste (filtres Artistes, Albums, Playlists). */
+@Composable
+private fun PickRow(cover: Any?, round: Boolean, title: String, sub: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).bounceClick(pressedScale = 0.98f, onClick = onClick).padding(horizontal = 6.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Cover(model = cover, radius = if (round) 28.dp else 8.dp, modifier = Modifier.size(56.dp))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Txt, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(sub, color = Txt2, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun ArtistRow(a: TidalApi.Artist) {
+    val open = LocalOpenDetail.current
+    PickRow(a.pictureUrl, true, a.name, "Artiste") { SearchPicks.artist(a); open(Detail.ArtistRef(a)) }
+}
+
+@Composable
+private fun AlbumRow(a: TidalApi.Album) {
+    val open = LocalOpenDetail.current
+    PickRow(a.coverUrl, false, a.title, listOfNotNull("Album", a.year, a.artist).joinToString(" · ")) { SearchPicks.album(a); open(Detail.AlbumRef(a)) }
+}
+
+@Composable
+private fun PlaylistRow(p: TidalApi.Playlist) {
+    PickRow(p.coverUrl, false, p.name, "Playlist" + if (p.count > 0) " · ${p.count} titres" else "") { SearchPicks.playlist(p); NavEvents.openPlaylist(p) }
 }
