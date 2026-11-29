@@ -798,6 +798,8 @@ object TidalRemote {
                     it.copy(launch = launch.copy(status = if (ok) LaunchStatus.Ok else LaunchStatus.OtherVersion, actual = track.title))
                 }
                 if (ok) lastGoodLaunch = launch
+                // le son demandé (ou un autre) est là : on remet le son tout de suite
+                if (hushMuted) main.postDelayed({ unmuteHandoff() }, 300)
                 if (ok && (launch.viaLink || launch.tries == 1)) { linkIgnored = 0; if (trackLinkMode != 1) trackLinkMode = 1 }
                 else if (ok && launch.tries > 0) { log("Bonne version retrouvée : ${launch.expected}"); Diag.add(Diag.Kind.Fixed, launch.expected) }
             }
@@ -848,7 +850,17 @@ object TidalRemote {
         lastNextAt = SystemClock.elapsedRealtime(); lastNextFrom = from
         if (from != null) { log("Suivant ← $from"); Diag.skipFrom(from) }
         if (LocalPlayer.active) { LocalPlayer.next(); return }
+        // 0) le son suivant de la playlist est déjà glissé dans la file de Tidal (sans blanc) : Tidal y passe tout de suite
+        val curKey = _state.value.track?.let { "${it.title}|${it.artist}" }
+        if (_upNext.value.isEmpty() && MixQueue.hasNext() && queuedNext != null && queuedFor == curKey) {
+            lastFireAt = SystemClock.elapsedRealtime()
+            upNextFiredFor = curKey
+            controls?.skipToNext()
+            return
+        }
         // 1) la file Hush passe avant celle de Tidal, puis la suite de ta lecture
+        // (le son en cours se tait tout de suite : on n'attend pas que Tidal ait trouvé le suivant pour le couper)
+        if (hasPending() && Features.flags.value.instantUi) muteHandoff()
         if (fireNext()) {
             lastFireAt = SystemClock.elapsedRealtime()
             upNextFiredFor = _state.value.track?.let { "${it.title}|${it.artist}" }
