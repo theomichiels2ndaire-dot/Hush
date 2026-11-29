@@ -193,7 +193,7 @@ fun DisplayCard() {
         OptionRow("Paroles dans le lecteur", "Le bouton paroles les affiche à la place de la pochette, sans ouvrir une autre page", f.inlineLyrics) { Features.set(f.copy(inlineLyrics = it)) }
         OptionRow("Filtrer les sauts d'Orbite", "Les boutons de ton île marchent, mais quand elle envoie plusieurs « suivant » d'affilée (moins de 12 s entre deux) ou écran éteint, Hush les ignore", f.ignoreOrbite) { Features.set(f.copy(ignoreOrbite = it)) }
         OptionRow("Bloquer les sauts automatiques", "Écran éteint, si des « suivant » arrivent en rafale (3 d'affilée en moins de 20 s chacun), Hush les ignore une minute", f.ghostGuard) { Features.set(f.copy(ghostGuard = it)) }
-        OptionRow("Playlists enchaînées par Hush", "« Lire » démarre tout de suite et tu peux réordonner ou retirer chaque son de la suite", f.hushChain) { Features.set(f.copy(hushChain = it)) }
+        OptionRow("Toujours enchaîner par Hush", "Coupé : « Lire » passe par Tidal (suivant instantané) et Hush ne reprend la suite que si tu la réordonnes. Activé : Hush enchaîne tout dès le départ", f.hushChain) { Features.set(f.copy(hushChain = it)) }
         OptionRow("Écrans allégés", "Accueil et lecteur sans les sections et petits textes secondaires (date, album, cartes…)", f.lightUi) { Features.set(f.copy(lightUi = it)) }
         OptionRow("Playlists gardées sur le téléphone", "En Wi-Fi et en charge, Hush garde tes playlists en entier : tout s'ouvre et se mélange direct, même hors connexion", f.preloadPlaylists) { Features.set(f.copy(preloadPlaylists = it)) }
         OptionRow("Mises à jour prêtes d'avance", "En Wi-Fi, la nouvelle version se télécharge en fond : « Installer » est immédiat", f.prefetchUpdate) { Features.set(f.copy(prefetchUpdate = it)) }

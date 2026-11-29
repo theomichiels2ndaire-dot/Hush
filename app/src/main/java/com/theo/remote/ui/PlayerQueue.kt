@@ -1,5 +1,9 @@
 package com.theo.remote.ui
 
+import com.theo.remote.moveInContext
+import com.theo.remote.removeFromContext
+import com.theo.remote.takeOverTidalQueue
+
 import com.theo.remote.clearQueue
 import com.theo.remote.moveInQueue
 import com.theo.remote.removeFromQueue
@@ -286,18 +290,18 @@ internal fun QueueOverlay(s: TidalRemote.State, onLyrics: (() -> Unit)? = null, 
                             QueueHeader("Ensuite", ctxQueue.size)
                             Spacer(Modifier.height(4.dp))
                         }
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            ctxQueue.forEach { c ->
-                                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Cover(model = coverOf[com.theo.remote.QueueLogic.norm(c.title)], radius = 8.dp, modifier = Modifier.size(44.dp))
-                                    Spacer(Modifier.width(12.dp))
-                                    Column(Modifier.weight(1f)) {
-                                        Text(c.title, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        if (c.artist.isNotBlank()) Text(c.artist, color = Txt2, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    }
-                                }
-                            }
-                        }
+                        // ta lecture reprise par Hush : se réordonne et se retire comme le reste
+                        val seenC = HashMap<String, Int>()
+                        ReorderableRows(
+                            ctxQueue.map { c ->
+                                val k = c.title + "|" + c.artist
+                                val n = seenC.merge(k, 1, Int::plus) ?: 1
+                                QRow("c$k#$n", c.title, c.artist, coverOf[com.theo.remote.QueueLogic.norm(c.title)])
+                            },
+                            onMove = { f, t -> TidalRemote.moveInContext(f, t) },
+                            onRemove = { k -> TidalRemote.removeFromContext(k) },
+                            onTap = null,
+                        )
                     } else if (s.queue.isEmpty()) {
                         Text(
                             "Plus rien de prévu après ce son : Hush enchaînera tout seul sur des sons similaires, la musique ne s'arrête jamais.",
@@ -312,24 +316,15 @@ internal fun QueueOverlay(s: TidalRemote.State, onLyrics: (() -> Unit)? = null, 
                             Spacer(Modifier.height(if (qf.queueCovers) 10.dp else 4.dp))
                         }
                         if (qf.queueCovers) CoverStaticGrid(rest.map { Triple(it.title, it.subtitle, tidalCover(it)) }) { i -> rest.getOrNull(i)?.let { TidalRemote.skipToQueueItem(it.id) } }
-                        else Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            rest.forEach { q ->
-                                Row(
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .bounceClick(pressedScale = 0.97f, onLongClick = { TrackMenu.open(TrackMenu.Target(q.title, q.subtitle, tidalCover(q))) }) { TidalRemote.skipToQueueItem(q.id) }
-                                        .padding(horizontal = 4.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Cover(model = tidalCover(q), radius = 8.dp, modifier = Modifier.size(44.dp))
-                                    Spacer(Modifier.width(10.dp))
-                                    Column(Modifier.weight(1f)) {
-                                        Text(q.title, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        if (q.subtitle.isNotBlank()) Text(q.subtitle, color = Txt2, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    }
-                                }
-                            }
+                        else {
+                            // la file de Tidal : la toucher (déplacer, retirer) fait passer la suite à Hush,
+                            // sinon Tidal enchaîne lui-même (suivant instantané)
+                            ReorderableRows(
+                                rest.map { q -> QRow("t" + q.id, q.title, q.subtitle, tidalCover(q)) },
+                                onMove = { f, t -> TidalRemote.takeOverTidalQueue(rest); TidalRemote.moveInContext(f, t) },
+                                onRemove = { k -> TidalRemote.takeOverTidalQueue(rest); TidalRemote.removeFromContext(k) },
+                                onTap = { k -> rest.getOrNull(k)?.let { TidalRemote.skipToQueueItem(it.id) } },
+                            )
                         }
                     }
                     // en bas de la file : remplir avec des sons proches, ou passer aux sons similaires

@@ -150,3 +150,24 @@ fun TidalRemote.peekAdjacent(next: Boolean): Peek? {
     _context.value.firstOrNull()?.let { return Peek(it.title, it.artist, null) }
     return st.queue.getOrNull(qi + 1)?.takeIf { qi >= 0 }?.let { Peek(it.title, it.subtitle, null) }
 }
+
+/**
+ * La suite de la file de Tidal passe à Hush : tu viens de la réordonner ou d'en retirer un son.
+ * Jusque-là Tidal enchaînait lui-même (suivant instantané) ; ensuite c'est Hush, dans ton ordre.
+ */
+fun TidalRemote.takeOverTidalQueue(rest: List<QueueEntry>) {
+    if (_context.value.isNotEmpty()) return
+    _context.value = rest.map { Ctx(it.title, it.subtitle) }
+    log("La suite de Tidal passe à Hush (${rest.size} sons)")
+}
+
+/** Déplacer un son de « ta lecture » (la suite reprise par Hush). */
+fun TidalRemote.moveInContext(from: Int, to: Int) { _context.update { QueueLogic.move(it, from, to) } }
+
+/** Retirer un son de « ta lecture » (annulable). */
+fun TidalRemote.removeFromContext(index: Int) {
+    val before = _context.value
+    val gone = before.getOrNull(index) ?: return
+    _context.update { QueueLogic.removeAt(it, index) }
+    offerUndo("Retiré : ${gone.title}", "ctx") { _context.value = before }
+}
