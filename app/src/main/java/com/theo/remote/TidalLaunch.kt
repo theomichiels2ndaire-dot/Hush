@@ -134,8 +134,24 @@ internal fun TidalRemote.searchPlaylist(c: MediaController, name: String) {
 fun TidalRemote.playPlaylistFrom(name: String, fullTitle: String, title: String, occurrence: Int, id: String? = null, fallback: () -> Unit) {
     val before = _state.value.queue.map { it.id to it.title }
     setShuffle(false)
+    // Tidal démarre la playlist par son premier son avant qu'on saute au son touché :
+    // on coupe le son pendant ce passage pour ne jamais entendre ce premier son
+    muteHandoff()
+    main.postDelayed({ if (hushMuted) unmuteHandoff() }, 6500) // filet de sécurité
     playPlaylist(name, id)
     val started = SystemClock.elapsedRealtime()
+    // remet le son dès que le bon son est là
+    fun unmuteWhenOn(t0: Long = SystemClock.elapsedRealtime()) {
+        val wait = object : Runnable {
+            override fun run() {
+                val cur = _state.value.track?.title
+                if (cur != null && (matches(cur, fullTitle) || matches(cur, title))) { main.postDelayed({ unmuteHandoff() }, 250); return }
+                if (SystemClock.elapsedRealtime() - t0 > 3500) { unmuteHandoff(); return }
+                main.postDelayed(this, 100)
+            }
+        }
+        main.post(wait)
+    }
     val check = object : Runnable {
         override fun run() {
             val st = _state.value
@@ -147,6 +163,7 @@ fun TidalRemote.playPlaylistFrom(name: String, fullTitle: String, title: String,
                 val hit = hits.getOrNull(occurrence) ?: hits.firstOrNull()
                 if (hit != null) {
                     if (hit.id != st.activeQueueId) controls?.skipToQueueItem(hit.id)
+                    unmuteWhenOn()
                     log("Playlist « $name » lancée à partir de « $title »")
                     return
                 }
