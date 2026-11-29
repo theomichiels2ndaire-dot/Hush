@@ -70,7 +70,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** Panneaux plein écran ouverts depuis n'importe où (soirée, réglages). */
 object Panels {
-    enum class Kind { None, Party, Settings, Alarm, Shazam, BlindTest, Transitions, Karaoke, Mix, Smart, Quotes, Era, Notes, IdCard, Feats, Words, Trip, Sound, Tools, Diagnostic, Albums, Credits, Concerts, Ambient, OneSong, Skips, Setlists, LyricsQuiz, Rewards, Local, Ratings, Discover, CoverWall, Growing, Stats, Cards, Dj, AllSongs }
+    enum class Kind { None, Party, Settings, Alarm, Shazam, BlindTest, Transitions, Karaoke, Mix, Smart, Quotes, Era, Notes, IdCard, Feats, Words, Trip, Sound, Tools, Diagnostic, Albums, Credits, Concerts, Ambient, OneSong, Skips, Setlists, LyricsQuiz, Rewards, Local, Ratings, Discover, CoverWall, Growing, Stats, Cards, Dj, AllSongs, Style }
     private val _open = MutableStateFlow(Kind.None)
     val open: StateFlow<Kind> = _open
     /** Pages ouvertes avant celle-ci : le geste retour y revient au lieu de tout fermer. */
@@ -87,7 +87,7 @@ object Panels {
 }
 
 /** Ouverts comme une vraie page (glissée depuis la droite), plus comme une fenêtre flottante. */
-private val PageKinds = setOf(Panels.Kind.Settings, Panels.Kind.Stats, Panels.Kind.AllSongs)
+private val PageKinds = setOf(Panels.Kind.Settings, Panels.Kind.Stats, Panels.Kind.AllSongs, Panels.Kind.Style)
 
 /** Vrai dans un panneau affiché en page : le titre montre une flèche retour en haut à gauche. */
 val LocalPanelPage = androidx.compose.runtime.staticCompositionLocalOf { false }
@@ -155,6 +155,7 @@ fun PanelHost() {
                     Panels.Kind.Cards -> CardsScreen()
                     Panels.Kind.Dj -> DjPanel()
                     Panels.Kind.AllSongs -> AllSongsPanel()
+                    Panels.Kind.Style -> StylePanel()
                     else -> PartyScreen()
                 }
                 }
@@ -321,6 +322,7 @@ private fun SettingsScreen() {
             return@Column
         }
 
+        StyleCard()
         SimpleModeCard()
         UpdateCard()
         MostUsedCard()

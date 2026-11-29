@@ -238,6 +238,7 @@ fun buildReport(ctx: Context): String {
     sb.appendLine("Accès notifs : ${TidalRemote.hasPermission(ctx)} · Tidal branché : ${st.connected} · Compte : ${TidalAuth.loggedIn.value}")
     sb.appendLine("Service : ${HushService.running} · Internet : ${Net.online.value}")
     sb.appendLine("Options : simple=${f.simpleMode} verre=${f.glassPlayer} formesNettes=${f.crispShapes} 3onglets=${f.threeTabs}")
+    sb.appendLine("3.0 : moteur=${f.dbEngine} (${com.theo.remote.HushDb.playCount()} écoutes en base) dj=${f.djHush} unifiée=${f.unifiedLibrary} look=${f.look} police=${f.font} icône=${f.appIcon}")
     sb.appendLine()
     // combien Tidal met à réagir à chaque bouton (du plus lent au plus rapide)
     val speed = com.theo.remote.Speed.report()

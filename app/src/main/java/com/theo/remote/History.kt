@@ -58,7 +58,8 @@ object History {
         val p = context.applicationContext.getSharedPreferences("hush", Context.MODE_PRIVATE)
         prefs = p
         coverDir = File(context.applicationContext.filesDir, "covers").apply { mkdirs() }
-        _entries.value = load(p.getString("history", null))
+        HushDb.init(context)
+        _entries.value = load(HushDb.read("history", EngineLogic.Copy(p.getString("history", null), p.getLong("historyAt", 0L))))
         _likes.value = p.getStringSet("likes", emptySet())?.toSet() ?: emptySet()
         loadSearchHistory(p)
     }
@@ -88,7 +89,11 @@ object History {
         val entry = Entry(track.title, track.artist, track.album, artPath, known, plays, track.durationMs.takeIf { it > 0 } ?: old?.durationMs ?: 0)
         val next = (listOf(entry) + current.filter { it.key != key }).take(MAX)
         _entries.value = next
-        p.edit().putString("history", save(next)).apply()
+        val blob = save(next)
+        p.edit().putString("history", blob).putLong("historyAt", now).apply()
+        // nouveau moteur : chaque écoute est gardée pour toujours dans la base
+        if (top?.key != key) HushDb.play(key, track.title, track.artist, now)
+        HushDb.put("history", blob)
     }
 
     private val resolving = java.util.concurrent.atomic.AtomicBoolean(false)
