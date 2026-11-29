@@ -176,11 +176,12 @@ internal fun QueueOverlay(s: TidalRemote.State, onLyrics: (() -> Unit)? = null, 
                     var out by remember { mutableStateOf(outputLabel(qctx0)) }
                     LaunchedEffect(Unit) { while (true) { delay(3000); out = outputLabel(qctx0) } }
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        // le nom de la playlist garde sa place ; c'est le nom des écouteurs qui se raccourcit si besoin
                         Text(plName, color = Txt2, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                         Text("  •  ", color = Txt2, fontSize = 16.sp)
                         Icon(out.second, contentDescription = null, tint = Ok, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(5.dp))
-                        Text(out.first, color = Ok, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(out.first, color = Ok, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     }
                     Spacer(Modifier.height(12.dp))
                     // pochettes des sons de la file Tidal : donnée par Tidal, sinon retrouvée dans la playlist en cours ou ton historique
@@ -322,27 +323,6 @@ internal fun QueueOverlay(s: TidalRemote.State, onLyrics: (() -> Unit)? = null, 
                             )
                         }
                     }
-                    // en bas de la file : remplir avec des sons proches, ou passer aux sons similaires
-                    Spacer(Modifier.height(18.dp))
-                    Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val qctx = LocalContext.current
-                        val qscope = rememberCoroutineScope()
-                        var filling by remember { mutableStateOf(false) }
-                        PillButton(if (filling) "Je cherche…" else "+ 10 sons comme ça", filled = false) {
-                            val cur = s.track ?: return@PillButton
-                            if (filling) return@PillButton
-                            filling = true
-                            qscope.launch {
-                                val got = runCatching {
-                                    InstantPlaylist.similar(qctx, cur.title, cur.artist, upNext.map { it.id }.toSet())
-                                }.getOrDefault(emptyList())
-                                if (got.isNotEmpty()) TidalRemote.replaceQueue(TidalRemote.upNext.value + got)
-                                TidalRemote.showToast(if (got.isEmpty()) "Rien de proche dans tes favoris" else "${got.size} sons ajoutés à la file")
-                                filling = false
-                            }
-                        }
-                        PillButton("Sons similaires", filled = false) { TidalRemote.playSimilar(); close() }
-                    }
                     Spacer(Modifier.height(110.dp))
                     } // fin de la zone qui défile
                 }
@@ -354,15 +334,25 @@ internal fun QueueOverlay(s: TidalRemote.State, onLyrics: (() -> Unit)? = null, 
                     contentAlignment = Alignment.Center,
                 ) {
                     val on = s.shuffle
-                    Column(
-                        Modifier.width(176.dp).height(86.dp).clip(Rounded(14)).background(Color.White.copy(alpha = 0.09f))
-                            .bounceClick(pressedScale = 0.96f) { TidalRemote.toggleShuffle() },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Icon(HI.Shuffle, contentDescription = null, tint = if (on) Ok else Txt, modifier = Modifier.size(30.dp))
-                        Spacer(Modifier.height(6.dp))
-                        Text("Lecture aléatoire", color = if (on) Ok else Txt, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    val qctx = LocalContext.current
+                    val qscope = rememberCoroutineScope()
+                    var filling by remember { mutableStateOf(false) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        QueueBigButton(HI.Shuffle, "Lecture aléatoire", if (on) Ok else Txt) { TidalRemote.toggleShuffle() }
+                        // +10 : dix sons proches de celui en cours, tirés de tes favoris
+                        QueueBigButton(HI.Add, if (filling) "…" else "+10", Txt) {
+                            val cur = s.track ?: return@QueueBigButton
+                            if (filling) return@QueueBigButton
+                            filling = true
+                            qscope.launch {
+                                val got = runCatching {
+                                    InstantPlaylist.similar(qctx, cur.title, cur.artist, upNext.map { it.id }.toSet())
+                                }.getOrDefault(emptyList())
+                                if (got.isNotEmpty()) TidalRemote.replaceQueue(TidalRemote.upNext.value + got)
+                                TidalRemote.showToast(if (got.isEmpty()) "Rien de proche dans tes favoris" else "${got.size} sons ajoutés à la file")
+                                filling = false
+                            }
+                        }
                     }
                 }
                 }
@@ -492,7 +482,7 @@ private fun CoverStaticGrid(items: List<Triple<String, String, String?>>, onTap:
 
 private val UpNextRowH = 76.dp
 private val QCover = 60.dp
-private val SheetBg = Color(0xFF242424)
+private val SheetBg = Color.Black
 
 /**
  * File « À suivre » : on déplace un son en tirant la poignée ≡,
@@ -618,6 +608,21 @@ private fun ReorderableRows(list: List<QRow>, onMove: (Int, Int) -> Unit, onRemo
                 }
             }
         }
+    }
+}
+
+/** Gros bouton du bas de la file (icône au-dessus du texte). */
+@Composable
+private fun QueueBigButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tint: Color, onClick: () -> Unit) {
+    Column(
+        Modifier.width(160.dp).height(86.dp).clip(Rounded(14)).background(Color.White.copy(alpha = 0.10f))
+            .bounceClick(pressedScale = 0.96f, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(30.dp))
+        Spacer(Modifier.height(6.dp))
+        Text(label, color = tint, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
