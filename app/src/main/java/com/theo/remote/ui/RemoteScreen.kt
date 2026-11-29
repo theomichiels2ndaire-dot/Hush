@@ -647,18 +647,6 @@ private fun MiniPlayer(s: TidalRemote.State, backdrop: Backdrop, onOpen: () -> U
                 Icon(HI.Next, contentDescription = "Suivant", tint = Txt, modifier = Modifier.size(26.dp))
             }
         }
-        Box(
-            Modifier
-                .align(Alignment.BottomStart)
-                // la barre reste dans la partie droite de la carte (plus de débord sur les coins arrondis)
-                .padding(start = 20.dp, end = 20.dp, bottom = 5.dp)
-                .fillMaxWidth()
-                .height(3.dp)
-                .clip(RoundPill)
-                .background(Color.White.copy(alpha = 0.15f)),
-        ) {
-            Box(Modifier.fillMaxHeight().fillMaxWidth(progress.coerceIn(0f, 1f)).clip(RoundPill).background(Txt))
-        }
     }
 }
 
