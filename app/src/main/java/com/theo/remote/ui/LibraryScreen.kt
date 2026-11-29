@@ -348,18 +348,19 @@ fun LibraryScreen(s: TidalRemote.State, onOpen: (TidalApi.Playlist) -> Unit) {
         if (all.isNotEmpty()) {
             item {
                 var creating by remember { mutableStateOf(false) }
-                Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "${list.size} playlist${if (list.size > 1) "s" else ""}" + if (loading) " · mise à jour…" else "",
-                        color = Txt, fontSize = 22.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f),
-                    )
-                    if (canWrite) GlassCircle(if (creating) HI.Close else HI.Add, if (creating) "Annuler" else "Nouvelle playlist") { creating = !creating }
+                val plus: @Composable () -> Unit = {
+                    Box(
+                        Modifier.size(40.dp).clip(BtnShape).glass(BtnShape, fill = 0.08f, edge = 0.14f)
+                            .bounceClick { creating = !creating },
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(if (creating) HI.Close else HI.Add, contentDescription = if (creating) "Annuler" else "Nouvelle playlist", tint = Txt, modifier = Modifier.size(20.dp)) }
                 }
+                if (libFlags.folders) FolderChips(trailing = if (canWrite) plus else null)
+                else if (canWrite) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { plus() }
                 if (creating) {
                     Spacer(Modifier.height(8.dp))
                     NewPlaylistRow(dashed = true) { name -> creating = false; PlaylistEdit.createWith(name, emptyList()) }
                 }
-                if (libFlags.folders) FolderChips()
             }
             // grille 2 colonnes
             itemsIndexed(list.distinctBy { it.id }.chunked(2), key = { _, row -> row.first().id }) { ri, row ->

@@ -1,5 +1,7 @@
 package com.theo.remote.ui
 
+import androidx.compose.foundation.layout.width
+
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -65,28 +67,34 @@ object PlaylistFolders {
 
 /** Les dossiers en pastilles au-dessus des playlists. */
 @Composable
-fun FolderChips() {
+fun FolderChips(trailing: (@Composable () -> Unit)? = null) {
     val map by PlaylistFolders.map.collectAsState()
     val sel by PlaylistFolders.selected.collectAsState()
     val folders = remember(map) { PlaylistFolders.folders() }
-    if (folders.isEmpty()) {
-        Text("Maintiens une playlist pour la ranger dans un dossier", color = Txt3, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
-        return
-    }
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-        val options = listOf<String?>(null) + folders
-        items(options.size) { i ->
-            val o = options[i]
-            val on = sel == o
-            Box(
-                Modifier.clip(BtnShape)
-                    .then(if (on) Modifier.background(Txt) else Modifier.glass(BtnShape, fill = 0.08f, edge = 0.14f))
-                    .bounceClick { PlaylistFolders.selected.value = o }
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-            ) {
-                val n = if (o == null) map.size else map.values.count { it == o }
-                Text(if (o == null) "Tout" else "$o · $n", color = if (on) Ink else Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (folders.isEmpty()) {
+            Text("Maintiens une playlist pour la ranger dans un dossier", color = Txt3, fontSize = 12.sp, modifier = Modifier.weight(1f))
+        } else LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
+            val options = listOf<String?>(null) + folders
+            items(options.size) { i ->
+                val o = options[i]
+                val on = sel == o
+                Box(
+                    Modifier.height(40.dp).clip(BtnShape)
+                        .then(if (on) Modifier.background(Txt) else Modifier.glass(BtnShape, fill = 0.08f, edge = 0.14f))
+                        .bounceClick { PlaylistFolders.selected.value = o }
+                        .padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val n = if (o == null) map.size else map.values.count { it == o }
+                    Text(if (o == null) "Tout" else "$o · $n", color = if (on) Ink else Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
             }
+        }
+        // le « + » reste fixe au bout de la ligne, à la même hauteur que les dossiers
+        if (trailing != null) {
+            Spacer(Modifier.width(8.dp))
+            trailing()
         }
     }
 }
