@@ -192,6 +192,16 @@ fun DisplayCard() {
         OptionRow("Pochette floutée en fond", "Le fond du lecteur est la pochette du son, en flou (sinon : les couleurs de la pochette)", f.coverBackground) { Features.set(f.copy(coverBackground = it)) }
         OptionRow("Paroles dans le lecteur", "Le bouton paroles les affiche à la place de la pochette, sans ouvrir une autre page", f.inlineLyrics) { Features.set(f.copy(inlineLyrics = it)) }
         OptionRow("Réessai automatique", "Si Tidal ne réagit pas à un bouton (pause, suivant…) au bout de 2 s, Hush renvoie la commande une fois", f.autoRetry) { Features.set(f.copy(autoRetry = it)) }
+        OptionRow("Lecteur sur l'écran verrouillé", "Quand tu allumes l'écran pendant que ça joue : pochette, paroles et gros boutons, sans déverrouiller (demande « Afficher par-dessus les autres applis »)", f.lockPlayer) {
+            Features.set(f.copy(lockPlayer = it))
+            if (it && !com.theo.remote.LockPlayerActivity.allowed(ctx)) runCatching {
+                ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + ctx.packageName)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }
+        OptionRow("Commandes vocales", "Bouton micro en mode voiture et sur l'écran verrouillé : « mets du Jok'Air », « passe », « plus de ça »…", f.voiceControl) { Features.set(f.copy(voiceControl = it)) }
+        OptionRow("Mains libres en voiture", "Mode voiture ouvert : Hush écoute en continu et réagit quand tu dis « Hush… » (utilise le micro et un peu plus de batterie)", f.handsFree) { Features.set(f.copy(handsFree = it)) }
+        OptionRow("Hush + Orbite", "Ton île Orbite reçoit directement le son en cours et pilote Hush (les « suivant » en double sont ignorés)", f.orbiteBridge) { Features.set(f.copy(orbiteBridge = it)) }
+        OptionRow("Lecteur en paysage", "Tourne le téléphone : pochette et boutons à gauche, paroles ou file à droite", f.landscape) { Features.set(f.copy(landscape = it)) }
         OptionRow("Nouvelles icônes", "Icônes pleines aux coins arrondis de Hush 3.0 (coupé : les icônes d'avant)", f.modernIcons) { Features.set(f.copy(modernIcons = it)) }
         OptionRow("Boutons rectangles adoucis", "Les boutons ne sont plus des pilules mais des rectangles aux bords doux", f.softButtons) { Features.set(f.copy(softButtons = it)) }
         OptionRow("Pages au lieu de fenêtres", "Réglages, Stats, DJ Hush, Mes notes… s'ouvrent comme une vraie page avec une flèche retour", f.pageSheets) { Features.set(f.copy(pageSheets = it)) }
@@ -726,6 +736,11 @@ object SettingsIndex {
         Flag("Pochette floutée en fond", "La pochette floutée derrière le lecteur", "Affichage", { it.coverBackground }, { f, v -> f.copy(coverBackground = v) }),
         Flag("Paroles dans le lecteur", "Afficher les paroles à la place de la pochette", "Paroles et recherche", { it.inlineLyrics }, { f, v -> f.copy(inlineLyrics = v) }),
         Flag("Réessai automatique", "Renvoyer une commande quand Tidal ne réagit pas", "Lecture", { it.autoRetry }, { f, v -> f.copy(autoRetry = v) }),
+        Flag("Lecteur sur l'écran verrouillé", "Pochette, paroles et boutons sans déverrouiller", "Lecture", { it.lockPlayer }, { f, v -> f.copy(lockPlayer = v) }),
+        Flag("Commandes vocales", "Micro en voiture et sur l'écran verrouillé", "Lecture", { it.voiceControl }, { f, v -> f.copy(voiceControl = v) }),
+        Flag("Mains libres en voiture", "Dis « Hush… » sans toucher", "Lecture", { it.handsFree }, { f, v -> f.copy(handsFree = v) }),
+        Flag("Hush + Orbite", "L'île reçoit le son en cours", "Lecture", { it.orbiteBridge }, { f, v -> f.copy(orbiteBridge = v) }),
+        Flag("Lecteur en paysage", "Paroles ou file à côté du lecteur", "Affichage", { it.landscape }, { f, v -> f.copy(landscape = v) }),
         Flag("Nouvelles icônes", "Icônes pleines de Hush 3.0", "Affichage", { it.modernIcons }, { f, v -> f.copy(modernIcons = v) }),
         Flag("Boutons rectangles adoucis", "Plus de pilules", "Affichage", { it.softButtons }, { f, v -> f.copy(softButtons = v) }),
         Flag("Pages au lieu de fenêtres", "Plus de fenêtres flottantes", "Affichage", { it.pageSheets }, { f, v -> f.copy(pageSheets = v) }),

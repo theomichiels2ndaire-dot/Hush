@@ -90,8 +90,8 @@ jobs:
         if: github.ref == 'refs/heads/main' && env.PUBLISH == 'true' && env.NOKEY != 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v3.${{ github.run_number }}
-          name: Hush 3.${{ github.run_number }}
+          tag_name: v4.${{ github.run_number }}
+          name: Hush 4.${{ github.run_number }}
           files: Hush.apk
           body_path: notes.md
           make_latest: true

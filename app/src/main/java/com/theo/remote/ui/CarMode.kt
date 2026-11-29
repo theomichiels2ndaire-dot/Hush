@@ -91,6 +91,14 @@ fun CarModeScreen(s: TidalRemote.State) {
     val haptic = rememberHaptic(strong = true)
     val carGlass = rememberBackdrop()
 
+    // 4.0 : mains libres — Hush écoute tant que le mode voiture est ouvert
+    val voiceCtx = androidx.compose.ui.platform.LocalContext.current
+    val vf = com.theo.remote.Features.flags.collectAsState().value
+    DisposableEffect(vf.handsFree && vf.voiceControl) {
+        if (vf.handsFree && vf.voiceControl) com.theo.remote.VoiceControl.setHandsFree(voiceCtx, true)
+        onDispose { com.theo.remote.VoiceControl.setHandsFree(voiceCtx, false) }
+    }
+
     // l'écran reste allumé tant que le mode voiture est ouvert
     DisposableEffect(Unit) {
         view.keepScreenOn = true
@@ -244,6 +252,13 @@ private fun CarBottomRow(s: TidalRemote.State, haptic: () -> Unit) {
         CarPill(
             HI.Lyrics, "Paroles", Modifier.weight(1f), tint = if (lyricsOn) Ok else Txt,
         ) { haptic(); CarMode.lyrics.value = !lyricsOn }
+        if (com.theo.remote.Features.flags.collectAsState().value.voiceControl) {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val voice by com.theo.remote.VoiceControl.status.collectAsState()
+            CarPill(
+                HI.Mic, "Micro", Modifier.weight(1f), tint = if (voice is com.theo.remote.VoiceControl.Status.Listening) Ok else Txt,
+            ) { haptic(); com.theo.remote.VoiceControl.listenOnce(ctx) }
+        }
     }
 }
 

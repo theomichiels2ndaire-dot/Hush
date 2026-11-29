@@ -26,6 +26,8 @@
     <!-- Pour pouvoir ouvrir Tidal si aucune session n'est active (Android 11+) -->
     <queries>
         <package android:name="com.aspiro.tidal" />
+        <!-- 4.0 : Hush + Orbite -->
+        <package android:name="com.theo.orbite" />
     </queries>
 
     <application
@@ -40,6 +42,7 @@
             android:theme="@style/Theme.Hush.Splash"
             android:exported="true"
             android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:screenOrientation="portrait">
             <!-- Retour après la connexion à Tidal -->
             <intent-filter>
@@ -177,6 +180,26 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+
+        <!-- 4.0 : le lecteur Hush sur l'écran verrouillé -->
+        <activity
+            android:name=".LockPlayerActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:screenOrientation="portrait"
+            android:showWhenLocked="true"
+            android:taskAffinity="com.theo.hush.lock"
+            android:theme="@style/Theme.Hush" />
+
+        <!-- 4.0 : Orbite pilote Hush (lecture, suivant…) -->
+        <receiver
+            android:name=".OrbiteCommandReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.theo.hush.COMMAND" />
+            </intent-filter>
+        </receiver>
 
         <!-- Écran du réveil, par-dessus l'écran verrouillé -->
         <activity

@@ -354,6 +354,14 @@ fun RemoteApp() {
             )
         }
 
+        // 4.0 : seul le lecteur tourne avec le téléphone ; le reste de l'appli reste en portrait
+        val actForRotation = LocalContext.current as? android.app.Activity
+        val landOn = com.theo.remote.Features.flags.collectAsState().value.landscape
+        LaunchedEffect(sheet, landOn) {
+            actForRotation?.requestedOrientation =
+                if (landOn && sheet != Sheet.None) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+                else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
         AnimatedVisibility(
             visible = sheet != Sheet.None,
             // la pochette grandit depuis le mini-lecteur (dans PlayerScreen) : le lecteur, lui, apparaît en fondu
@@ -394,7 +402,10 @@ fun RemoteApp() {
                                 LocalPlayerGlass provides (if (liquidSheet) playerGlass else null),
                                 LocalSheetGlass provides (if (liquidSheet) sheetGlass else null),
                             ) {
-                                PlayerScreen(
+                                // 4.0 : téléphone tourné → lecteur en paysage (paroles ou file à côté)
+                                val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                                if (landscape) LandscapePlayer(s, onClose = { sheet = Sheet.None })
+                                else PlayerScreen(
                                     s,
                                     onClose = { sheet = Sheet.None },
                                     onLyrics = { sheet = Sheet.Lyrics },

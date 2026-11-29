@@ -38,6 +38,14 @@ class HushService : Service() {
         History.init(this)
         LastFm.init(this)
         AutoResume.init(this)
+        // 4.0 : écran allumé pendant que ça joue → lecteur Hush sur l'écran verrouillé
+        val onScreen = object : android.content.BroadcastReceiver() {
+            override fun onReceive(context: android.content.Context, intent: android.content.Intent?) { LockPlayerActivity.maybeShow(context) }
+        }
+        screenOn = onScreen
+        runCatching { androidx.core.content.ContextCompat.registerReceiver(this, onScreen, android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_ON), androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED) }
+        // 4.0 : Orbite reçoit directement ce qui joue et peut piloter Hush
+        OrbiteBridge.start(this)
         Alarm.init(this)
         Recognizer.init(this)
         Gestures.init(this)
@@ -204,7 +212,10 @@ class HushService : Service() {
         if (!ms.isActive) ms.isActive = true
     }
 
+    private var screenOn: android.content.BroadcastReceiver? = null
+
     override fun onDestroy() {
+        screenOn?.let { runCatching { unregisterReceiver(it) } }
         scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
         running = false
         AudioFx.unregister(this)
