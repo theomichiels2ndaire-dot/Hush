@@ -832,7 +832,8 @@ fun PillButton(label: String, filled: Boolean = true, onClick: () -> Unit) {
 fun rememberSteadyPlaying(playing: Boolean): Boolean {
     var shown by remember { mutableStateOf(playing) }
     LaunchedEffect(playing) {
-        if (!playing) delay(250)
+        // le petit délai évite que l'icône clignote entre deux sons, mais pas quand c'est toi qui appuies
+        if (!playing && !TidalRemote.justToggled()) delay(250)
         shown = playing
     }
     return shown

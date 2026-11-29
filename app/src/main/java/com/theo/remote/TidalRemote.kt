@@ -811,7 +811,7 @@ object TidalRemote {
                 sessionPackage = c.packageName,
                 track = track,
                 // « en chargement » compte comme « en lecture » : sinon l'interface clignote pause/lecture
-                isPlaying = pb?.state in PLAYING_LIKE,
+                isPlaying = steadyPlaying(pb?.state in PLAYING_LIKE),
                 advancing = pb?.state == PlaybackState.STATE_PLAYING,
                 positionMs = pb?.position ?: 0L,
                 positionUpdatedAt = pb?.lastPositionUpdateTime ?: 0L,
@@ -842,9 +842,26 @@ object TidalRemote {
         if (c == null) { showToast("Tidal ne joue rien : lance un son dans Tidal"); return }
         val playing = _state.value.isPlaying
         // réponse immédiate : le bouton change tout de suite, l'état réel de Tidal suit (et corrige si besoin)
-        if (Features.flags.value.instantUi) _state.update { it.copy(isPlaying = !playing) }
+        if (Features.flags.value.instantUi) {
+            wantPlaying = !playing; wantPlayingAt = SystemClock.elapsedRealtime()
+            _state.update { it.copy(isPlaying = !playing) }
+        }
         if (playing) c.pause() else c.play()
     }
+
+    // Lecture / pause demandée par toi : on l'affiche tout de suite et on la garde à l'écran le temps que
+    // Tidal confirme (avant, Tidal renvoyait encore l'ancien état et le bouton revenait en arrière une seconde)
+    @Volatile internal var wantPlaying: Boolean? = null
+    @Volatile internal var wantPlayingAt = 0L
+
+    internal fun steadyPlaying(reported: Boolean): Boolean {
+        val want = wantPlaying ?: return reported
+        if (reported == want || SystemClock.elapsedRealtime() - wantPlayingAt > 2500) { wantPlaying = null; return reported }
+        return want
+    }
+
+    /** Tu viens de toucher lecture/pause (l'icône change sans attendre). */
+    fun justToggled() = SystemClock.elapsedRealtime() - wantPlayingAt < 1500
 
     fun next(from: String? = null) {
         lastNextAt = SystemClock.elapsedRealtime(); lastNextFrom = from
