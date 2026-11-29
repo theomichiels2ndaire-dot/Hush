@@ -191,6 +191,7 @@ fun DisplayCard() {
         OptionRow("Mode nuit automatique", "De 21 h à 7 h, l'écran de Hush est un peu adouci pour ne pas t'éblouir", f.nightDim) { Features.set(f.copy(nightDim = it)) }
         OptionRow("Pochette floutée en fond", "Le fond du lecteur est la pochette du son, en flou (sinon : les couleurs de la pochette)", f.coverBackground) { Features.set(f.copy(coverBackground = it)) }
         OptionRow("Paroles dans le lecteur", "Le bouton paroles les affiche à la place de la pochette, sans ouvrir une autre page", f.inlineLyrics) { Features.set(f.copy(inlineLyrics = it)) }
+        OptionRow("Réessai automatique", "Si Tidal ne réagit pas à un bouton (pause, suivant…) au bout de 2 s, Hush renvoie la commande une fois", f.autoRetry) { Features.set(f.copy(autoRetry = it)) }
         OptionRow("Filtrer les sauts d'Orbite", "Les boutons de ton île marchent, mais quand elle envoie plusieurs « suivant » d'affilée (moins de 12 s entre deux) ou écran éteint, Hush les ignore", f.ignoreOrbite) { Features.set(f.copy(ignoreOrbite = it)) }
         OptionRow("Bloquer les sauts automatiques", "Écran éteint, si des « suivant » arrivent en rafale (3 d'affilée en moins de 20 s chacun), Hush les ignore une minute", f.ghostGuard) { Features.set(f.copy(ghostGuard = it)) }
         OptionRow("Toujours enchaîner par Hush", "Coupé : « Lire » passe par Tidal (suivant instantané) et Hush ne reprend la suite que si tu la réordonnes. Activé : Hush enchaîne tout dès le départ", f.hushChain) { Features.set(f.copy(hushChain = it)) }
@@ -721,6 +722,7 @@ object SettingsIndex {
         Flag("Mode nuit automatique", "Adoucir l'écran le soir (21 h – 7 h)", "Affichage", { it.nightDim }, { f, v -> f.copy(nightDim = v) }),
         Flag("Pochette floutée en fond", "La pochette floutée derrière le lecteur", "Affichage", { it.coverBackground }, { f, v -> f.copy(coverBackground = v) }),
         Flag("Paroles dans le lecteur", "Afficher les paroles à la place de la pochette", "Paroles et recherche", { it.inlineLyrics }, { f, v -> f.copy(inlineLyrics = v) }),
+        Flag("Réessai automatique", "Renvoyer une commande quand Tidal ne réagit pas", "Lecture", { it.autoRetry }, { f, v -> f.copy(autoRetry = v) }),
         Flag("Filtrer les sauts d'Orbite", "Ignorer les rafales de sauts envoyées par Orbite", "Lecture", { it.ignoreOrbite }, { f, v -> f.copy(ignoreOrbite = v) }),
         Flag("Bloquer les sauts automatiques", "Ignorer les « suivant » en rafale écran éteint", "Lecture", { it.ghostGuard }, { f, v -> f.copy(ghostGuard = v) }),
         Flag("Playlists enchaînées par Hush", "Lire une playlist par Hush : démarrage direct et file modifiable", "Playlists", { it.hushChain }, { f, v -> f.copy(hushChain = v) }),

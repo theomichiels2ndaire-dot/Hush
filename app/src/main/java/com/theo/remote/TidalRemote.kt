@@ -849,6 +849,36 @@ object TidalRemote {
         }
         Speed.start(if (playing) "pause" else "lecture")
         if (playing) c.pause() else c.play()
+        // Tidal n'a pas réagi au bout de 2 s : on renvoie la commande une fois (pas besoin de rappuyer)
+        if (Features.flags.value.autoRetry) {
+            val wantPlay = !playing
+            main.postDelayed({
+                val ctl = tidal() ?: return@postDelayed
+                val state = ctl.playbackState?.state
+                val nowPlaying = state in PLAYING_LIKE
+                val loading = state == PlaybackState.STATE_BUFFERING || state == PlaybackState.STATE_CONNECTING
+                if (!loading && nowPlaying != wantPlay) {
+                    log("Tidal n'a pas réagi : on renvoie ${if (wantPlay) "lecture" else "pause"}")
+                    Diag.add(Diag.Kind.Retry, if (wantPlay) "lecture" else "pause")
+                    if (wantPlay) ctl.transportControls.play() else ctl.transportControls.pause()
+                }
+            }, 2000)
+        }
+    }
+
+    /** Si le son n'a pas changé après [delayMs] (et que Tidal ne charge pas), on renvoie la commande une fois. */
+    internal fun retrySkipIfStuck(before: String?, delayMs: Long, label: String, send: () -> Unit) {
+        if (!Features.flags.value.autoRetry || before == null) return
+        main.postDelayed({
+            val now = _state.value.track?.let { "${it.title}|${it.artist}" }
+            val state = tidal()?.playbackState?.state
+            val loading = state == PlaybackState.STATE_BUFFERING || state == PlaybackState.STATE_CONNECTING
+            if (now == before && !loading) {
+                log("Tidal n'a pas réagi : on renvoie « $label »")
+                Diag.add(Diag.Kind.Retry, label)
+                send()
+            }
+        }, delayMs)
     }
 
     // Lecture / pause demandée par toi : on l'affiche tout de suite et on la garde à l'écran le temps que
@@ -895,12 +925,13 @@ object TidalRemote {
             playSimilar()
             return
         }
-        // 3) sinon on demande à Tidal, et s'il ne bouge pas, on enchaîne quand même
+        // 3) sinon on demande à Tidal ; s'il ne bouge pas, on renvoie une fois, puis on enchaîne quand même
         controls?.skipToNext()
+        retrySkipIfStuck(before, 1500, "suivant") { controls?.skipToNext() }
         main.postDelayed({
             val now = _state.value.track?.let { "${it.title}|${it.artist}" }
             if (now == before) playSimilar()
-        }, 1500)
+        }, if (Features.flags.value.autoRetry) 3500 else 1500)
     }
 
     // ---------- Sons d'avant ----------
@@ -934,7 +965,12 @@ object TidalRemote {
         // Tidal connaît le son d'avant dans sa file
         val st = _state.value
         val qi = st.queue.indexOfFirst { it.id == st.activeQueueId }
-        if (qi > 0) { controls?.skipToPrevious(); return }
+        if (qi > 0) {
+            val before = st.track?.let { "${it.title}|${it.artist}" }
+            controls?.skipToPrevious()
+            retrySkipIfStuck(before, 2000, "précédent") { controls?.skipToPrevious() }
+            return
+        }
         // sinon : le dernier son passé retenu par Hush (et le son actuel revient juste après)
         val b = backStack.removeLastOrNull()
         if (b == null) { controls?.skipToPrevious(); return }
