@@ -196,7 +196,7 @@ fun PlayerScreen(s: TidalRemote.State, onClose: () -> Unit, onLyrics: () -> Unit
             Modifier
                 .align(Alignment.CenterHorizontally)
                 .size(width = 72.dp, height = 44.dp)
-                .clip(PillShape)
+                .clip(RoundPill)
                 .bounceClick(onClick = onClose),
             contentAlignment = Alignment.Center,
         ) {
@@ -427,7 +427,7 @@ fun PlayerScreen(s: TidalRemote.State, onClose: () -> Unit, onLyrics: () -> Unit
         // paroles + file
         Spacer(Modifier.height(20.dp))
         val rowBd = LocalPlayerGlass.current
-        val capsule = PillShape
+        val capsule = RoundPill
         val handDir = if (com.theo.remote.Features.flags.collectAsState().value.leftHanded) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides handDir) {
         Box(
@@ -448,7 +448,7 @@ fun PlayerScreen(s: TidalRemote.State, onClose: () -> Unit, onLyrics: () -> Unit
             if (com.theo.remote.Features.flags.collectAsState().value.bass) BassButton()
             // paroles : une simple icône, comme les autres boutons du bas
             Box(
-                Modifier.size(48.dp).clip(PillShape)
+                Modifier.size(48.dp).clip(RoundPill)
                     .background(if (inlineLyrics && lyricsOpen) Txt else Color.Transparent)
                     .bounceClick(pressedScale = 0.96f, onClick = lyricsAction),
                 contentAlignment = Alignment.Center,
@@ -460,7 +460,7 @@ fun PlayerScreen(s: TidalRemote.State, onClose: () -> Unit, onLyrics: () -> Unit
             }
             if (com.theo.remote.Features.flags.collectAsState().value.ratings) QuickRateStar(s.track?.title, s.track?.artist)
             Box(
-                Modifier.size(48.dp).clip(PillShape).bounceClick(pressedScale = 0.96f) { showQueue = !showQueue },
+                Modifier.size(48.dp).clip(RoundPill).bounceClick(pressedScale = 0.96f) { showQueue = !showQueue },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(HI.Queue, contentDescription = "File d'attente", tint = if (showQueue) Txt else Txt.copy(alpha = 0.75f), modifier = Modifier.size(26.dp))
@@ -474,12 +474,12 @@ fun PlayerScreen(s: TidalRemote.State, onClose: () -> Unit, onLyrics: () -> Unit
     volHud?.let { v ->
         Box(Modifier.fillMaxSize().systemBarsPadding().padding(top = 14.dp), contentAlignment = Alignment.TopCenter) {
             Row(
-                Modifier.width(220.dp).clip(PillShape).background(Color.Black.copy(alpha = 0.55f)).padding(horizontal = 16.dp, vertical = 10.dp),
+                Modifier.width(220.dp).clip(RoundPill).background(Color.Black.copy(alpha = 0.55f)).padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = Txt, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
-                Box(Modifier.weight(1f).height(6.dp).clip(PillShape).background(Color.White.copy(alpha = 0.25f))) {
+                Box(Modifier.weight(1f).height(6.dp).clip(RoundPill).background(Color.White.copy(alpha = 0.25f))) {
                     Box(Modifier.fillMaxHeight().fillMaxWidth(v).background(Color.White))
                 }
                 Spacer(Modifier.width(10.dp))
@@ -542,7 +542,7 @@ private fun MenuLine(icon: ImageVector, label: String, onClick: () -> Unit) {
 fun GlassCircle(icon: ImageVector, label: String, backdrop: Backdrop? = null, onClick: () -> Unit) {
     // posé sur quelque chose qui défile : vrai verre liquide
     if (backdrop != null && liquidOn()) { LiquidCircleButton(backdrop, icon, label, onClick = onClick); return }
-    val shape = PillShape
+    val shape = RoundPill
     Box(
         Modifier.size(44.dp).glass(shape, fill = 0.16f, edge = 0.14f).bounceClick(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -555,7 +555,7 @@ fun GlassCircle(icon: ImageVector, label: String, backdrop: Backdrop? = null, on
 fun BigButton(icon: ImageVector, label: String, size: Dp, onClick: () -> Unit) {
     val haptic = rememberHaptic()
     Box(
-        Modifier.size(size + 20.dp).clip(PillShape).bounceClick { haptic(); onClick() },
+        Modifier.size(size + 20.dp).clip(RoundPill).bounceClick { haptic(); onClick() },
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = label, tint = Txt, modifier = Modifier.size(size))
@@ -564,7 +564,7 @@ fun BigButton(icon: ImageVector, label: String, size: Dp, onClick: () -> Unit) {
 
 @Composable
 fun LyricsPill(active: Boolean, onClick: () -> Unit) {
-    val shape = PillShape
+    val shape = RoundPill
     Row(
         Modifier
             .height(44.dp)
@@ -641,7 +641,7 @@ fun HeartButton(liked: Boolean, onClick: () -> Unit) {
         }
     }
     val pink = Color(0xFFFF4D6D)
-    val shape = PillShape
+    val shape = RoundPill
     val liquidBd = LocalPlayerGlass.current
     Box(
         Modifier.size(44.dp)
@@ -676,12 +676,12 @@ fun PlayPauseButton(playing: Boolean, size: Dp) {
     // dans le lecteur : le bouton lecture devient une grosse goutte de verre, l'icône un peu plus petite dedans
     val iconSize = if (liquidBd != null) size * 0.62f else size
     Box(
-        Modifier.size(size + 20.dp).then(if (liquidBd != null) Modifier.shadow(16.dp, PillShape) else Modifier)
-            .clip(PillShape).bounceClick(pressedScale = 0.82f) { haptic(); TidalRemote.playPause() },
+        Modifier.size(size + 20.dp).then(if (liquidBd != null) Modifier.shadow(16.dp, RoundPill) else Modifier)
+            .clip(RoundPill).bounceClick(pressedScale = 0.82f) { haptic(); TidalRemote.playPause() },
         contentAlignment = Alignment.Center,
     ) {
         if (liquidBd != null) {
-            LiquidGlass(liquidBd, PillShape, cornerRadius = (size + 20.dp) / 2, modifier = Modifier.matchParentSize(), blur = 2.dp, depth = size * 0.4f, refraction = size * 0.22f, chroma = 0.3f, zoom = 1.1f, spec = 1.2f)
+            LiquidGlass(liquidBd, RoundPill, cornerRadius = (size + 20.dp) / 2, modifier = Modifier.matchParentSize(), blur = 2.dp, depth = size * 0.4f, refraction = size * 0.22f, chroma = 0.3f, zoom = 1.1f, spec = 1.2f)
             Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.10f)))
         }
         AnimatedContent(
@@ -708,7 +708,7 @@ fun ShuffleButton(on: Boolean) {
     val bg by animateColorAsState(if (on) Txt else Color.Transparent, tween(220), label = "shuffleBg")
     val fg by animateColorAsState(if (on) Ink else Txt.copy(alpha = 0.75f), tween(220), label = "shuffleFg")
     Box(
-        Modifier.size(44.dp).clip(PillShape).background(bg).bounceClick(pressedScale = 0.85f) { haptic(); TidalRemote.toggleShuffle() },
+        Modifier.size(44.dp).clip(RoundPill).background(bg).bounceClick(pressedScale = 0.85f) { haptic(); TidalRemote.toggleShuffle() },
         contentAlignment = Alignment.Center,
     ) {
         Icon(HI.Shuffle, contentDescription = if (on) "Désactiver l'aléatoire" else "Lecture aléatoire", tint = fg, modifier = Modifier.size(22.dp))
@@ -896,7 +896,7 @@ private fun SwipeableCover(s: TidalRemote.State, onTap: () -> Unit = {}) {
                         for (k in 0..6) drawCircle(Color(0xFF262626), r * (0.5f + k * 0.07f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
                     }
                     Cover(bitmap = art, radius = 400.dp, modifier = Modifier.fillMaxSize(0.42f))
-                    Box(Modifier.size(10.dp).clip(PillShape).background(Color(0xFF111111)))
+                    Box(Modifier.size(10.dp).clip(RoundPill).background(Color(0xFF111111)))
                 }
             }
         } else {
@@ -975,7 +975,7 @@ private fun SwipeableCover(s: TidalRemote.State, onTap: () -> Unit = {}) {
             Box(
                 Modifier.align(if (seekFlash > 0) Alignment.CenterEnd else Alignment.CenterStart).padding(18.dp)
                     .graphicsLayer { alpha = seekAlpha.value; val k = 0.85f + 0.15f * seekAlpha.value; scaleX = k; scaleY = k }
-                    .clip(PillShape).background(Color.Black.copy(alpha = 0.5f)).padding(horizontal = 16.dp, vertical = 10.dp),
+                    .clip(RoundPill).background(Color.Black.copy(alpha = 0.5f)).padding(horizontal = 16.dp, vertical = 10.dp),
             ) {
                 Text(if (seekFlash > 0) "+10 s" else "−10 s", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
             }
@@ -996,14 +996,14 @@ private fun SwipeableCover(s: TidalRemote.State, onTap: () -> Unit = {}) {
 
 @Composable
 fun ToggleChip(label: String, on: Boolean, onClick: () -> Unit) {
-    val shape = PillShape
+    val shape = RoundPill
     val bg by animateColorAsState(if (on) Ok.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.08f), tween(220), label = "chipBg")
     val dot by animateColorAsState(if (on) Ok else Txt3, tween(220), label = "chipDot")
     Row(
         Modifier.clip(shape).background(bg).bounceClick(onClick = onClick).padding(horizontal = 16.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(8.dp).clip(PillShape).background(dot))
+        Box(Modifier.size(8.dp).clip(RoundPill).background(dot))
         Spacer(Modifier.width(8.dp))
         Text(label, color = Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }

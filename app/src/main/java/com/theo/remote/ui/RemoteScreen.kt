@@ -675,7 +675,7 @@ private fun BottomNav(tab: Tab, backdrop: Backdrop, onLong: (Tab) -> Unit = {}, 
         if (nf.simpleMode || nf.threeTabs) emptyList()
         else listOf(if (nf.songCards) Tab.Cards to (Icons.Rounded.Style to "Cartes") else Tab.Stats to (Icons.Rounded.BarChart to "Stats"))
     }
-    val shape = PillShape
+    val shape = RoundPill
     val tint = CoverTint.current()
     // récompense « 5e onglet » : un raccourci de plus au bout de la barre
     com.theo.remote.Rewards.equipped.collectAsState().value

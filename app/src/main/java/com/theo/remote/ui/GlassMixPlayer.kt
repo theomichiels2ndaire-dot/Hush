@@ -260,7 +260,7 @@ internal fun GlassMixPlayer(s: TidalRemote.State, onClose: () -> Unit, onLyrics:
 
                 // outils : une rainure, l'outil actif devient une goutte
                 Spacer(Modifier.height(16.dp))
-                val groove = PillShape
+                val groove = RoundPill
                 Row(
                     Modifier.fillMaxWidth().height(50.dp).clip(groove)
                         .background(Color.Black.copy(alpha = 0.22f))
@@ -294,7 +294,7 @@ private fun rimBrush(top: Float, bottom: Float) = Brush.linearGradient(
 @Composable
 private fun Drop(size: Dp, label: String, onClick: () -> Unit, content: @Composable BoxScope.() -> Unit) {
     val haptic = rememberHaptic()
-    val shape = PillShape
+    val shape = RoundPill
     val bd = LocalPlayerGlass.current
     Box(
         Modifier.size(size).shadow(size * 0.22f, shape).clip(shape)
@@ -320,7 +320,7 @@ private fun Drop(size: Dp, label: String, onClick: () -> Unit, content: @Composa
 @Composable
 private fun MilkPlay(playing: Boolean, colors: CoverColors) {
     val haptic = rememberHaptic()
-    val shape = PillShape
+    val shape = RoundPill
     val milk = lerp(Color.White, colors.a, 0.22f)
     val ink = lerp(colors.b, Color.Black, 0.55f)
     Box(
@@ -353,7 +353,7 @@ private fun MilkPlay(playing: Boolean, colors: CoverColors) {
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.Tool(icon: ImageVector, label: String, active: Boolean, onClick: () -> Unit) {
     val haptic = rememberHaptic()
-    val shape = PillShape
+    val shape = RoundPill
     val on by animateFloatAsState(if (active) 1f else 0f, tween(220), label = "tool")
     Box(
         Modifier.weight(1f).height(40.dp).clip(shape)
@@ -390,7 +390,7 @@ private fun GlassTube(value: Float, tint: Color, onChange: (Float) -> Unit, onFi
         ),
         contentAlignment = Alignment.Center,
     ) {
-        val shape = PillShape
+        val shape = RoundPill
         Box(
             Modifier.fillMaxWidth().height(15.dp * grow).clip(shape)
                 .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.24f), Color.White.copy(alpha = 0.05f))))
