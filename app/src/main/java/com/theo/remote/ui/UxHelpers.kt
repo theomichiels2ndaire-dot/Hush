@@ -245,6 +245,9 @@ fun buildReport(ctx: Context): String {
     if (speed.isNotEmpty()) {
         sb.appendLine("--- Vitesse de Tidal ---")
         speed.forEach { sb.appendLine(it) }
+        val gap = when (val g = TidalRemote.gapFormat) { -1 -> "pas encore testé"; -2 -> "refusé par Tidal"; else -> "accepté (format $g)" }
+        val link = when (TidalRemote.trackLinkMode) { -1 -> "pas encore testé"; 0 -> "ignorés par Tidal"; else -> "acceptés" }
+        sb.appendLine("Sons glissés dans la file de Tidal : $gap · Liens exacts : $link")
         sb.appendLine()
     }
     sb.appendLine("--- Derniers événements ---")

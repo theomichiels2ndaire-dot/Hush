@@ -379,6 +379,7 @@ object TidalRemote {
             val prevRemaining = lastRemaining
             lastKey = key
             Speed.end("suivant"); Speed.end("précédent"); Speed.end("lancement")
+            Speed.end(SPEED_GAP); Speed.end(SPEED_HUSH); Speed.end(SPEED_TIDAL)
             // le vrai son est là : on arrête l'aperçu, et on prépare la pochette du suivant
             NextPreview.clear()
             main.postDelayed({ NextPreview.prefetch() }, 1500)
@@ -484,6 +485,10 @@ object TidalRemote {
     internal var queuedNext: String? = null
     /** D'où vient le son glissé dans la file de Tidal : "up" (À suivre) ou "mix" (playlist enchaînée par Hush). */
     internal var queuedSrc: String = "mix"
+    // mesures de vitesse de « suivant », selon le chemin pris
+    internal const val SPEED_GAP = "  suivant · glissé dans la file de Tidal"
+    internal const val SPEED_HUSH = "  suivant · lancé par Hush (recherche Tidal)"
+    internal const val SPEED_TIDAL = "  suivant · file de Tidal"
     internal var gapProbe = 0
     internal var tidalCompatCache: Pair<MediaSession.Token, MediaControllerCompat>? = null
 
@@ -926,6 +931,7 @@ object TidalRemote {
                 (queuedSrc == "up" && _upNext.value.firstOrNull()?.let { matches(it.fullTitle, queuedNext!!) || matches(it.title, queuedNext!!) } == true)
             )
         if (queuedOk) {
+            Speed.start(SPEED_GAP)
             lastFireAt = SystemClock.elapsedRealtime()
             upNextFiredFor = curKey
             controls?.skipToNext()
@@ -934,6 +940,7 @@ object TidalRemote {
         // 1) la file Hush passe avant celle de Tidal, puis la suite de ta lecture
         // (le son en cours se tait tout de suite : on n'attend pas que Tidal ait trouvé le suivant pour le couper)
         if (hasPending() && Features.flags.value.instantUi) muteHandoff()
+        if (hasPending()) Speed.start(SPEED_HUSH)
         if (fireNext()) {
             lastFireAt = SystemClock.elapsedRealtime()
             upNextFiredFor = _state.value.track?.let { "${it.title}|${it.artist}" }
@@ -948,6 +955,7 @@ object TidalRemote {
             return
         }
         // 3) sinon on demande à Tidal ; s'il ne bouge pas, on renvoie une fois, puis on enchaîne quand même
+        Speed.start(SPEED_TIDAL)
         controls?.skipToNext()
         retrySkipIfStuck(before, 1500, "suivant") { controls?.skipToNext() }
         main.postDelayed({

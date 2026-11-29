@@ -211,7 +211,9 @@ internal fun TidalRemote.launch(id: String, expected: String, query: String, art
     playlistSentAt = 0L
     // avec l'identifiant Tidal du son : on le lance par son lien exact (pas de recherche qui tombe sur un autre son)
     // lien exact seulement quand on sait que Tidal le suit (sinon on perdait 2 s à attendre) : la recherche part tout de suite
-    val exact = id.isNotEmpty() && id.all { it.isDigit() } && Features.flags.value.exactLaunch && trackLinkMode == 1
+    // 4.0 : pas encore testé (-1) → on essaie le lien : s'il marche, Tidal n'a plus besoin de chercher (plus rapide) ;
+    // s'il est ignoré deux fois, on repasse pour de bon à la recherche
+    val exact = id.isNotEmpty() && id.all { it.isDigit() } && Features.flags.value.exactLaunch && trackLinkMode != 0
     val launch = Launch(trackId = id, expected = expected, status = LaunchStatus.Pending, query = query, artist = artist,
         tries = if (exact) 1 else 0, viaLink = exact)
     _state.update { it.copy(launch = launch) }
