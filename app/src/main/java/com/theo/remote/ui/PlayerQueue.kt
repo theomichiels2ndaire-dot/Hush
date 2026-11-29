@@ -340,7 +340,7 @@ internal fun QueueOverlay(s: TidalRemote.State, onLyrics: (() -> Unit)? = null, 
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         QueueBigButton(HI.Shuffle, "Lecture aléatoire", if (on) Ok else Txt) { TidalRemote.toggleShuffle() }
                         // +10 : dix sons proches de celui en cours, tirés de tes favoris
-                        QueueBigButton(HI.Add, if (filling) "…" else "+10", Txt) {
+                        QueueBigButton(HI.Add, if (filling) "…" else "+10", Txt, width = 86.dp) {
                             val cur = s.track ?: return@QueueBigButton
                             if (filling) return@QueueBigButton
                             filling = true
@@ -516,7 +516,23 @@ private fun ReorderableRows(list: List<QRow>, onMove: (Int, Int) -> Unit, onRemo
     var dragY by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     val target = if (dragFrom < 0) -1 else (dragFrom + kotlin.math.round(dragY / rowPx).toInt()).coerceIn(0, list.lastIndex)
 
-    Column {
+    // un doigt posé sur un son bloque la fermeture de la fenêtre dès le départ (avant même de bouger) :
+    // déplacer un son vers le bas ne fait plus descendre la file
+    Column(
+        Modifier.pointerInput(gate) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                gate?.let { it.blocked++ }
+                try {
+                    do {
+                        val ev = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                    } while (ev.changes.any { it.pressed })
+                } finally {
+                    gate?.let { it.blocked-- }
+                }
+            }
+        },
+    ) {
         list.forEachIndexed { i, r ->
             androidx.compose.runtime.key(r.key) {
                 // décalage des autres lignes pendant qu'on en déplace une
@@ -613,9 +629,9 @@ private fun ReorderableRows(list: List<QRow>, onMove: (Int, Int) -> Unit, onRemo
 
 /** Gros bouton du bas de la file (icône au-dessus du texte). */
 @Composable
-private fun QueueBigButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tint: Color, onClick: () -> Unit) {
+private fun QueueBigButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tint: Color, width: Dp = 160.dp, onClick: () -> Unit) {
     Column(
-        Modifier.width(160.dp).height(86.dp).clip(Rounded(14)).background(Color.White.copy(alpha = 0.10f))
+        Modifier.width(width).height(86.dp).clip(Rounded(14)).background(Color.White.copy(alpha = 0.10f))
             .bounceClick(pressedScale = 0.96f, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
