@@ -201,6 +201,25 @@ object InstantPlaylist {
     }
 
     /**
+     * +10 rapide : deux appels seulement (retrouver le son, puis ses sons similaires dans le catalogue Tidal),
+     * au lieu de parcourir tous tes favoris. Ceux qui sont dans tes favoris passent devant.
+     */
+    suspend fun quickSimilar(title: String, artist: String, exclude: Set<String>, count: Int = 10): List<TidalApi.Result> = withContext(Dispatchers.IO) {
+        val known = (com.theo.remote.MixQueue.current() as? com.theo.remote.LocalMusic.Entry.T)?.r
+            ?.takeIf { com.theo.remote.QueueLogic.isRightSong(it.title, it.artistLine, title, artist) }
+        val id = known?.id ?: TidalApi.search("$title ${mainArtist(artist)}")
+            .firstOrNull { com.theo.remote.QueueLogic.isRightSong(it.title, it.artistLine, title, artist) }?.id
+            ?: return@withContext emptyList()
+        val favIds = favCache?.map { it.id }?.toSet().orEmpty()
+        val per = HashMap<String, Int>()
+        TidalApi.similarTracks(id)
+            .filter { it.id != id && it.id !in exclude }
+            .sortedByDescending { it.id in favIds }
+            .filter { r -> val a = n(mainArtist(r.artistLine)); val c = (per[a] ?: 0) + 1; per[a] = c; c <= 2 }
+            .take(count)
+    }
+
+    /**
      * « + 10 sons comme ça » : tes favoris les plus proches du son en cours
      * (même artiste ou styles en commun, tempo et tonalité proches), 2 par artiste au plus.
      */

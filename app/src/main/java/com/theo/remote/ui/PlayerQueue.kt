@@ -345,11 +345,15 @@ internal fun QueueOverlay(s: TidalRemote.State, onLyrics: (() -> Unit)? = null, 
                             if (filling) return@QueueBigButton
                             filling = true
                             qscope.launch {
+                                val ex = upNext.map { it.id }.toSet()
+                                // rapide d'abord (catalogue Tidal), sinon tes favoris comme avant
                                 val got = runCatching {
-                                    InstantPlaylist.similar(qctx, cur.title, cur.artist, upNext.map { it.id }.toSet())
-                                }.getOrDefault(emptyList())
+                                    kotlinx.coroutines.withTimeoutOrNull(6_000) { InstantPlaylist.quickSimilar(cur.title, cur.artist, ex) }
+                                }.getOrNull().orEmpty().ifEmpty {
+                                    runCatching { InstantPlaylist.similar(qctx, cur.title, cur.artist, ex) }.getOrDefault(emptyList())
+                                }
                                 if (got.isNotEmpty()) TidalRemote.replaceQueue(TidalRemote.upNext.value + got)
-                                TidalRemote.showToast(if (got.isEmpty()) "Rien de proche dans tes favoris" else "${got.size} sons ajoutés à la file")
+                                TidalRemote.showToast(if (got.isEmpty()) "Rien de proche trouvé" else "${got.size} sons ajoutés à la file")
                                 filling = false
                             }
                         }
