@@ -622,7 +622,7 @@ private fun ReorderableRows(list: List<QRow>, onMove: (Int, Int) -> Unit, onRemo
                             },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(Icons.Rounded.DragHandle, contentDescription = "Déplacer", tint = Txt3, modifier = Modifier.size(26.dp))
+                            Icon(HI.Drag, contentDescription = "Déplacer", tint = Txt3, modifier = Modifier.size(26.dp))
                         }
                     }
                 }
@@ -687,7 +687,7 @@ private fun SwipeAwayRow(onRemove: () -> Unit, modifier: Modifier = Modifier, co
             contentAlignment = if (offset.value > 0) Alignment.CenterStart else Alignment.CenterEnd,
         ) {
             Icon(
-                Icons.Rounded.DeleteOutline, contentDescription = null, tint = Txt,
+                HI.Delete, contentDescription = null, tint = Txt,
                 modifier = Modifier.padding(horizontal = 20.dp).size(22.dp).graphicsLayer { scaleX = 0.7f + 0.3f * reveal; scaleY = 0.7f + 0.3f * reveal },
             )
         }

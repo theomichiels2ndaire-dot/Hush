@@ -157,7 +157,7 @@ fun GrowingCard() {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text("Sons à ajouter", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
-            Text("${cands.size} son${if (cands.size > 1) "s" else ""} proche${if (cands.size > 1) "s" else ""} de tes 5 étoiles à trier", color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp)
+            Text("${cands.size} son${if (cands.size > 1) "s" else ""} proche${if (cands.size > 1) "s" else ""} de tes 5 étoiles à trier", color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
 }

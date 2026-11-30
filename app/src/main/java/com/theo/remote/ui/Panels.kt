@@ -412,7 +412,7 @@ private fun SettingsScreen() {
             Column(Modifier.fillMaxWidth().glass(shape, fill = 0.06f, edge = 0.10f).padding(Space.m), verticalArrangement = Arrangement.spacedBy(Space.s)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        when { d.car -> Icons.Rounded.DirectionsCar; d.kind == "Bluetooth" -> Icons.Rounded.Bluetooth; else -> Icons.Rounded.Headphones },
+                        when { d.car -> Icons.Rounded.DirectionsCar; d.kind == "Bluetooth" -> HI.Bluetooth; else -> HI.Headphones },
                         contentDescription = null, tint = Txt, modifier = Modifier.size(22.dp),
                     )
                     Spacer(Modifier.width(10.dp))

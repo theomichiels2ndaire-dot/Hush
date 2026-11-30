@@ -772,7 +772,7 @@ private fun BottomNav(tab: Tab, backdrop: Backdrop, onLong: (Tab) -> Unit = {}, 
                     val (icon, label, kind) = when (com.theo.remote.Rewards.fifthTab()) {
                         "blind" -> Triple(Icons.Rounded.Quiz, "Blind test", Panels.Kind.BlindTest)
                         "tools" -> Triple(Icons.Rounded.Build, "Outils", Panels.Kind.Tools)
-                        else -> Triple(Icons.Rounded.Folder, "Fichiers locaux", Panels.Kind.Local)
+                        else -> Triple(HI.Folder, "Fichiers locaux", Panels.Kind.Local)
                     }
                     Box(
                         Modifier.weight(1f).fillMaxHeight().clip(shape)

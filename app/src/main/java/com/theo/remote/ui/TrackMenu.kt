@@ -148,11 +148,11 @@ fun TrackMenuSheet(backdrop: Backdrop? = null) {
                 x.result?.let { r ->
                     MenuItem(HI.Queue, "Ajouter à la file") { TrackMenu.close(); TidalRemote.addToQueue(r) }
                 }
-                MenuItem(Icons.AutoMirrored.Rounded.PlaylistAdd, "Ajouter à une playlist") {
+                MenuItem(HI.PlaylistAdd, "Ajouter à une playlist") {
                     TrackMenu.close(); x.result?.let { PlaylistEdit.pick(listOf(it)) } ?: PlaylistEdit.pickCurrent(x.title, x.artist)
                 }
                 val albumOf = x.result?.album ?: x.album
-                if (!albumOf.isNullOrBlank()) MenuItem(Icons.Rounded.Album, "Ouvrir l'album") {
+                if (!albumOf.isNullOrBlank()) MenuItem(HI.Album, "Ouvrir l'album") {
                     TrackMenu.close(); open(Detail.AlbumByName(albumOf, mainArtist(x.artist)))
                 }
                 MenuItem(Icons.Rounded.Person, "Voir l'artiste") {
@@ -175,7 +175,7 @@ fun TrackMenuSheet(backdrop: Backdrop? = null) {
                 }
                 if (flags.whereIsIt) MenuItem(Icons.Rounded.TravelExplore, "Où est ce son ?") { TrackMenu.close(); WhereIsIt.open(x.title, x.artist, x.result?.id) }
                 val albumName = x.result?.album ?: x.album
-                if (flags.credits) MenuItem(Icons.Rounded.Info, "Crédits du son") { TrackMenu.close(); Credits.open(x.title, x.artist) }
+                if (flags.credits) MenuItem(HI.Info, "Crédits du son") { TrackMenu.close(); Credits.open(x.title, x.artist) }
                 if (flags.clip) {
                     val ctx = androidx.compose.ui.platform.LocalContext.current
                     MenuItem(Icons.Rounded.OndemandVideo, "Voir le clip") { TrackMenu.close(); Credits.openClip(ctx, x.title, x.artist) }

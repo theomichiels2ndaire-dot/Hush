@@ -464,7 +464,7 @@ fun CardsScreen() = CardEffects {
                 item {
                     val b = books.firstOrNull { norm(it.name) == norm(a) }
                     Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        GlassCircle(Icons.Rounded.ChevronLeft, "Retour") { artist = null }
+                        GlassCircle(HI.Back, "Retour") { artist = null }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(a, color = Txt, fontSize = 24.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -712,8 +712,8 @@ private fun CardViewer(c: SongCards.Card) {
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                if (i > 0) GlassCircle(Icons.Rounded.ChevronLeft, "Carte précédente") { CardsState.open = cards[i - 1] } else Spacer(Modifier.size(44.dp))
-                if (i in 0 until cards.size - 1) GlassCircle(Icons.Rounded.ChevronRight, "Carte suivante") { CardsState.open = cards[i + 1] } else Spacer(Modifier.size(44.dp))
+                if (i > 0) GlassCircle(HI.Back, "Carte précédente") { CardsState.open = cards[i - 1] } else Spacer(Modifier.size(44.dp))
+                if (i in 0 until cards.size - 1) GlassCircle(HI.Chevron, "Carte suivante") { CardsState.open = cards[i + 1] } else Spacer(Modifier.size(44.dp))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(

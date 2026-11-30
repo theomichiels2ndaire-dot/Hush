@@ -278,7 +278,7 @@ private fun sectionStyle(title: String): Pair<androidx.compose.ui.graphics.vecto
         "Affichage" -> Icons.Rounded.Palette to C(0xFF5E5CE6)
         "Tes notes" -> HI.Star to C(0xFFFFB020)
         "Playlists" -> HI.Library to C(0xFFFF2D87)
-        "Fichiers locaux" -> Icons.Rounded.Folder to C(0xFF0A84FF)
+        "Fichiers locaux" -> HI.Folder to C(0xFF0A84FF)
         "Fun et découverte" -> Icons.Rounded.Celebration to C(0xFFFF8A00)
         "Stats" -> HI.Stats to C(0xFF30C85E)
         "Paroles et recherche" -> HI.Search to C(0xFFAF52DE)

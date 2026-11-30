@@ -44,7 +44,7 @@ private data class Output(val name: String, val icon: ImageVector)
 
 private fun currentOutput(ctx: Context): Output {
     // Tidal joue ailleurs (Tidal Connect, Chromecast…)
-    TidalRemote.remoteDevice()?.let { return Output(it, Icons.Rounded.Cast) }
+    TidalRemote.remoteDevice()?.let { return Output(it, HI.Cast) }
     val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     val outs = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
     // priorité à ce qui est branché ou connecté (comme Android le fait pour la musique)
@@ -56,13 +56,13 @@ private fun currentOutput(ctx: Context): Output {
         val d = outs.firstOrNull { it.type == type } ?: continue
         val name = d.productName?.toString()?.takeIf { it.isNotBlank() && it != android.os.Build.MODEL } ?: "Écouteurs"
         val icon = when (type) {
-            AudioDeviceInfo.TYPE_BLE_SPEAKER -> Icons.Rounded.Speaker
-            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_HEADSET -> Icons.Rounded.Bluetooth
-            else -> Icons.Rounded.Headphones
+            AudioDeviceInfo.TYPE_BLE_SPEAKER -> HI.Speaker
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_HEADSET -> HI.Bluetooth
+            else -> HI.Headphones
         }
         return Output(name, icon)
     }
-    return Output("Ce téléphone", Icons.Rounded.PhoneAndroid)
+    return Output("Ce téléphone", HI.Phone)
 }
 
 /**
@@ -110,7 +110,7 @@ fun DeviceChip(modifier: Modifier = Modifier) {
         Icon(out.icon, contentDescription = null, tint = Txt, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(8.dp))
         Text(out.name, color = Txt, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = "Changer d'appareil", tint = Txt2, modifier = Modifier.size(18.dp))
+        Icon(HI.Chevron, contentDescription = "Changer d'appareil", tint = Txt2, modifier = Modifier.size(18.dp))
     }
 }
 

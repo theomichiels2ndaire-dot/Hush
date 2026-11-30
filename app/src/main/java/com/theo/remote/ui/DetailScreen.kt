@@ -340,7 +340,7 @@ fun ArtistScreen(d: Detail, s: TidalRemote.State, onBack: () -> Unit) {
         }
         // bouton retour : il reste en place quand on fait défiler, en verre liquide par-dessus la page
         Box(Modifier.statusBarsPadding().padding(12.dp)) {
-            GlassCircle(Icons.AutoMirrored.Rounded.ArrowBack, "Retour", backdrop = artGlass) { onBack() }
+            GlassCircle(HI.Back, "Retour", backdrop = artGlass) { onBack() }
         }
     }
 }
@@ -519,7 +519,7 @@ fun AlbumScreen(d: Detail, s: TidalRemote.State, onBack: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center,
                 ) {
-                    Icon(Icons.Rounded.Headphones, contentDescription = null, tint = Txt, modifier = Modifier.size(20.dp))
+                    Icon(HI.Headphones, contentDescription = null, tint = Txt, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Écouter sans distraction", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
                 }
@@ -608,7 +608,7 @@ fun AlbumScreen(d: Detail, s: TidalRemote.State, onBack: () -> Unit) {
         }
         // bouton retour : il reste en place quand on fait défiler, en verre liquide par-dessus la page
         Box(Modifier.statusBarsPadding().padding(12.dp)) {
-            GlassCircle(Icons.AutoMirrored.Rounded.ArrowBack, "Retour", backdrop = albGlass) { onBack() }
+            GlassCircle(HI.Back, "Retour", backdrop = albGlass) { onBack() }
         }
     }
 }

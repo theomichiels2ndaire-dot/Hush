@@ -138,7 +138,7 @@ fun RewardsPanel() {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        if (open) (if (on) Icons.Rounded.CheckCircle else Icons.Rounded.CardGiftcard) else Icons.Rounded.Lock,
+                        if (open) (if (on) Icons.Rounded.CheckCircle else Icons.Rounded.CardGiftcard) else HI.Lock,
                         contentDescription = if (open) (if (on) "Équipé" else "Débloqué") else "Verrouillé",
                         tint = if (on) Ok else if (open) Txt else Txt3, modifier = Modifier.size(24.dp),
                     )

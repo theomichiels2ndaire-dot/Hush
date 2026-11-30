@@ -195,7 +195,7 @@ fun LocalPanel() {
                         LocalPill(HI.Shuffle, "Aléatoire", false, Modifier.weight(1f)) {
                             com.theo.remote.MixQueue.play(ctx, SmartShuffle.order(entries, { e -> entryTitle(e) }, { e -> entryArtist(e) }), 0)
                         }
-                        GlassCircle(Icons.AutoMirrored.Rounded.ArrowBack, "Retour") { openId = null }
+                        GlassCircle(HI.Back, "Retour") { openId = null }
                     }
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -209,7 +209,7 @@ fun LocalPanel() {
                 itemsIndexed(entries, key = { _, e -> "p" + e.key }) { i, e ->
                     val remove: @Composable () -> Unit = {
                         Box(Modifier.size(40.dp).clip(PillShape).bounceClick(pressedScale = 0.8f) { LocalMusic.removeFrom(open.id, e.key) }, contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.RemoveCircleOutline, contentDescription = "Retirer de la playlist", tint = Ko, modifier = Modifier.size(22.dp))
+                            Icon(HI.Remove, contentDescription = "Retirer de la playlist", tint = Ko, modifier = Modifier.size(22.dp))
                         }
                     }
                     when (e) {
@@ -325,9 +325,9 @@ fun LocalPanel() {
                     GlassCircle(HI.Edit, "Modifier les infos") { editing = LocalMusic.byId(selected.first()); selected = emptySet() }
                     Spacer(Modifier.width(8.dp))
                 }
-                GlassCircle(Icons.AutoMirrored.Rounded.PlaylistAdd, "Ajouter à des playlists") { picking = selected.toList() }
+                GlassCircle(HI.PlaylistAdd, "Ajouter à des playlists") { picking = selected.toList() }
                 Spacer(Modifier.width(8.dp))
-                GlassCircle(Icons.Rounded.DeleteOutline, "Retirer de Hush") {
+                GlassCircle(HI.Delete, "Retirer de Hush") {
                     LocalMusic.remove(selected); TidalRemote.showToast("Retiré de Hush (le fichier reste sur ton téléphone)"); selected = emptySet()
                 }
                 Spacer(Modifier.width(8.dp))
@@ -559,9 +559,9 @@ private fun LocalTrackMenu(t: LocalMusic.Track, onClose: () -> Unit, onPlaylist:
         Spacer(Modifier.height(Space.s))
         MenuAction(HI.Play, "Lire") { onClose(); LocalPlayer.play(ctx, listOf(t), 0) }
         MenuAction(HI.Queue, "Lire ensuite") { onClose(); LocalPlayer.playNext(ctx, listOf(t)); TidalRemote.showToast("Joué juste après") }
-        MenuAction(Icons.AutoMirrored.Rounded.PlaylistAdd, "Ajouter à une playlist") { onPlaylist() }
+        MenuAction(HI.PlaylistAdd, "Ajouter à une playlist") { onPlaylist() }
         MenuAction(HI.Edit, "Modifier les infos") { onEdit() }
-        MenuAction(Icons.Rounded.DeleteOutline, "Retirer de Hush", Ko) {
+        MenuAction(HI.Delete, "Retirer de Hush", Ko) {
             onClose(); LocalMusic.remove(listOf(t.id)); TidalRemote.showToast("Retiré de Hush (le fichier reste sur ton téléphone)")
         }
     }
@@ -685,7 +685,7 @@ private fun LocalCover(t: LocalMusic.Track?, size: Int) {
                 .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF3B3F55), Color(0xFF1C1E2A))))
                 .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
         )
-        if (art == null) Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = Txt2, modifier = Modifier.size((size / 2).dp))
+        if (art == null) Icon(HI.Note, contentDescription = null, tint = Txt2, modifier = Modifier.size((size / 2).dp))
     }
 }
 

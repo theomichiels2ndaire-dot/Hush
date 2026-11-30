@@ -281,7 +281,7 @@ fun BassButton() {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             androidx.compose.material3.Icon(
-                androidx.compose.material.icons.Icons.Rounded.GraphicEq, contentDescription = "Basses",
+                HI.Eq, contentDescription = "Basses",
                 tint = if (bass > 0) Ok else Txt.copy(alpha = 0.75f), modifier = Modifier.size(24.dp),
             )
             if (bass > 0) Text("+$bass", color = Ok, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 9.sp)

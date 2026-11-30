@@ -120,7 +120,7 @@ fun ShazamPanel() {
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    Icons.Rounded.GraphicEq, contentDescription = "Reconnaître le son", tint = Txt,
+                    HI.Eq, contentDescription = "Reconnaître le son", tint = Txt,
                     modifier = Modifier.size(70.dp).scale(sc),
                 )
             }
@@ -236,7 +236,7 @@ private fun FoundCard(f: Recognizer.Found) {
             FoundAction(HI.Play, "Lire", filled = true) { r?.let { TidalRemote.play(it) } ?: TidalRemote.playTitle(f.title, f.artist) }
             if (r != null) {
                 FoundAction(HI.Queue, "À suivre", filled = false) { TidalRemote.addToQueue(r) }
-                FoundAction(Icons.AutoMirrored.Rounded.PlaylistAdd, "Playlist", filled = false) { PlaylistEdit.pick(listOf(r)) }
+                FoundAction(HI.PlaylistAdd, "Playlist", filled = false) { PlaylistEdit.pick(listOf(r)) }
             }
         }
         if (r == null) {

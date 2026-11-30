@@ -324,7 +324,8 @@ fun LibraryScreen(s: TidalRemote.State, onOpen: (TidalApi.Playlist) -> Unit) {
                         Modifier.weight(1f).cascadeIn(0, "tileFav"),
                     ) { onOpen(FavoritesPlaylist) }
                     LibTile(
-                        "Fichiers locaux",
+                        // « Fichiers locaux » était coupé dans la tuile : nom plus court
+                        "Fichiers",
                         if (localTracks.isEmpty()) "Sons du téléphone" else "${localTracks.size} son${if (localTracks.size > 1) "s" else ""} · ${localPls.size} playlist${if (localPls.size > 1) "s" else ""}",
                         HI.Library,
                         flatOr(listOf(Color(0xFF2E7D6B).copy(alpha = 0.85f), Color(0xFF1B3A4B)), flat = Surface2),
@@ -969,7 +970,7 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
                         Modifier.size(44.dp).clip(PillShape).bounceClick(pressedScale = 0.8f) { remove(r) },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Rounded.RemoveCircleOutline, contentDescription = "Retirer de la playlist", tint = Ko, modifier = Modifier.size(24.dp))
+                        Icon(HI.Remove, contentDescription = "Retirer de la playlist", tint = Ko, modifier = Modifier.size(24.dp))
                     }
                 } else {
                     RatingBadge(r.title, r.artistLine)
@@ -991,7 +992,7 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
                     if (editing) Box(
                         Modifier.size(44.dp).clip(PillShape).bounceClick(pressedScale = 0.8f) { com.theo.remote.LocalMusic.detach(p.id, t.id) },
                         contentAlignment = Alignment.Center,
-                    ) { Icon(Icons.Rounded.RemoveCircleOutline, contentDescription = "Retirer de la playlist", tint = Ko, modifier = Modifier.size(24.dp)) }
+                    ) { Icon(HI.Remove, contentDescription = "Retirer de la playlist", tint = Ko, modifier = Modifier.size(24.dp)) }
                     else Text(fmt(t.durationMs), color = Txt2, fontSize = 12.sp)
                 }
             }

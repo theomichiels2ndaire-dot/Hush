@@ -597,9 +597,9 @@ fun StatsEntry(emoji: String, title: String, sub: String, kind: Panels.Kind) {
             "🤝" -> Icons.Rounded.Groups
             "💬" -> HI.Lyrics
             "⭐" -> HI.StarOutline
-            "💿" -> Icons.Rounded.Album
+            "💿" -> HI.Album
             "🎤" -> HI.Mic
-            else -> Icons.Rounded.MusicNote
+            else -> HI.Note
         }
         Icon(ic, contentDescription = null, tint = Ok, modifier = Modifier.size(26.dp))
         Spacer(Modifier.width(14.dp))

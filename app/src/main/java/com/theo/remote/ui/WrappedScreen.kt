@@ -242,7 +242,7 @@ private fun Stories(r: Recap, onClose: () -> Unit) {
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Rounded.IosShare, contentDescription = null, tint = Ink, modifier = Modifier.size(18.dp))
+            Icon(HI.Share, contentDescription = null, tint = Ink, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
             Text("Partager", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
         }

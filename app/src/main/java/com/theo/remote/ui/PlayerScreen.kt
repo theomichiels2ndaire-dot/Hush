@@ -477,7 +477,7 @@ fun PlayerScreen(s: TidalRemote.State, onClose: () -> Unit, onLyrics: () -> Unit
                 Modifier.width(220.dp).clip(RoundPill).background(Color.Black.copy(alpha = 0.55f)).padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = Txt, modifier = Modifier.size(20.dp))
+                Icon(HI.VolUp, contentDescription = null, tint = Txt, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
                 Box(Modifier.weight(1f).height(6.dp).clip(RoundPill).background(Color.White.copy(alpha = 0.25f))) {
                     Box(Modifier.fillMaxHeight().fillMaxWidth(v).background(Color.White))
@@ -502,18 +502,18 @@ fun PlayerScreen(s: TidalRemote.State, onClose: () -> Unit, onLyrics: () -> Unit
 internal fun PlayerMoreMenu(t: TidalRemote.Track?, ctx: android.content.Context, close: () -> Unit) {
     val pf = com.theo.remote.Features.flags.value
     MenuHeader("Ce son")
-    MenuLine(Icons.AutoMirrored.Rounded.PlaylistAdd, "Ajouter à une playlist") {
+    MenuLine(HI.PlaylistAdd, "Ajouter à une playlist") {
         close(); t?.let { PlaylistEdit.pickCurrent(it.title, it.artist) }
     }
     if (pf.whereIsIt) MenuLine(Icons.Rounded.TravelExplore, "Où est ce son ?") { close(); t?.let { WhereIsIt.open(it.title, it.artist) } }
-    if (pf.credits) MenuLine(Icons.Rounded.Info, "Crédits du son") { close(); t?.let { Credits.open(it.title, it.artist) } }
+    if (pf.credits) MenuLine(HI.Info, "Crédits du son") { close(); t?.let { Credits.open(it.title, it.artist) } }
     if (pf.clip) MenuLine(Icons.Rounded.OndemandVideo, "Voir le clip") { close(); t?.let { Credits.openClip(ctx, it.title, it.artist) } }
     if (pf.bass || pf.spatial) {
         MenuHeader("Son")
-        if (pf.spatial) MenuLine(Icons.Rounded.Headphones, if (com.theo.remote.AudioFx.spatial.value) "Couper le son 8D" else "Son 8D") {
+        if (pf.spatial) MenuLine(HI.Headphones, if (com.theo.remote.AudioFx.spatial.value) "Couper le son 8D" else "Son 8D") {
             close(); com.theo.remote.AudioFx.setSpatial(!com.theo.remote.AudioFx.spatial.value); Panels.show(Panels.Kind.Sound)
         }
-        if (pf.bass) MenuLine(Icons.Rounded.GraphicEq, "Basses") { close(); Panels.show(Panels.Kind.Sound) }
+        if (pf.bass) MenuLine(HI.Eq, "Basses") { close(); Panels.show(Panels.Kind.Sound) }
     }
     MenuHeader("Outils")
     MenuLine(Icons.Rounded.DirectionsCar, "Mode voiture") { close(); CarMode.open() }
@@ -602,7 +602,7 @@ private fun VolumeBar() {
     }
 
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.AutoMirrored.Rounded.VolumeDown, contentDescription = null, tint = Txt.copy(alpha = 0.6f), modifier = Modifier.size(20.dp))
+        Icon(HI.VolDown, contentDescription = null, tint = Txt.copy(alpha = 0.6f), modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
         Box(Modifier.weight(1f)) {
             ThickBar(
@@ -612,7 +612,7 @@ private fun VolumeBar() {
             )
         }
         Spacer(Modifier.width(8.dp))
-        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = Txt.copy(alpha = 0.6f), modifier = Modifier.size(22.dp))
+        Icon(HI.VolUp, contentDescription = null, tint = Txt.copy(alpha = 0.6f), modifier = Modifier.size(22.dp))
     }
 }
 

@@ -664,7 +664,7 @@ fun SwipeToQueue(r: TidalApi.Result, modifier: Modifier = Modifier, enabled: Boo
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
-                    if (armed) HI.Check else Icons.AutoMirrored.Rounded.PlaylistAdd, contentDescription = null,
+                    if (armed) HI.Check else HI.PlaylistAdd, contentDescription = null,
                     tint = if (armed) Ink else Txt, modifier = Modifier.size(22.dp),
                 )
                 Spacer(Modifier.width(6.dp))
@@ -718,7 +718,7 @@ fun AddToQueueButton(r: TidalApi.Result) {
     ) {
         androidx.compose.animation.Crossfade(added, label = "queued") { done ->
             Icon(
-                if (done) HI.Check else Icons.AutoMirrored.Rounded.PlaylistAdd,
+                if (done) HI.Check else HI.PlaylistAdd,
                 contentDescription = "Ajouter à la file d'attente",
                 tint = if (done) Ok else Txt2,
                 modifier = Modifier.size(22.dp),

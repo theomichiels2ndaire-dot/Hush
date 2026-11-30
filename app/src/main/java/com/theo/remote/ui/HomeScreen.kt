@@ -171,8 +171,8 @@ fun HomeScreen(
             androidx.compose.runtime.key(id) {
                 when (id) {
                     "tools" -> LazyRow(contentPadding = PaddingValues(horizontal = Space.gutter), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                        item { ToolChip(androidx.compose.material.icons.Icons.Rounded.GraphicEq, "Identifier") { Panels.show(Panels.Kind.Shazam) } }
-                        if (features.trip) item { ToolChip(androidx.compose.material.icons.Icons.Rounded.Timer, "Trajet") { Panels.show(Panels.Kind.Trip) } }
+                        item { ToolChip(HI.Eq, "Identifier") { Panels.show(Panels.Kind.Shazam) } }
+                        if (features.trip) item { ToolChip(HI.Timer, "Trajet") { Panels.show(Panels.Kind.Trip) } }
                         item {
                             ToolChip(
                                 androidx.compose.material.icons.Icons.Rounded.Alarm,

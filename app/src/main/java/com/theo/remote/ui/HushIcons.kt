@@ -79,6 +79,26 @@ object HI {
     val Flow get() = B.Flow
     val Globe get() = B.Globe
     val Back get() = B.Back
+    val PlaylistAdd get() = B.PlaylistAdd
+    val Headphones get() = B.Headphones
+    val Eq get() = B.Eq
+    val Remove get() = B.Remove
+    val Delete get() = B.Delete
+    val Chevron get() = B.Chevron
+    val Drag get() = B.Drag
+    val VolUp get() = B.VolUp
+    val VolDown get() = B.VolDown
+    val Album get() = B.Album
+    val Note get() = B.Note
+    val Bluetooth get() = B.Bluetooth
+    val Cast get() = B.Cast
+    val Speaker get() = B.Speaker
+    val Phone get() = B.Phone
+    val Folder get() = B.Folder
+    val Info get() = B.Info
+    val Share get() = B.Share
+    val Timer get() = B.Timer
+    val Lock get() = B.Lock
     val Repeat get() = B.Repeat
     val Radio get() = B.Radio
 
@@ -200,6 +220,26 @@ object HI {
         /** Ordre parfait : une courbe qui monte puis redescend. */
         val Flow by lazy { icon("flow", line("M3 19c2.5 0 3.5-2.5 5-6.5S11 5 13.5 5s3.2 4 4.3 7.5S19.8 19 21 19"), line("M3 21h18", 1.8f)) }
         val Globe by lazy { icon("globe", line("M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18z", 2.0f), line("M3.5 12h17", 2.0f), line("M12 3c-2.6 2.6-3.8 5.6-3.8 9s1.2 6.4 3.8 9M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9", 2.0f)) }
+        val PlaylistAdd by lazy { icon("playlistadd", line("M4 6h11M4 11h11M4 16h7"), line("M17.5 13v7M14 16.5h7")) }
+        val Headphones by lazy { icon("headphones", line("M4 15v-3a8 8 0 0 1 16 0v3", 2.1f), fill("M4 14h2.5a1.5 1.5 0 0 1 1.5 1.5v3A1.5 1.5 0 0 1 6.5 20h-1A1.5 1.5 0 0 1 4 18.5z"), fill("M20 14h-2.5a1.5 1.5 0 0 0-1.5 1.5v3a1.5 1.5 0 0 0 1.5 1.5h1a1.5 1.5 0 0 0 1.5-1.5z")) }
+        val Eq by lazy { icon("eq", line("M6 9v6M10 5v14M14 8v8M18 10v4", 2.4f)) }
+        val Remove by lazy { icon("remove", line("M12 3.5a8.5 8.5 0 1 1 0 17a8.5 8.5 0 1 1 0-17z", 2.0f), line("M8 12h8", 2.2f)) }
+        val Delete by lazy { icon("delete", fill("M6.5 8h11l-.8 11a1.8 1.8 0 0 1-1.8 1.6H9.1a1.8 1.8 0 0 1-1.8-1.6z"), line("M4.5 6h15", 2.0f), line("M9.5 5.5V4h5v1.5", 2.0f)) }
+        val Chevron by lazy { icon("chevron", line("M9.5 5.5L16 12l-6.5 6.5", 2.4f)) }
+        val Drag by lazy { icon("drag", line("M5 9h14M5 15h14", 2.4f)) }
+        val VolUp by lazy { icon("volup", fill("M4 9.5h3l4.5-4v13L7 14.5H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z", edge = 1.2f), line("M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11", 2.0f)) }
+        val VolDown by lazy { icon("voldown", fill("M4 9.5h3l4.5-4v13L7 14.5H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z", edge = 1.2f), line("M15.5 9a4 4 0 0 1 0 6", 2.0f)) }
+        val Album by lazy { icon("album", fill("M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18zM12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4z", evenOdd = true)) }
+        val Note by lazy { icon("note", fill("M7 14a3 3 0 1 1 0 6a3 3 0 1 1 0-6z"), fill("M16 12.5a3 3 0 1 1 0 6a3 3 0 1 1 0-6z"), line("M10 17V5l9-1.5v12", 2.2f)) }
+        val Bluetooth by lazy { icon("bluetooth", line("M7 7.5l10 9L12 21V3l5 4.5-10 9", 2.2f)) }
+        val Cast by lazy { icon("cast", line("M3 17a4 4 0 0 1 4 4M3 13a8 8 0 0 1 8 8M3 9V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5", 2.0f)) }
+        val Speaker by lazy { icon("speaker", fill("M7 2.5h10a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2zM12 11a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7zM12 5a1.4 1.4 0 1 0 0 2.8a1.4 1.4 0 1 0 0-2.8z", evenOdd = true)) }
+        val Phone by lazy { icon("phone", fill("M8 2.5h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2zM10 18h4v1.4h-4z", evenOdd = true)) }
+        val Folder by lazy { icon("folder", fill("M3.5 7a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z")) }
+        val Info by lazy { icon("info", fill("M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18zM11 10.5h2V17h-2zM12 6.8a1.3 1.3 0 1 0 0 2.6a1.3 1.3 0 1 0 0-2.6z", evenOdd = true)) }
+        val Share by lazy { icon("share", line("M12 3.5v11M8 7l4-3.5L16 7", 2.2f), line("M7 10.5H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5h-1", 2.2f)) }
+        val Timer by lazy { icon("timer", line("M12 6a7.5 7.5 0 1 1 0 15a7.5 7.5 0 1 1 0-15z", 2.2f), line("M12 10v4l2.5 1.5M9.5 2.5h5", 2.2f)) }
+        val Lock by lazy { icon("lock", fill("M6.5 10.5h11a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19v-7a1.5 1.5 0 0 1 1.5-1.5z"), line("M8 10.5V8a4 4 0 0 1 8 0v2.5", 2.2f)) }
         val Back by lazy { icon("back", line("M14.5 5.5L8 12l6.5 6.5", 2.4f)) }
         val Down by lazy { icon("down", line("M6 9.5l6 6 6-6", 2.4f)) }
         val Add by lazy { icon("add", line("M12 5v14M5 12h14", 2.4f)) }
