@@ -15,7 +15,10 @@ object Speed {
 
     fun init(ctx: Context) {
         app = ctx.applicationContext
-        val text = app?.getSharedPreferences("hush_speed", Context.MODE_PRIVATE)?.getString("s", null) ?: return
+        val sp = app?.getSharedPreferences("hush_speed", Context.MODE_PRIVATE) ?: return
+        // nouvelle version : on repart de zéro, pour que le rapport mesure bien la version installée
+        if (sp.getInt("ver", 0) != BuildConfig.VERSION_CODE) { sp.edit().clear().putInt("ver", BuildConfig.VERSION_CODE).apply(); return }
+        val text = sp.getString("s", null) ?: return
         runCatching {
             val o = JSONObject(text)
             o.keys().forEach { k -> val a = o.getJSONArray(k); samples[k] = ArrayList((0 until a.length()).map { a.getLong(it) }) }

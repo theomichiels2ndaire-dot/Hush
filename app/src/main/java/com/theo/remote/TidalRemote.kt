@@ -419,6 +419,16 @@ object TidalRemote {
                     st.launch != null && st.launch.status == LaunchStatus.Pending && now - st.launch.sentAt < 6000 -> null
                     else -> "Tidal ou une autre appli (pas Hush)"
                 }
+                // pour comprendre d'où vient un saut « pas Hush » : écran allumé ou non, écouteurs Bluetooth branchés
+                val context = if (cause == "Tidal ou une autre appli (pas Hush)") {
+                    val bt = runCatching {
+                        appContext?.getSystemService(android.media.AudioManager::class.java)
+                            ?.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)
+                            ?.firstOrNull { it.type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || it.type == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET }
+                            ?.productName?.toString()
+                    }.getOrNull()
+                    " · écran " + (if (screenOn()) "allumé" else "éteint") + (bt?.let { " · $it branchés" } ?: "")
+                } else ""
                 // saut fantôme envoyé directement à Tidal (une autre appli, souvent Orbite) juste après un autre
                 // changement de son : on revient tout de suite sur le son coupé
                 if (cause == "Tidal ou une autre appli (pas Hush)" && prevPlayedMs < 15_000 && Features.flags.value.undoGhost) {
@@ -427,7 +437,7 @@ object TidalRemote {
                     Diag.add(Diag.Kind.GhostSkip, "Saut fantôme annulé : retour sur « ${prevKey.substringBefore('|')} »")
                 } else if (cause != null) {
                     val title = prevKey.substringBefore('|')
-                    Diag.add(Diag.Kind.EarlyCut, "$title · ${prevRemaining / 1000} s avant la fin · $cause")
+                    Diag.add(Diag.Kind.EarlyCut, "$title · ${prevRemaining / 1000} s avant la fin · $cause$context")
                     appContext?.let { EarlyCutAlert.post(it, title, prevRemaining, cause) }
                 }
             }
