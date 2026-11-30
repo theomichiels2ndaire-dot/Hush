@@ -33,7 +33,7 @@ object NextPreview {
             is LocalMusic.Entry.L -> return Next(e.t.title, e.t.artist, e.t.art)
             null -> {}
         }
-        TidalRemote.context.value.firstOrNull()?.let { return Next(it.title, it.artist, null) }
+        // (pas l'ancien contexte gardé de côté : il pouvait être périmé et montrer un mauvais son)
         val i = s.queue.indexOfFirst { it.id == s.activeQueueId }
         if (i >= 0) s.queue.getOrNull(i + 1)?.let { return Next(it.title, it.subtitle, it.icon) }
         return null

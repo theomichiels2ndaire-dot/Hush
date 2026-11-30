@@ -333,17 +333,31 @@ object TidalRemote {
     internal var hushMuted = false
     internal val unmuteSafety = Runnable { unmuteHandoff() }
 
+    /** Au démarrage : si Hush avait coupé le son et n'a pas pu le remettre (appli fermée), on le remet. */
+    internal fun restoreMuteIfLeft() {
+        val c = appContext ?: return
+        val p = c.getSharedPreferences("hush", android.content.Context.MODE_PRIVATE)
+        if (!p.getBoolean("hushMutedNow", false)) return
+        p.edit().putBoolean("hushMutedNow", false).apply()
+        val am = c.getSystemService(android.media.AudioManager::class.java) ?: return
+        runCatching { am.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_UNMUTE, 0) }
+        Diag.add(Diag.Kind.Retry, "son remis (coupé par Hush avant sa fermeture)")
+    }
+
     internal fun muteHandoff() {
         if (!Features.flags.value.silentHandoff) return
         val am = appContext?.getSystemService(android.media.AudioManager::class.java) ?: return
         if (!hushMuted) runCatching { am.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_MUTE, 0) }
         hushMuted = true
+        // noté sur le téléphone : si Hush est fermé pendant ce court silence, il remettra le son au prochain démarrage
+        appContext?.getSharedPreferences("hush", android.content.Context.MODE_PRIVATE)?.edit()?.putBoolean("hushMutedNow", true)?.apply()
         main.removeCallbacks(unmuteSafety)
         main.postDelayed(unmuteSafety, 6000) // filet de sécurité : jamais coupé plus de 6 s
     }
 
     internal fun unmuteHandoff() {
         main.removeCallbacks(unmuteSafety)
+        appContext?.getSharedPreferences("hush", android.content.Context.MODE_PRIVATE)?.edit()?.putBoolean("hushMutedNow", false)?.apply()
         if (!hushMuted) return
         hushMuted = false
         val am = appContext?.getSystemService(android.media.AudioManager::class.java) ?: return
@@ -405,7 +419,13 @@ object TidalRemote {
                     st.launch != null && st.launch.status == LaunchStatus.Pending && now - st.launch.sentAt < 6000 -> null
                     else -> "Tidal ou une autre appli (pas Hush)"
                 }
-                if (cause != null) {
+                // saut fantôme envoyé directement à Tidal (une autre appli, souvent Orbite) juste après un autre
+                // changement de son : on revient tout de suite sur le son coupé
+                if (cause == "Tidal ou une autre appli (pas Hush)" && prevPlayedMs < 15_000 && Features.flags.value.undoGhost) {
+                    lastPrevAt = now
+                    controls?.skipToPrevious()
+                    Diag.add(Diag.Kind.GhostSkip, "Saut fantôme annulé : retour sur « ${prevKey.substringBefore('|')} »")
+                } else if (cause != null) {
                     val title = prevKey.substringBefore('|')
                     Diag.add(Diag.Kind.EarlyCut, "$title · ${prevRemaining / 1000} s avant la fin · $cause")
                     appContext?.let { EarlyCutAlert.post(it, title, prevRemaining, cause) }
@@ -689,6 +709,7 @@ object TidalRemote {
         HushWidget.watch(ctx)
         Transitions.init(ctx)
         if (!shuffleLoaded) {
+            restoreMuteIfLeft()
             wantShuffle = ctx.getSharedPreferences("hush", Context.MODE_PRIVATE).getBoolean("shuffle", false)
             shuffleLoaded = true
             autoMix = ctx.getSharedPreferences("hush", Context.MODE_PRIVATE).getBoolean("automix", true)

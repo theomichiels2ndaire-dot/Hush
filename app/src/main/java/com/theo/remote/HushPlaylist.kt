@@ -29,9 +29,20 @@ object HushPlaylist {
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences("hush", Context.MODE_PRIVATE)
 
     /** Peut-on passer par Tidal pour cette liste ? */
-    fun eligible(entries: List<LocalMusic.Entry>): Boolean =
-        Features.flags.value.tidalQueuePlaylist && TidalAuth.canWrite.value &&
-            entries.size >= 2 && entries.all { it is LocalMusic.Entry.T }
+    fun eligible(entries: List<LocalMusic.Entry>): Boolean {
+        lastNo = when {
+            !Features.flags.value.tidalQueuePlaylist -> "option coupée"
+            !TidalAuth.canWrite.value -> "Tidal n'a pas donné le droit de créer des playlists (reconnecte ton compte)"
+            entries.size < 2 -> "un seul son"
+            !entries.all { it is LocalMusic.Entry.T } -> "il y a des fichiers du téléphone dans la liste"
+            else -> null
+        }
+        return lastNo == null
+    }
+
+    /** Pour le rapport : combien de fois c'est passé par Tidal, et pourquoi pas la dernière fois. */
+    @Volatile var used = 0
+    @Volatile var lastNo: String? = null
 
     /**
      * Lance la liste à partir de [start] via une playlist Tidal. Renvoie false si ce n'est pas possible
@@ -51,8 +62,9 @@ object HushPlaylist {
                 withContext(Dispatchers.IO) {
                     val pl = TidalApi.createPlaylist(NAME, "Lecture en cours depuis Hush (remplacée à chaque lecture)")
                     // playlist neuve : pas besoin de vérifier les doublons (une requête de moins).
-                    // Les 100 premiers d'abord : la lecture part tout de suite, le reste suit en fond.
-                    TidalApi.addToPlaylist(pl.id, ordered.take(100).map { it.id }, checkExisting = false)
+                    // Tout est ajouté AVANT la lecture : modifier une playlist pendant que Tidal la lit
+                    // peut le faire sauter de son.
+                    TidalApi.addToPlaylist(pl.id, ordered.map { it.id }, checkExisting = false)
                     pl.id
                 }
             }.getOrNull()
@@ -64,12 +76,14 @@ object HushPlaylist {
             activeId = id
             TidalRemote.setShuffle(false)
             TidalRemote.playPlaylist(NAME, id)
-            // en fond : le reste de la liste, puis on supprime l'ancienne playlist « Hush · en cours »
+            used++
+            // ménage : on ne supprime que l'avant-dernière (jamais celle que Tidal pourrait encore lire)
             launch(Dispatchers.IO) {
-                if (ordered.size > 100) runCatching { TidalApi.addToPlaylist(id, ordered.drop(100).map { it.id }, checkExisting = false) }
-                val old = prefs(ctx).getString("hushNowId", null)
-                prefs(ctx).edit().putString("hushNowId", id).apply()
-                if (old != null && old != id) runCatching { TidalApi.deletePlaylist(old) }
+                val p = prefs(ctx)
+                val older = p.getString("hushPrevId", null)
+                val prev = p.getString("hushNowId", null)
+                p.edit().putString("hushPrevId", prev).putString("hushNowId", id).apply()
+                if (older != null && older != id && older != prev) runCatching { TidalApi.deletePlaylist(older) }
             }
         }
         return true

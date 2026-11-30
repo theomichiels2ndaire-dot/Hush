@@ -202,6 +202,7 @@ fun DisplayCard() {
         OptionRow("Mains libres en voiture", "Mode voiture ouvert : Hush écoute en continu et réagit quand tu dis « Hush… » (utilise le micro et un peu plus de batterie)", f.handsFree) { Features.set(f.copy(handsFree = it)) }
         OptionRow("Hush + Orbite", "Ton île Orbite reçoit directement le son en cours et pilote Hush (les « suivant » en double sont ignorés)", f.orbiteBridge) { Features.set(f.copy(orbiteBridge = it)) }
         OptionRow("Suivant rapide (playlist « Hush · en cours »)", "Quand Hush enchaîne des sons Tidal (aléatoire, Tous tes sons, Ordre parfait…), il les met dans une playlist de ton compte lue par Tidal : « suivant » ne prend plus ~3 s. Elle est remplacée à chaque lecture et cachée dans ta Bibliothèque", f.tidalQueuePlaylist) { Features.set(f.copy(tidalQueuePlaylist = it)) }
+        OptionRow("Annuler les sauts fantômes", "Si une autre appli (souvent Orbite) fait sauter un son tout juste lancé, Hush revient dessus aussitôt", f.undoGhost) { Features.set(f.copy(undoGhost = it)) }
         OptionRow("Suivant instantané", "Dès l'appui sur suivant, le prochain son s'affiche (titre, pochette) sans attendre que Tidal l'ait chargé", f.instantNext) { Features.set(f.copy(instantNext = it)) }
         OptionRow("Geste de la main", "Hush ouvert : passe la main au-dessus du téléphone pour le son suivant, deux fois pour revenir", f.handWave) { Features.set(f.copy(handWave = it)) }
         OptionRow("Par où commencer", "Sur la page d'un artiste : ses 5 essentiels, ses albums dans l'ordre et ses sons avec des artistes que tu écoutes", f.artistGuide) { Features.set(f.copy(artistGuide = it)) }
@@ -746,6 +747,7 @@ object SettingsIndex {
         Flag("Mains libres en voiture", "Dis « Hush… » sans toucher", "Lecture", { it.handsFree }, { f, v -> f.copy(handsFree = v) }),
         Flag("Hush + Orbite", "L'île reçoit le son en cours", "Lecture", { it.orbiteBridge }, { f, v -> f.copy(orbiteBridge = v) }),
         Flag("Suivant rapide", "Playlist « Hush · en cours » lue par Tidal", "Lecture", { it.tidalQueuePlaylist }, { f, v -> f.copy(tidalQueuePlaylist = v) }),
+        Flag("Annuler les sauts fantômes", "Revenir sur un son sauté par une autre appli", "Lecture", { it.undoGhost }, { f, v -> f.copy(undoGhost = v) }),
         Flag("Suivant instantané", "Le prochain son s'affiche tout de suite", "Lecture", { it.instantNext }, { f, v -> f.copy(instantNext = v) }),
         Flag("Geste de la main", "Main au-dessus du téléphone = suivant", "Lecture", { it.handWave }, { f, v -> f.copy(handWave = v) }),
         Flag("Par où commencer", "Guide sur la page d'un artiste", "Labo", { it.artistGuide }, { f, v -> f.copy(artistGuide = v) }),

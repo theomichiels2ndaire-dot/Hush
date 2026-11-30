@@ -248,6 +248,7 @@ fun buildReport(ctx: Context): String {
         val gap = when (val g = TidalRemote.gapFormat) { -1 -> "pas encore testé"; -2 -> "refusé par Tidal"; else -> "accepté (format $g)" }
         val link = when (TidalRemote.trackLinkMode) { -1 -> "pas encore testé"; 0 -> "ignorés par Tidal"; else -> "acceptés" }
         sb.appendLine("Sons glissés dans la file de Tidal : $gap · Liens exacts : $link")
+        sb.appendLine("Suivant rapide (playlist Hush · en cours) : utilisé ${com.theo.remote.HushPlaylist.used} fois" + (com.theo.remote.HushPlaylist.lastNo?.let { " · dernière fois non : $it" } ?: ""))
         sb.appendLine()
     }
     sb.appendLine("--- Derniers événements ---")
