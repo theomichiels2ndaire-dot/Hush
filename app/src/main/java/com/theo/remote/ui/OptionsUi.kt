@@ -316,7 +316,7 @@ fun PlaybackOptionsCard() {
         OptionRow("Reprendre où j'en étais", "Sur l'accueil : relancer ton dernier son au bon moment", f.resumeLast) { Features.set(f.copy(resumeLast = it)) }
         OptionRow("Ouvrir Tidal avec Hush", "Si Tidal est fermé, Hush le lance en arrière-plan à l'ouverture", f.autoOpenTidal) { Features.set(f.copy(autoOpenTidal = it)) }
         OptionRow("Pour mon trajet", "Une file qui dure pile le temps de ton trajet", f.trip) { Features.set(f.copy(trip = it)) }
-        OptionRow("Aléatoire malin", "Jamais deux fois le même artiste d'affilée, les sons récents plus tard", f.smartShuffle) { Features.set(f.copy(smartShuffle = it)) }
+        OptionRow("Aléatoire malin (plus lent)", "Jamais deux fois le même artiste d'affilée, les sons récents plus tard. Mais c'est Hush qui enchaîne : chaque « suivant » prend ~2,5 s. Coupé = l'aléatoire de Tidal, instantané", f.smartShuffle) { Features.set(f.copy(smartShuffle = it)) }
         OptionRow("Anti-répétition", "Mix, humeurs : pas un son déjà passé dans les 2 dernières heures", f.antiRepeat) { Features.set(f.copy(antiRepeat = it)) }
         OptionRow("Passage propre au son suivant", "Coupe le son le temps que Hush lance le son suivant, pour ne pas entendre 1 s du son que Tidal aurait mis", f.silentHandoff) { Features.set(f.copy(silentHandoff = it)) }
         OptionRow("Écoute sans distraction", "Sur la page d'un album : plein écran, pas de saut, notifs coupées, ta note à la fin", f.focusAlbum) { Features.set(f.copy(focusAlbum = it)) }
