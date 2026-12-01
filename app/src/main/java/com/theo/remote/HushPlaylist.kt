@@ -87,7 +87,10 @@ object HushPlaylist {
             // (même nom = Tidal pouvait lancer la mauvaise). Celle qu'on vient de lancer n'est jamais touchée.
             launch(Dispatchers.IO) {
                 kotlinx.coroutines.delay(30_000)
-                runCatching {
+                // seulement si Tidal joue bien un son de la nouvelle liste (sinon il pourrait encore lire une ancienne)
+                val cur = TidalRemote.state.value.track
+                val onNew = cur != null && ordered.any { QueueLogic.isRightSong(cur.title, cur.artist, it.title, it.artistLine) }
+                if (onNew) runCatching {
                     TidalApi.myPlaylists().filter { it.name == NAME && it.id != id }.forEach { old -> runCatching { TidalApi.deletePlaylist(old.id) } }
                 }
                 prefs(ctx).edit().remove("hushPrevId").apply()
