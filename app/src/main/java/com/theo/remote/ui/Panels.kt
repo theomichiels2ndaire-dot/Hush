@@ -338,10 +338,11 @@ private fun SettingsScreen() {
             return@Column
         }
 
+        // 5.0 : d'abord ce que tu utilises tous les jours ; le reste est rangé par thème plus bas
+        EssentialCard()
         StyleCard()
         SimpleModeCard()
         UpdateCard()
-        MostUsedCard()
 
         val shape = Rounded(22)
         FoldSection("Lecture") {
@@ -396,6 +397,7 @@ private fun SettingsScreen() {
         }
 
         FoldSection("Avancé") {
+        MostUsedCard()
         BackupCard()
         DiagnosticCard()
         ReportCard()

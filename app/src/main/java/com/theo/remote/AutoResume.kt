@@ -12,6 +12,7 @@ import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import com.theo.remote.ui.CarMode
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONArray
@@ -128,7 +129,18 @@ object AutoResume {
                 if (pl != null && !TidalRemote.state.value.isPlaying) {
                     // une playlist choisie pour cet appareil : on la lance (Tidal réveillé en arrière-plan si besoin)
                     TidalRemote.wakeInBackground(ctx)
-                    main.postDelayed({ TidalRemote.playPlaylist(pl) }, 1200)
+                    // par son lien exact (TA playlist, pas une autre du même nom trouvée par recherche)
+                    kotlinx.coroutines.MainScope().launch {
+                        val t0 = System.currentTimeMillis()
+                        if (com.theo.remote.ui.PlaylistStore.list.value == null) {
+                            runCatching { kotlinx.coroutines.withTimeoutOrNull(3000) { com.theo.remote.ui.PlaylistStore.load() } }
+                        }
+                        val id = com.theo.remote.ui.PlaylistStore.list.value.orEmpty()
+                            .firstOrNull { QueueLogic.norm(it.name) == QueueLogic.norm(pl) }?.id
+                        kotlinx.coroutines.delay((1200 - (System.currentTimeMillis() - t0)).coerceAtLeast(0))
+                        if (id != null) com.theo.remote.ui.NowPlaylist.set(id)
+                        TidalRemote.playPlaylist(pl, id)
+                    }
                 } else TidalRemote.resume(ctx)
             }
             if (d.car) openCarMode(ctx, name)

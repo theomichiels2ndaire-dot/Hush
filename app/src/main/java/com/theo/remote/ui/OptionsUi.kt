@@ -100,6 +100,37 @@ private fun SettingsCard(content: @Composable () -> Unit) {
     }
 }
 
+/** Version fiable : en haut des Réglages, juste ce que tu utilises tous les jours (jamais replié). */
+@Composable
+fun EssentialCard() {
+    val f by Features.flags.collectAsState()
+    Column(
+        Modifier.fillMaxWidth().glass(Rounded(22), fill = 0.07f, edge = 0.12f).padding(Space.m),
+        verticalArrangement = Arrangement.spacedBy(Space.m),
+    ) {
+        Column {
+            Text("L'essentiel", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text("Ce que tu utilises tous les jours. Tout le reste est plus bas, rangé par thème.", color = Txt2, fontSize = 13.sp, lineHeight = 18.sp)
+        }
+        OptionRow("Booster de basses", "Bouton dans le lecteur : touche pour monter d'un cran, maintiens et glisse pour choisir le niveau", f.bass) { Features.set(f.copy(bass = it)) }
+        OptionRow("Mes notes", "Note tes sons et tes albums sur 5 étoiles", f.ratings) { Features.set(f.copy(ratings = it)) }
+        OptionRow("Tes notes partout", "Tes étoiles à côté des sons dans les playlists, albums, recherche et file", f.ratingsEverywhere) { Features.set(f.copy(ratingsEverywhere = it)) }
+        OptionRow("Paroles dans le lecteur", "Le bouton paroles les affiche à la place de la pochette, sans ouvrir une autre page", f.inlineLyrics) { Features.set(f.copy(inlineLyrics = it)) }
+        OptionRow("Paroles traduites", "Bouton « traduire » dans l'écran des paroles", f.translate) { Features.set(f.copy(translate = it)) }
+        OptionRow("Dossiers de playlists", "Dans la Biblio : maintiens une playlist pour la ranger (Voiture…)", f.folders) { Features.set(f.copy(folders = it)) }
+        OptionRow("Résultats pendant que tu tapes", "Plus besoin de valider : la recherche se lance toute seule", f.liveSearch) { Features.set(f.copy(liveSearch = it)) }
+        OptionRow("Profils par appareil", "Ta voiture ou ton casque se connecte : volume, basses et mode voiture réglés pour lui (voir Appareils, en bas)", f.deviceProfiles) { Features.set(f.copy(deviceProfiles = it)) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Mode voiture", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text("Gros boutons et paroles pour la route", color = Txt2, fontSize = 13.sp, lineHeight = 17.sp)
+            }
+            Spacer(Modifier.width(Space.s))
+            PillButton("Ouvrir") { Panels.closeAll(); CarMode.open() }
+        }
+    }
+}
+
 /** Mode simple : en haut des Réglages, bien visible. */
 @Composable
 fun SimpleModeCard() {
@@ -110,6 +141,17 @@ fun SimpleModeCard() {
             Text("Ton Hush", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             ProfilePicker(prof) { Features.setProfile(it) }
             Text(prof.desc, color = Txt2, fontSize = 13.sp, lineHeight = 18.sp)
+            // retour exact aux réglages d'avant la version fiable
+            var canRestore by remember { mutableStateOf(Features.hasBefore5()) }
+            if (canRestore) {
+                Text(
+                    "Remettre mes réglages d'avant la version fiable",
+                    color = Txt, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(PillShape).background(Color.White.copy(alpha = 0.08f))
+                        .bounceClick { Features.restoreBefore5(); canRestore = false; com.theo.remote.TidalRemote.showToast("Réglages d'avant remis") }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                )
+            }
         }
     }
 }
@@ -125,7 +167,7 @@ fun ProfilePicker(current: Features.Profile, onPick: (Features.Profile) -> Unit)
                     .background(if (on) Txt else Color.White.copy(alpha = 0.08f))
                     .bounceClick { onPick(p) },
                 contentAlignment = Alignment.Center,
-            ) { Text(p.label, color = if (on) Ink else Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+            ) { Text(p.label, color = if (on) Ink else Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
         }
     }
 }

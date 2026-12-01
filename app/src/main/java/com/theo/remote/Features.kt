@@ -215,6 +215,34 @@ object Features {
         if (fresh) set(simplified(_flags.value))
         applyingProfile = false
         loadProfile()
+        // 5.0 : la version fiable, une seule fois. Tes réglages d'avant sont gardés dans le profil « Perso ».
+        if (!p.getBoolean("migDaily5", false)) {
+            p.edit().putBoolean("migDaily5", true).apply()
+            // copie de sécurité : un bouton dans les Réglages permet de tout remettre comme avant
+            runCatching { copyF(p, context.applicationContext.getSharedPreferences("hush_before5", Context.MODE_PRIVATE), clear = true) }
+            runCatching { setProfile(Profile.Quotidien) }
+        }
+    }
+
+    private fun before5() = appContext?.getSharedPreferences("hush_before5", Context.MODE_PRIVATE)
+
+    /** Il reste une copie des réglages d'avant la 5.0 ? */
+    fun hasBefore5(): Boolean = before5()?.all?.isNotEmpty() == true
+
+    /** Remet exactement les réglages d'avant la 5.0 (profil Perso). */
+    fun restoreBefore5() {
+        val p = prefs ?: return
+        val b = before5() ?: return
+        if (b.all.isEmpty()) return
+        applyingProfile = true
+        try {
+            copyF(b, p, clear = false)
+            _flags.value = read(p)
+            set(_flags.value)
+        } finally { applyingProfile = false }
+        _profile.value = Profile.Perso
+        appContext?.getSharedPreferences("hush_profile", Context.MODE_PRIVATE)?.edit()?.putString("p", Profile.Perso.name)?.apply()
+        b.edit().clear().apply()
     }
 
     private var applyingProfile = false
@@ -422,6 +450,27 @@ object Features {
         homeOrder = listOf("resume", "now", "foryou", "mix", "playlists", "recents"),
     )
 
+    /**
+     * Profil Quotidien (5.0) : la version fiable. Tout ce qui fait enchaîner les sons par Hush lui-même
+     * (lent, parfois le mauvais son) est coupé ; c'est Tidal qui lit. Les extras sont rangés.
+     * On garde ce que tu utilises tous les jours : playlists, recherche, basses, étoiles, paroles, mode voiture.
+     * Le design (look, couleur, police, icône) n'est pas touché.
+     */
+    fun daily(f: Flags) = f.copy(
+        simpleMode = false,
+        // la lecture reste à Tidal
+        hushChain = false, smartShuffle = false, favNative = false, undoGhost = false, tidalQueuePlaylist = false,
+        djHush = false, unifiedLibrary = false, instantPlaylist = false, nativeResume = true, instantNext = true,
+        // plus de gestes ou d'alertes qui agissent tout seuls
+        handWave = false, earlyCutAlert = false,
+        // rangé : Stats et Cartes en boutons dans la Biblio, accueil réduit à l'utile
+        threeTabs = true, musicMap = false, smartLists = false,
+        homeOrder = listOf("tools", "resume", "now", "playlists", "mix", "recents"),
+        // ce que tu utilises tous les jours
+        bass = true, ratings = true, ratingsEverywhere = true, inlineLyrics = true, deviceProfiles = true,
+        folders = true, liveSearch = true, exactLaunch = true,
+    )
+
     /** Allume / coupe le mode simple. En le coupant, on retrouve exactement les réglages d'avant. */
     fun setSimple(on: Boolean) {
         val was = applyingProfile
@@ -466,6 +515,7 @@ object Features {
     // ---------- Profils (2.0) ----------
     /** Simple : l'essentiel. Complet : tout Hush, réglé par défaut. Perso : tes propres réglages. */
     enum class Profile(val label: String, val desc: String) {
+        Quotidien("Quotidien", "Ce que tu utilises tous les jours, en fiable : c'est toujours Tidal qui lit et enchaîne, Hush lance et affiche. Playlists, recherche, basses, étoiles, paroles et mode voiture. Le reste est rangé, pas supprimé."),
         Simple("Simple", "Juste l'essentiel : accueil, recherche, biblio et lecteur. Idéal pour démarrer."),
         Complet("Complet", "Tout Hush, avec les réglages conseillés."),
         Perso("Perso", "Tes réglages à toi, gardés tels quels."),
@@ -504,6 +554,10 @@ object Features {
         // en quittant Perso, on met tes réglages de côté pour pouvoir y revenir
         if (from == Profile.Perso) copyF(p, perso, clear = true)
         when (to) {
+            Profile.Quotidien -> {
+                if (_flags.value.simpleMode) setSimple(false)
+                set(daily(_flags.value))
+            }
             Profile.Simple -> { if (!_flags.value.simpleMode) setSimple(true) }
             Profile.Complet -> {
                 if (_flags.value.simpleMode) setSimple(false)

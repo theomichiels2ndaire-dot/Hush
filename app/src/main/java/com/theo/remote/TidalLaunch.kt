@@ -195,7 +195,11 @@ fun TidalRemote.playPlaylistFrom(name: String, fullTitle: String, title: String,
                     log("Playlist « $name » lancée à partir de « $title »")
                     return
                 }
-                if (waited > 2000) { log("« $title » pas dans la file de Tidal : Hush enchaîne la playlist"); fallback(); return }
+                if (waited > 2000) {
+                    log("« $title » pas dans la file de Tidal (${q.size} sons visibles) : Hush enchaîne la playlist")
+                    Diag.add(Diag.Kind.NotFound, "« $title » hors de la file de Tidal (${q.size} sons visibles)")
+                    fallback(); return
+                }
             }
             if (waited > 5000) { fallback(); return }
             main.postDelayed(this, 150)
@@ -225,10 +229,59 @@ fun TidalRemote.playArtist(name: String) {
 }
 
 /** Lance un album (recherche « album » côté Tidal). */
-fun TidalRemote.playAlbum(title: String, artist: String) {
+fun TidalRemote.playAlbum(title: String, artist: String, id: String? = null) {
     clearContext()
     cancelLaunch(); playlistSentAt = 0L
     val c = tidal() ?: return log("Pas de session Tidal active — lance un son dans Tidal d'abord")
+    // 5.0 : avec son identifiant, l'album exact par son lien (pas une autre édition trouvée par recherche)
+    if (id != null && Features.flags.value.exactLaunch && albumLinkMode != 0) {
+        val sent = SystemClock.elapsedRealtime()
+        playlistSentAt = sent
+        val beforeTrack = _state.value.track?.title
+        val beforeIds = _state.value.queue.map { it.id }
+        c.transportControls.playFromUri(Uri.parse("https://tidal.com/browse/album/$id"), Bundle())
+        log("Album lancé (lien exact) : $title")
+        Speed.start("lancement")
+        val watch = object : Runnable {
+            override fun run() {
+                if (playlistSentAt != sent) return // autre chose a été lancé entre-temps
+                val ctl = tidal() ?: return
+                val st = _state.value
+                val pb = ctl.playbackState?.state
+                val changed = st.track?.title != beforeTrack || st.queue.map { it.id } != beforeIds
+                val loading = pb == PlaybackState.STATE_BUFFERING || pb == PlaybackState.STATE_CONNECTING
+                val waited = SystemClock.elapsedRealtime() - sent
+                when {
+                    changed -> {
+                        albumIgnored = 0
+                        if (albumLinkMode != 1) albumLinkMode = 1
+                        if (!loading && pb != PlaybackState.STATE_PLAYING) ctl.transportControls.play()
+                    }
+                    loading && waited < 10_000 -> main.postDelayed(this, 200)
+                    waited < 1200 -> main.postDelayed(this, 200)
+                    else -> {
+                        albumIgnored++
+                        if (albumIgnored >= 2 && albumLinkMode == -1) { albumLinkMode = 0; log("Tidal ignore les liens d'albums : recherche par nom") }
+                        log("Lien d'album ignoré par Tidal → recherche par nom")
+                        searchAlbum(ctl, title, artist)
+                        reapplyShuffleSoon()
+                    }
+                }
+            }
+        }
+        main.postDelayed(watch, 300)
+    } else searchAlbum(c, title, artist)
+    reapplyShuffleSoon()
+}
+
+private var albumIgnored = 0
+
+/** -1 pas encore su, 1 Tidal accepte les liens d'albums, 0 il les ignore. */
+internal var TidalRemote.albumLinkMode: Int
+    get() = appContext?.getSharedPreferences("hush", Context.MODE_PRIVATE)?.getInt("alLink", -1) ?: -1
+    set(v) { appContext?.getSharedPreferences("hush", Context.MODE_PRIVATE)?.edit()?.putInt("alLink", v)?.apply() }
+
+internal fun TidalRemote.searchAlbum(c: MediaController, title: String, artist: String) {
     val extras = Bundle().apply {
         putString(android.provider.MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/album")
         putString(android.provider.MediaStore.EXTRA_MEDIA_ALBUM, title)
@@ -236,7 +289,6 @@ fun TidalRemote.playAlbum(title: String, artist: String) {
     }
     c.transportControls.playFromSearch(listOf(title, artist).filter { it.isNotBlank() }.joinToString(" "), extras)
     log("Album lancé : $title")
-    reapplyShuffleSoon()
 }
 
 fun TidalRemote.skipToQueueItem(id: Long) {

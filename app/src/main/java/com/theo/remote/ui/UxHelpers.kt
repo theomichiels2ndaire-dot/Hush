@@ -248,6 +248,11 @@ fun buildReport(ctx: Context): String {
         val gap = when (val g = TidalRemote.gapFormat) { -1 -> "pas encore testé"; -2 -> "refusé par Tidal"; else -> "accepté (format $g)" }
         val link = when (TidalRemote.trackLinkMode) { -1 -> "pas encore testé"; 0 -> "ignorés par Tidal"; else -> "acceptés" }
         sb.appendLine("Sons glissés dans la file de Tidal : $gap · Liens exacts : $link")
+        run {
+            val ts = TidalRemote.state.value
+            val i = ts.queue.indexOfFirst { it.id == ts.activeQueueId }
+            sb.appendLine("File de Tidal : ${ts.queue.size} sons visibles" + (if (i >= 0) " · en cours n°${i + 1}" else "") + " · profil ${com.theo.remote.Features.profile.value.label}")
+        }
         sb.appendLine("Aperçu du suivant : juste ${com.theo.remote.NextPreview.hit} · faux ${com.theo.remote.NextPreview.miss} · pas deviné ${com.theo.remote.NextPreview.noGuess} · sans pochette ${com.theo.remote.NextPreview.noCover}")
         sb.appendLine("Effets : ${com.theo.remote.AudioFx.describe()}")
         sb.appendLine("Lecture : enchaîner par Hush=${f.hushChain} · aléatoire malin=${f.smartShuffle} · retour direct=${f.nativeResume} · Ma musique par Tidal=${f.favNative} · sauts fantômes=${f.undoGhost}")

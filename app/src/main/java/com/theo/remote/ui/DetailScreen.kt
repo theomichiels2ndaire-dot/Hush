@@ -226,7 +226,7 @@ fun ArtistScreen(d: Detail, s: TidalRemote.State, onBack: () -> Unit) {
                             }
                             Box(
                                 Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(Txt)
-                                    .bounceClick { TidalRemote.playAlbum(latest.title, latest.artist ?: name) },
+                                    .bounceClick { TidalRemote.playAlbum(latest.title, latest.artist ?: name, latest.id) },
                                 contentAlignment = Alignment.Center,
                             ) { Icon(HI.Play, contentDescription = "Lire ${latest.title}", tint = Ink, modifier = Modifier.size(24.dp)) }
                         }
@@ -503,8 +503,8 @@ fun AlbumScreen(d: Detail, s: TidalRemote.State, onBack: () -> Unit) {
             // ---- Lire, Aléatoire, ajouter à une playlist
             item(key = "actions") {
                 Row(g.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ArtistButton(HI.Play, "Lire", accent, Ink, Modifier.weight(1f)) { TidalRemote.setShuffle(false); TidalRemote.playAlbum(title, artist.orEmpty()) }
-                    ArtistButton(HI.Shuffle, "Aléatoire", Surface2, Txt, Modifier.weight(1f)) { TidalRemote.setShuffle(true); TidalRemote.playAlbum(title, artist.orEmpty()) }
+                    ArtistButton(HI.Play, "Lire", accent, Ink, Modifier.weight(1f)) { TidalRemote.setShuffle(false); TidalRemote.playAlbum(title, artist.orEmpty(), a?.id) }
+                    ArtistButton(HI.Shuffle, "Aléatoire", Surface2, Txt, Modifier.weight(1f)) { TidalRemote.setShuffle(true); TidalRemote.playAlbum(title, artist.orEmpty(), a?.id) }
                     Box(
                         Modifier.size(52.dp).glass(PillShape, fill = 0.14f)
                             .bounceClick { page?.tracks?.takeIf { it.isNotEmpty() }?.let { PlaylistEdit.pick(it) } },
