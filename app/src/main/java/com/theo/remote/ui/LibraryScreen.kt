@@ -565,7 +565,14 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
     }
 
     /** Playlist + fichiers locaux : on charge tout puis Hush enchaîne Tidal et local. */
-    fun playMixed(shuffle: Boolean, startLocal: Int = -1, startTrack: String? = null) {
+    fun playMixed(shuffle: Boolean, startLocal: Int = -1, startTrack: String? = null, viaTidal: Boolean = true) {
+        // « Ma musique » : on demande d'abord à Tidal de la lire lui-même (suivant instantané), sinon Hush enchaîne
+        if (viaTidal && isFav && startLocal < 0 && com.theo.remote.Features.flags.value.favNative) {
+            val startTitle = startTrack?.let { id -> tracks.ifEmpty { preview }.firstOrNull { it.id == id }?.title }
+            NowPlaylist.set(null)
+            com.theo.remote.TidalBrowse.playFavorites(shuffle, startTitle) { playMixed(shuffle, startLocal, startTrack, viaTidal = false) }
+            return
+        }
         fun T(r: TidalApi.Result) = com.theo.remote.LocalMusic.Entry.T(r)
         fun L(t: com.theo.remote.LocalMusic.Track) = com.theo.remote.LocalMusic.Entry.L(t)
         fun mix(l: List<com.theo.remote.LocalMusic.Entry>) = com.theo.remote.SmartShuffle.order(l,

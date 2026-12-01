@@ -201,6 +201,7 @@ fun DisplayCard() {
         OptionRow("Commandes vocales", "Bouton micro en mode voiture et sur l'écran verrouillé : « mets du Jok'Air », « passe », « plus de ça »…", f.voiceControl) { Features.set(f.copy(voiceControl = it)) }
         OptionRow("Mains libres en voiture", "Mode voiture ouvert : Hush écoute en continu et réagit quand tu dis « Hush… » (utilise le micro et un peu plus de batterie)", f.handsFree) { Features.set(f.copy(handsFree = it)) }
         OptionRow("Hush + Orbite", "Ton île Orbite reçoit directement le son en cours et pilote Hush (les « suivant » en double sont ignorés)", f.orbiteBridge) { Features.set(f.copy(orbiteBridge = it)) }
+        OptionRow("Ma musique lue par Tidal", "Tes titres favoris sont lancés par Tidal lui-même (comme dans Android Auto) : « suivant » aussi rapide que dans Tidal. Si Tidal ne les montre pas, Hush enchaîne comme avant", f.favNative) { Features.set(f.copy(favNative = it)) }
         OptionRow("Retour direct dans la playlist", "Après un son d'« À suivre », Hush relance une fois ta playlist Tidal au bon son, puis c'est Tidal qui enchaîne : « suivant » reste aussi rapide que dans Tidal", f.nativeResume) { Features.set(f.copy(nativeResume = it)) }
         OptionRow("Suivant rapide (playlist « Hush · en cours »)", "Quand Hush enchaîne des sons Tidal (aléatoire, Tous tes sons, Ordre parfait…), il les met dans une playlist de ton compte lue par Tidal : « suivant » ne prend plus ~3 s. Elle est remplacée à chaque lecture et cachée dans ta Bibliothèque", f.tidalQueuePlaylist) { Features.set(f.copy(tidalQueuePlaylist = it)) }
         OptionRow("Annuler les sauts fantômes", "Si une autre appli (souvent Orbite) fait sauter un son tout juste lancé, Hush revient dessus aussitôt", f.undoGhost) { Features.set(f.copy(undoGhost = it)) }
@@ -747,6 +748,7 @@ object SettingsIndex {
         Flag("Commandes vocales", "Micro en voiture et sur l'écran verrouillé", "Lecture", { it.voiceControl }, { f, v -> f.copy(voiceControl = v) }),
         Flag("Mains libres en voiture", "Dis « Hush… » sans toucher", "Lecture", { it.handsFree }, { f, v -> f.copy(handsFree = v) }),
         Flag("Hush + Orbite", "L'île reçoit le son en cours", "Lecture", { it.orbiteBridge }, { f, v -> f.copy(orbiteBridge = v) }),
+        Flag("Ma musique lue par Tidal", "Favoris enchaînés par Tidal", "Lecture", { it.favNative }, { f, v -> f.copy(favNative = v) }),
         Flag("Retour direct dans la playlist", "Après « À suivre », Tidal reprend la playlist", "Lecture", { it.nativeResume }, { f, v -> f.copy(nativeResume = v) }),
         Flag("Suivant rapide", "Playlist « Hush · en cours » lue par Tidal", "Lecture", { it.tidalQueuePlaylist }, { f, v -> f.copy(tidalQueuePlaylist = v) }),
         Flag("Annuler les sauts fantômes", "Revenir sur un son sauté par une autre appli", "Lecture", { it.undoGhost }, { f, v -> f.copy(undoGhost = v) }),

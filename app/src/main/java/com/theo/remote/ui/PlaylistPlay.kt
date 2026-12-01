@@ -27,6 +27,15 @@ object PlaylistPlay {
             }
             return
         }
+        if (favorites && f.favNative) {
+            val ok = kotlinx.coroutines.CompletableDeferred<Boolean>()
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                com.theo.remote.TidalBrowse.playFavorites(shuffle, null) { ok.complete(false) }
+            }
+            // Tidal lance (ou pas) : on attend sa réponse quelques secondes avant de passer au plan B
+            val failed = kotlinx.coroutines.withTimeoutOrNull(12_000) { ok.await() } == false
+            if (!failed) return
+        }
         val key = PlaylistFull.key(id ?: "", favorites)
         val all = PlaylistFull.known(ctx, key)
             ?: PlaylistFull.fetch(ctx, key) { n -> if (favorites) TidalApi.favoritesPage(n) else TidalApi.playlistPage(id ?: "", n) }

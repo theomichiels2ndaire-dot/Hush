@@ -463,7 +463,7 @@ object TidalRemote {
                 } else ""
                 // saut fantôme envoyé directement à Tidal (une autre appli, souvent Orbite) juste après un autre
                 // changement de son : on revient tout de suite sur le son coupé
-                if (cause == "Tidal ou une autre appli (pas Hush)" && prevPlayedMs < 15_000 && Features.flags.value.undoGhost) {
+                if (cause == "Tidal ou une autre appli (pas Hush)" && prevPlayedMs < 2_500 && Features.flags.value.undoGhost) {
                     lastPrevAt = now
                     controls?.skipToPrevious()
                     Diag.add(Diag.Kind.GhostSkip, "Saut fantôme annulé : retour sur « ${prevKey.substringBefore('|')} »")
