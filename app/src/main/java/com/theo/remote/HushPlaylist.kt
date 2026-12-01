@@ -60,8 +60,10 @@ object HushPlaylist {
         TidalRemote.note("Lecture via Tidal : ${ordered.size} sons dans « $NAME »")
         TidalRemote.showToast("Je prépare la lecture…")
         scope.launch {
+            var why: String? = null
             val id = runCatching {
-                withContext(Dispatchers.IO) {
+                // jamais plus de 5 s de préparation : sinon on lit tout de suite comme avant
+                kotlinx.coroutines.withTimeoutOrNull(5_000) { withContext(Dispatchers.IO) {
                     // toujours LA MÊME playlist : on la vide et on la remplit. On n'en supprime plus jamais
                     // (Tidal pouvait encore s'en servir et disait « playlist supprimée »)
                     val p = prefs(ctx)
@@ -77,9 +79,11 @@ object HushPlaylist {
                     // tout est ajouté AVANT la lecture (modifier une playlist pendant que Tidal la lit peut le faire sauter)
                     TidalApi.addToPlaylist(id!!, ordered.map { it.id }, checkExisting = false)
                     id!!
-                }
-            }.getOrNull()
+                } } ?: run { why = "trop long (plus de 5 s)"; null }
+            }.onFailure { why = it.message ?: it.javaClass.simpleName }.getOrNull()
             if (id == null) {
+                lastNo = "échec : ${why ?: "inconnu"}"
+                Diag.add(Diag.Kind.NotFound, "Suivant rapide : ${why ?: "échec"} → lecture normale")
                 TidalRemote.note("Lecture via Tidal impossible : Hush enchaîne lui-même")
                 fallback()
                 return@launch
