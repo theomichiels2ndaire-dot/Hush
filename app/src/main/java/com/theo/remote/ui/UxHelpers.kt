@@ -248,7 +248,7 @@ fun buildReport(ctx: Context): String {
         val gap = when (val g = TidalRemote.gapFormat) { -1 -> "pas encore testé"; -2 -> "refusé par Tidal"; else -> "accepté (format $g)" }
         val link = when (TidalRemote.trackLinkMode) { -1 -> "pas encore testé"; 0 -> "ignorés par Tidal"; else -> "acceptés" }
         sb.appendLine("Sons glissés dans la file de Tidal : $gap · Liens exacts : $link")
-        sb.appendLine("Suivant rapide (playlist Hush · en cours) : utilisé ${com.theo.remote.HushPlaylist.used} fois" + (com.theo.remote.HushPlaylist.lastNo?.let { " · dernière fois non : $it" } ?: ""))
+        sb.appendLine("Lecture : enchaîner par Hush=${f.hushChain} · aléatoire malin=${f.smartShuffle} · retour direct=${f.nativeResume} · Ma musique par Tidal=${f.favNative} · sauts fantômes=${f.undoGhost}")
         sb.appendLine("Qui enchaîne : file Hush=${com.theo.remote.MixQueue.active} (reste ${com.theo.remote.MixQueue.remaining()}) · suite gardée=${TidalRemote.context.value.size} · À suivre=${TidalRemote.upNext.value.size} · DJ=${com.theo.remote.DjHush.state.value.on}")
         sb.appendLine("Ma musique par Tidal : ${com.theo.remote.TidalBrowse.status} · utilisée ${com.theo.remote.TidalBrowse.used} fois")
         com.theo.remote.TidalBrowse.tree.take(14).forEach { sb.appendLine("  $it") }

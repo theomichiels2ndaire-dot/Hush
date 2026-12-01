@@ -50,6 +50,10 @@ object HushPlaylist {
      * (l'appelant enchaîne alors comme avant). [fallback] est appelé si la création échoue en route.
      */
     fun take(context: Context, entries: List<LocalMusic.Entry>, start: Int, fallback: () -> Unit): Boolean {
+        // abandonné : Tidal garde en mémoire l'ancien contenu de la playlist et lisait les mauvais sons.
+        // Hush ne crée plus jamais de playlist pour lire.
+        lastNo = "retiré (Tidal lisait l'ancien contenu)"
+        if (true) return false
         if (!eligible(entries)) return false
         val ctx = context.applicationContext
         val tracks = entries.map { (it as LocalMusic.Entry.T).r }
