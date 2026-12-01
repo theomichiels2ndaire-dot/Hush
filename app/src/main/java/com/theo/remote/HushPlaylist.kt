@@ -16,7 +16,8 @@ import kotlinx.coroutines.withContext
  */
 object HushPlaylist {
     const val NAME = "Hush · en cours"
-    private const val MAX = 250
+    /** 100 sons au plus : vider puis remplir la playlist reste rapide (quelques requêtes). */
+    private const val MAX = 100
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
@@ -57,6 +58,7 @@ object HushPlaylist {
         val ordered = (tracks.drop(s) + tracks.take(s)).distinctBy { it.id }.take(MAX)
         activeId = null
         TidalRemote.note("Lecture via Tidal : ${ordered.size} sons dans « $NAME »")
+        TidalRemote.showToast("Je prépare la lecture…")
         scope.launch {
             val id = runCatching {
                 withContext(Dispatchers.IO) {

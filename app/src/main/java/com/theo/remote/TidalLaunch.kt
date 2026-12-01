@@ -80,6 +80,7 @@ fun TidalRemote.playPlaylist(name: String, id: String? = null, woke: Boolean = f
         val beforeIds = _state.value.queue.map { it.id }
         c.transportControls.playFromUri(Uri.parse("https://tidal.com/browse/playlist/$id"), Bundle())
         log("Playlist lancée (lien exact) : $name")
+        Speed.start("lancement")
         // on vérifie que Tidal a VRAIMENT lancé la playlist, sinon recherche par nom
         val watch = object : Runnable {
             override fun run() {
@@ -107,6 +108,7 @@ fun TidalRemote.playPlaylist(name: String, id: String? = null, woke: Boolean = f
                         if (playlistIgnored >= 2 && playlistLinkMode == -1) { playlistLinkMode = 0; log("Tidal ignore les liens de playlists : recherche par nom") }
                         log("Lien ignoré par Tidal → recherche par nom")
                         searchPlaylist(ctl, name)
+                        unstickIfIgnored(name, id, sent, beforeTrack, beforeIds)
                     }
                 }
             }
@@ -115,6 +117,32 @@ fun TidalRemote.playPlaylist(name: String, id: String? = null, woke: Boolean = f
     } else searchPlaylist(c, name)
     appContext?.getSharedPreferences("hush", Context.MODE_PRIVATE)?.edit()?.putString("lastPlaylistName", name)?.apply()
     reapplyShuffleSoon()
+}
+
+/**
+ * Tidal n'a réagi ni au lien ni à la recherche (souvent : il est resté bloqué sur une erreur, par exemple
+ * une playlist qui n'existe plus). On le débloque : arrêt, puis on renvoie la playlist une fois.
+ * Si rien ne bouge encore, on le dit clairement au lieu de ne rien faire.
+ */
+internal fun TidalRemote.unstickIfIgnored(name: String, id: String?, sent: Long, beforeTrack: String?, beforeIds: List<Long>) {
+    fun moved(): Boolean { val st = _state.value; return st.track?.title != beforeTrack || st.queue.map { it.id } != beforeIds }
+    main.postDelayed({
+        if (playlistSentAt != sent || moved()) return@postDelayed
+        Diag.add(Diag.Kind.NotFound, "Playlist « $name » : Tidal n'a pas réagi, on le débloque")
+        val ctl = tidal() ?: return@postDelayed
+        runCatching { ctl.transportControls.stop() }
+        main.postDelayed({
+            if (playlistSentAt != sent) return@postDelayed
+            val c2 = tidal() ?: return@postDelayed
+            if (id != null) c2.transportControls.playFromUri(Uri.parse("https://tidal.com/browse/playlist/$id"), Bundle())
+            else searchPlaylist(c2, name)
+            main.postDelayed({
+                if (playlistSentAt != sent || moved()) return@postDelayed
+                Diag.add(Diag.Kind.NotFound, "Playlist « $name » : Tidal ne répond toujours pas")
+                showToast("Tidal ne répond pas : ouvre l'appli Tidal une fois, puis relance")
+            }, 3000)
+        }, 600)
+    }, 2500)
 }
 
 internal fun TidalRemote.searchPlaylist(c: MediaController, name: String) {
