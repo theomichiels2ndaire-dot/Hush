@@ -836,17 +836,17 @@ private fun SwipeableCover(s: TidalRemote.State, onTap: () -> Unit = {}) {
                             when {
                                 offset.value < -w * 0.28f || (v < -1100f && offset.value < -24f) -> {
                                     haptic()
-                                    offset.animateTo(-w * 1.15f, tween(170))
                                     selfSwipe = true
-                                    TidalRemote.next()
+                                    TidalRemote.next() // l'ordre part avant l'animation (170 ms de gagnées)
+                                    offset.animateTo(-w * 1.15f, tween(170))
                                     offset.snapTo(w * 0.6f)
                                     offset.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 300f))
                                 }
                                 offset.value > w * 0.28f || (v > 1100f && offset.value > 24f) -> {
                                     haptic()
-                                    offset.animateTo(w * 1.15f, tween(170))
                                     selfSwipe = true
-                                    TidalRemote.previous()
+                                    TidalRemote.previous() // l'ordre part avant l'animation (170 ms de gagnées)
+                                    offset.animateTo(w * 1.15f, tween(170))
                                     offset.snapTo(-w * 0.6f)
                                     offset.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 300f))
                                 }

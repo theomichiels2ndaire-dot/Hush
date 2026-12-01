@@ -87,6 +87,7 @@ fun TidalRemote.removeFromQueue(index: Int) {
 
 internal fun TidalRemote.clearContext() {
     if (_context.value.isNotEmpty()) _context.value = emptyList()
+    ctxResume = null
     MixQueue.clear()
 }
 
@@ -114,6 +115,21 @@ internal fun TidalRemote.captureContext() {
     val i = st.queue.indexOfFirst { it.id == st.activeQueueId }
     if (i < 0) return
     _context.value = st.queue.drop(i + 1).take(60).map { Ctx(it.title, it.subtitle) }
+    ctxResume = resumeTarget(st.shuffle)
+}
+
+/**
+ * La playlist que Tidal est en train de jouer, si on la connaît sûrement : le nom de la file de Tidal
+ * doit être celui d'une de tes playlists (sinon on ne devine pas, Hush enchaîne comme avant).
+ */
+internal fun TidalRemote.resumeTarget(shuffle: Boolean): TidalRemote.Resume? {
+    if (MixQueue.active) return null
+    val qt = controller?.queueTitle?.toString()?.takeIf { it.isNotBlank() } ?: return null
+    val n = QueueLogic.norm(qt)
+    val mine = com.theo.remote.ui.PlaylistStore.list.value.orEmpty().filter { QueueLogic.norm(it.name) == n }
+    val now = com.theo.remote.ui.NowPlaylist.id.value
+    val p = mine.firstOrNull { it.id == now } ?: mine.singleOrNull() ?: return null
+    return TidalRemote.Resume(p.name, p.id, shuffle)
 }
 
 /**

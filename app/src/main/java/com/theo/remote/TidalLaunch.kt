@@ -159,9 +159,9 @@ internal fun TidalRemote.searchPlaylist(c: MediaController, name: String) {
  * la suite reste exactement l'ordre de la playlist. Si Tidal ne montre pas ce son dans sa file
  * (playlist très longue), [fallback] prend le relais.
  */
-fun TidalRemote.playPlaylistFrom(name: String, fullTitle: String, title: String, occurrence: Int, id: String? = null, fallback: () -> Unit) {
+fun TidalRemote.playPlaylistFrom(name: String, fullTitle: String, title: String, occurrence: Int, id: String? = null, keepShuffle: Boolean = false, fallback: () -> Unit) {
     val before = _state.value.queue.map { it.id to it.title }
-    setShuffle(false)
+    if (!keepShuffle) setShuffle(false)
     // Tidal démarre la playlist par son premier son avant qu'on saute au son touché :
     // on coupe le son pendant ce passage pour ne jamais entendre ce premier son
     muteHandoff()

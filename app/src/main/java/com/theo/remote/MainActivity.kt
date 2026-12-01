@@ -148,7 +148,7 @@ class MainActivity : ComponentActivity() {
         TidalRemote.wakeInBackground(this)
         TidalRemote.setShuffle(false)
         com.theo.remote.ui.NowPlaylist.set(id)
-        android.os.Handler(mainLooper).postDelayed({ TidalRemote.playPlaylist(name) }, 600)
+        android.os.Handler(mainLooper).postDelayed({ TidalRemote.playPlaylist(name, id) }, 600)
     }
 
     private fun handleShare(intent: Intent?) {

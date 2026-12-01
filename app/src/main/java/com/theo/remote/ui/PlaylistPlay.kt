@@ -8,6 +8,7 @@ import com.theo.remote.TidalApi
 import com.theo.remote.TidalRemote
 import com.theo.remote.markShuffle
 import com.theo.remote.playPlaylist
+import com.theo.remote.playPlaylistShuffled
 import com.theo.remote.setShuffle
 
 /**
@@ -17,6 +18,15 @@ import com.theo.remote.setShuffle
 object PlaylistPlay {
     suspend fun start(context: Context, id: String?, name: String, shuffle: Boolean, favorites: Boolean = false) {
         val ctx = context.applicationContext
+        // playlist Tidal simple : c'est Tidal qui la lit (et son aléatoire) → « suivant » aussi rapide que dans Tidal
+        val f = com.theo.remote.Features.flags.value
+        if (!favorites && id != null && !f.hushChain && !(shuffle && f.smartShuffle)) {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                NowPlaylist.set(id)
+                if (shuffle) TidalRemote.playPlaylistShuffled(name, id) else { TidalRemote.setShuffle(false); TidalRemote.playPlaylist(name, id) }
+            }
+            return
+        }
         val key = PlaylistFull.key(id ?: "", favorites)
         val all = PlaylistFull.known(ctx, key)
             ?: PlaylistFull.fetch(ctx, key) { n -> if (favorites) TidalApi.favoritesPage(n) else TidalApi.playlistPage(id ?: "", n) }

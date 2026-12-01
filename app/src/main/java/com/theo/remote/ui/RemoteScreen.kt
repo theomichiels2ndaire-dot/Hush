@@ -541,8 +541,9 @@ private fun MiniPlayer(s: TidalRemote.State, backdrop: Backdrop, onOpen: () -> U
                             horizontal != true && dy < -60f && kotlin.math.abs(dy) > kotlin.math.abs(dx) -> onOpen()
                             horizontal == true && kotlin.math.abs(dx) > 90f -> miniScope.launch {
                                 val toNext = dx < 0
-                                slide.animateTo(if (toNext) -w else w, tween(150))
+                                // l'ordre part tout de suite, l'animation suit (avant : 150 ms d'attente en plus)
                                 if (toNext) TidalRemote.next("glissé sur le mini-lecteur") else TidalRemote.previous()
+                                slide.animateTo(if (toNext) -w else w, tween(150))
                                 slide.snapTo(if (toNext) w * 0.5f else -w * 0.5f)
                                 slide.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 320f))
                             }

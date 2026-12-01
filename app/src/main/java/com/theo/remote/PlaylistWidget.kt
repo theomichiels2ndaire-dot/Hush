@@ -130,7 +130,7 @@ class PlayPlaylistAction : ActionCallback {
             TidalRemote.setShuffle(false)
             com.theo.remote.ui.NowPlaylist.set(id)
             kotlinx.coroutines.delay(600)
-            TidalRemote.playPlaylist(name)
+            TidalRemote.playPlaylist(name, id)
         }
     }
 

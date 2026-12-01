@@ -289,6 +289,16 @@ object TidalRemote {
     internal val _context = MutableStateFlow<List<Ctx>>(emptyList())
     val context: StateFlow<List<Ctx>> = _context.asStateFlow()
 
+    /**
+     * La playlist Tidal que la suite gardée de côté vient de quitter (nom + lien + aléatoire).
+     * Au lieu de relancer chaque son de la suite un par un (~2,5 s à chaque « suivant »), Hush relance
+     * UNE fois la playlist dans Tidal au bon son : ensuite c'est Tidal qui enchaîne, aussi vite que d'habitude.
+     */
+    data class Resume(val name: String, val id: String, val shuffle: Boolean)
+    internal var ctxResume: Resume? = null
+    /** Le nom de la file de Tidal au dernier changement de son (pour voir quand tu lances autre chose dans Tidal). */
+    internal var lastQueueTitle: String? = null
+
 
 
 
@@ -313,6 +323,19 @@ object TidalRemote {
         // playlist mixte Hush : bloc suivant (local ou Tidal)
         if (MixQueue.hasNext()) { MixQueue.advance(); return true }
         val c = _context.value.firstOrNull() ?: return false
+        // la suite vient d'une playlist Tidal : on y retourne directement (une fois), puis Tidal enchaîne lui-même
+        val r = ctxResume
+        if (r != null && Features.flags.value.nativeResume) {
+            val rest = _context.value.drop(1)
+            ctxResume = null
+            log("Retour dans la playlist « ${r.name} » à « ${c.title} » : Tidal reprend la main")
+            playPlaylistFrom(r.name, c.title, c.title, 0, r.id, keepShuffle = r.shuffle) {
+                // la playlist n'a pas pu reprendre au bon son : Hush enchaîne comme avant
+                _context.value = rest
+                launch("${c.title}|${c.artist}", c.title, listOf(c.title, c.artist).filter { it.isNotBlank() }.joinToString(" "))
+            }
+            return true
+        }
         _context.update { it.drop(1) }
         launch("${c.title}|${c.artist}", c.title, listOf(c.title, c.artist).filter { it.isNotBlank() }.joinToString(" "))
         return true
@@ -402,6 +425,15 @@ object TidalRemote {
             lastRemaining = Long.MAX_VALUE
             val ours = now - lastFireAt < 6000 ||
                 (st.launch != null && st.launch.status == LaunchStatus.Pending && now - st.launch.sentAt < 6000)
+            // tu as lancé autre chose directement dans Tidal : la suite gardée par Hush (et sa playlist mixte)
+            // ne vaut plus, sinon « suivant » passerait encore par Hush (lent) au lieu de Tidal
+            val qt = controller?.queueTitle?.toString()
+            if (!ours && qt != null && lastQueueTitle != null && qt != lastQueueTitle && now - playlistSentAt > 8000 &&
+                (MixQueue.active || _context.value.isNotEmpty()) && !LocalPlayer.active && Features.flags.value.nativeResume) {
+                clearContext()
+                log("Nouvelle lecture lancée dans Tidal : Hush lui laisse la main")
+            }
+            lastQueueTitle = qt
             // Tidal est passé tout seul au suivant juste avant nous : on rattrape tout de suite
             // (20 s de marge : l'horloge de Hush peut être un peu en avance ou en retard sur le vrai son)
             val missed = PlaybackRules.isMissedHandoff(prevKey != null, prevRemaining, upNextFiredFor == prevKey, ours, hasPending())
