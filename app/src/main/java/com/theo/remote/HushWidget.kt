@@ -164,7 +164,7 @@ class HushWidget : GlanceAppWidget() {
                 TidalRemote.state
                     .map { Triple(it.track?.title to it.track?.artist, it.isPlaying, it.track?.art?.let { a -> System.identityHashCode(a) }) }
                     .distinctUntilChanged()
-                    .debounce(400)
+                    .debounce(150) // le nouveau son s'affiche plus vite sur les widgets (avant : 400 ms d'attente)
                     .collect {
                         runCatching { HushWidget().updateAll(ctx) }
                         runCatching { HushSquareWidget().updateAll(ctx) }
@@ -290,13 +290,13 @@ class HushWidgetReceiver : GlanceAppWidgetReceiver() {
 
 class PrevAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        kotlinx.coroutines.withContext(Dispatchers.Main) { History.init(context); TidalRemote.start(context); TidalRemote.previous() }
+        kotlinx.coroutines.withContext(Dispatchers.Main) { if (TidalRemote.controller == null) { History.init(context); TidalRemote.start(context) }; TidalRemote.previous() }
     }
 }
 
 class NextAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        kotlinx.coroutines.withContext(Dispatchers.Main) { History.init(context); TidalRemote.start(context); TidalRemote.next("widget") }
+        kotlinx.coroutines.withContext(Dispatchers.Main) { if (TidalRemote.controller == null) { History.init(context); TidalRemote.start(context) }; TidalRemote.next("widget") }
     }
 }
 
@@ -313,7 +313,7 @@ class LikeAction : ActionCallback {
 
 class PlayPauseAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        kotlinx.coroutines.withContext(Dispatchers.Main) { History.init(context); TidalRemote.start(context); TidalRemote.playPause() }
+        kotlinx.coroutines.withContext(Dispatchers.Main) { if (TidalRemote.controller == null) { History.init(context); TidalRemote.start(context) }; TidalRemote.playPause() }
     }
 }
 

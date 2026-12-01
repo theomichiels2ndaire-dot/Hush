@@ -778,15 +778,17 @@ private fun SwipeableCover(s: TidalRemote.State, onTap: () -> Unit = {}) {
     // changement de son en douceur (option) : quand le son change tout seul ou par un bouton,
     // la nouvelle pochette arrive en glissant depuis la droite (comme quand on la balaie soi-même)
     var selfSwipe by remember { mutableStateOf(false) }
-    val trackKey = t?.let { it.title + "|" + it.artist }
+    // (le titre seul : l'aperçu du son suivant puis le vrai son de Tidal ne font plus glisser la pochette deux fois)
+    val trackKey = t?.title?.let { com.theo.remote.QueueLogic.norm(it) }
     var lastTrackKey by remember { mutableStateOf(trackKey) }
     LaunchedEffect(trackKey) {
         if (trackKey == null || trackKey == lastTrackKey) return@LaunchedEffect
         val first = lastTrackKey == null
         lastTrackKey = trackKey
         if (first || selfSwipe || !flags.smoothChange || flags.eco) { selfSwipe = false; return@LaunchedEffect }
-        offset.snapTo(width * 0.35f)
-        offset.animateTo(0f, spring(dampingRatio = 0.82f, stiffness = 220f))
+        // plus court et plus vif qu'avant : la pochette suit le son au lieu d'arriver après lui
+        offset.snapTo(width * 0.18f)
+        offset.animateTo(0f, spring(dampingRatio = 0.9f, stiffness = 650f))
     }
     fun pulse(): Float = when {
         !pulseOn -> 1f
@@ -837,8 +839,11 @@ private fun SwipeableCover(s: TidalRemote.State, onTap: () -> Unit = {}) {
                                 offset.value < -w * 0.28f || (v < -1100f && offset.value < -24f) -> {
                                     haptic()
                                     selfSwipe = true
-                                    TidalRemote.next() // l'ordre part avant l'animation (170 ms de gagnées)
+                                    // l'ordre part avant l'animation (170 ms de gagnées) ; l'aperçu du suivant attend que l'ancienne pochette soit sortie
+                                    val before = TidalRemote.state.value.track?.title
+                                    TidalRemote.next(showPreview = false)
                                     offset.animateTo(-w * 1.15f, tween(170))
+                                    if (TidalRemote.state.value.track?.title == before) com.theo.remote.NextPreview.show()
                                     offset.snapTo(w * 0.6f)
                                     offset.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 300f))
                                 }

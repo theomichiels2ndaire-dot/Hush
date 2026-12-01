@@ -62,13 +62,17 @@ object AudioFx {
                     if (!pkg.contains("tidal", ignoreCase = true) && !pkg.contains("aspiro", ignoreCase = true)) return
                     val id = i.getIntExtra(AudioEffect.EXTRA_AUDIO_SESSION, 0)
                     if (i.action == AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION && id != 0) {
+                        main.removeCallbacks(closeLater)
+                        // Tidal ré-annonce souvent la même session à chaque son : on garde les effets tels quels
+                        // (les recréer à chaque son faisait un petit trou au début du son)
+                        if (id == tidalSession && (dp != null || !wanted())) return
                         tidalSession = id
                         prefs?.edit()?.putInt("fxSession", id)?.apply()
                         apply()
                     } else if (i.action == AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION && id == tidalSession) {
-                        tidalSession = null
-                        prefs?.edit()?.remove("fxSession")?.apply()
-                        apply()
+                        // souvent suivi tout de suite d'une nouvelle annonce (changement de son) : on attend avant de tout défaire
+                        main.removeCallbacks(closeLater)
+                        main.postDelayed(closeLater, 2000)
                     }
                 }
             }
@@ -81,6 +85,22 @@ object AudioFx {
         }
         apply()
     }
+
+    /** Tidal a vraiment fermé sa session (pas de nouvelle annonce dans les 2 s). */
+    private val closeLater = Runnable {
+        tidalSession = null
+        prefs?.edit()?.remove("fxSession")?.apply()
+        apply()
+    }
+
+    /** Des effets sont-ils demandés ? */
+    private fun wanted(): Boolean {
+        val f = Features.flags.value
+        return (f.bass && _bass.value > 0) || (f.spatial && _spatial.value)
+    }
+
+    /** Pour le rapport. */
+    fun describe(): String = "basses ${_bass.value}/$BASS_MAX · 8D ${_spatial.value} · ${_status.value} · session ${tidalSession ?: "?"}"
 
     fun unregister(context: Context) {
         receiver?.let { runCatching { context.unregisterReceiver(it) } }

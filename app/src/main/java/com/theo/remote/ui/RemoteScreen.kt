@@ -541,9 +541,12 @@ private fun MiniPlayer(s: TidalRemote.State, backdrop: Backdrop, onOpen: () -> U
                             horizontal != true && dy < -60f && kotlin.math.abs(dy) > kotlin.math.abs(dx) -> onOpen()
                             horizontal == true && kotlin.math.abs(dx) > 90f -> miniScope.launch {
                                 val toNext = dx < 0
-                                // l'ordre part tout de suite, l'animation suit (avant : 150 ms d'attente en plus)
-                                if (toNext) TidalRemote.next("glissé sur le mini-lecteur") else TidalRemote.previous()
+                                // l'ordre part tout de suite (le son change sans attendre l'animation) ;
+                                // l'écran, lui, laisse d'abord sortir l'ancien son puis montre le nouveau
+                                val before = TidalRemote.state.value.track?.title
+                                if (toNext) TidalRemote.next("glissé sur le mini-lecteur", showPreview = false) else TidalRemote.previous()
                                 slide.animateTo(if (toNext) -w else w, tween(150))
+                                if (toNext && TidalRemote.state.value.track?.title == before) com.theo.remote.NextPreview.show()
                                 slide.snapTo(if (toNext) w * 0.5f else -w * 0.5f)
                                 slide.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 320f))
                             }
@@ -615,7 +618,7 @@ private fun MiniPlayer(s: TidalRemote.State, backdrop: Backdrop, onOpen: () -> U
             Column(Modifier.weight(1f)) {
                 AnimatedContent(
                     targetState = shownTitle,
-                    transitionSpec = { (slideInVertically(tween(220)) { it } + fadeIn(tween(220))) togetherWith (slideOutVertically(tween(180)) { -it } + fadeOut(tween(180))) },
+                    transitionSpec = { (slideInVertically(tween(140)) { it / 2 } + fadeIn(tween(140))) togetherWith (slideOutVertically(tween(110)) { -it / 2 } + fadeOut(tween(110))) },
                     label = "miniTitle",
                 ) { title ->
                     Text(title, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)

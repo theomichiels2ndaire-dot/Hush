@@ -418,8 +418,9 @@ object TidalRemote {
             Speed.end("suivant"); Speed.end("précédent"); Speed.end("lancement")
             Speed.end(SPEED_GAP); Speed.end(SPEED_HUSH); Speed.end(SPEED_TIDAL)
             // le vrai son est là : on arrête l'aperçu, et on prépare la pochette du suivant
+            NextPreview.verify(t.title)
             NextPreview.clear()
-            main.postDelayed({ NextPreview.prefetch() }, 1500)
+            main.postDelayed({ NextPreview.prefetch() }, 700) // pochette du suivant prête même si tu passes vite
             val prevKeyChangedAt = keyChangedAt
             keyChangedAt = now
             lastRemaining = Long.MAX_VALUE
@@ -1013,12 +1014,13 @@ object TidalRemote {
     /** Tu viens de toucher lecture/pause (l'icône change sans attendre). */
     fun justToggled() = SystemClock.elapsedRealtime() - wantPlayingAt < 1500
 
-    fun next(from: String? = null) {
+    fun next(from: String? = null, showPreview: Boolean = true) {
         cmdSeq++
         lastNextAt = SystemClock.elapsedRealtime(); lastNextFrom = from
         Speed.start("suivant")
         // 4.0 : le prochain son s'affiche tout de suite, sans attendre Tidal
-        NextPreview.show()
+        // (pas pendant un glissé : l'ancien son doit d'abord finir de sortir de l'écran)
+        if (showPreview) NextPreview.show()
         if (from != null) { log("Suivant ← $from"); Diag.skipFrom(from) }
         if (LocalPlayer.active) { LocalPlayer.next(); return }
         // 0) le son suivant de la playlist est déjà glissé dans la file de Tidal (sans blanc) : Tidal y passe tout de suite
