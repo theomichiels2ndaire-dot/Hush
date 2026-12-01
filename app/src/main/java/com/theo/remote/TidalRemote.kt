@@ -325,7 +325,7 @@ object TidalRemote {
         val c = _context.value.firstOrNull() ?: return false
         // la suite vient d'une playlist Tidal : on y retourne directement (une fois), puis Tidal enchaîne lui-même
         val r = ctxResume
-        if (r != null && Features.flags.value.nativeResume) {
+        if (r != null && Features.flags.value.nativeResume && !MixQueue.active) {
             val rest = _context.value.drop(1)
             ctxResume = null
             log("Retour dans la playlist « ${r.name} » à « ${c.title} » : Tidal reprend la main")
@@ -428,7 +428,10 @@ object TidalRemote {
             // tu as lancé autre chose directement dans Tidal : la suite gardée par Hush (et sa playlist mixte)
             // ne vaut plus, sinon « suivant » passerait encore par Hush (lent) au lieu de Tidal
             val qt = controller?.queueTitle?.toString()
+            // (prudent : seulement en plein son, et seulement si Tidal joue maintenant une de TES playlists)
+            val isMyPlaylist = qt != null && com.theo.remote.ui.PlaylistStore.list.value.orEmpty().any { QueueLogic.norm(it.name) == QueueLogic.norm(qt) }
             if (!ours && qt != null && lastQueueTitle != null && qt != lastQueueTitle && now - playlistSentAt > 8000 &&
+                prevRemaining in 20_000..3_600_000 && isMyPlaylist &&
                 (MixQueue.active || _context.value.isNotEmpty()) && !LocalPlayer.active && Features.flags.value.nativeResume) {
                 clearContext()
                 log("Nouvelle lecture lancée dans Tidal : Hush lui laisse la main")

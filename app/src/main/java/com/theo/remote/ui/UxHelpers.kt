@@ -254,6 +254,12 @@ fun buildReport(ctx: Context): String {
         com.theo.remote.TidalBrowse.tree.take(14).forEach { sb.appendLine("  $it") }
         sb.appendLine()
     }
+    // ce que Hush a fait juste avant (lancements, retours dans la playlist, rattrapages…)
+    if (st.log.isNotEmpty()) {
+        sb.appendLine("--- Journal ---")
+        st.log.take(30).forEach { sb.appendLine(it) }
+        sb.appendLine()
+    }
     sb.appendLine("--- Derniers événements ---")
     Diag.events.value.takeLast(40).asReversed().forEach { e -> sb.appendLine("${fmt.format(java.util.Date(e.at))} · ${e.kind.name} · ${e.detail}") }
     val crashes = runCatching { CrashLog.list() }.getOrDefault(emptyList())

@@ -173,6 +173,7 @@ fun TidalRemote.peekAdjacent(next: Boolean): Peek? {
  */
 fun TidalRemote.takeOverTidalQueue(rest: List<QueueEntry>) {
     if (_context.value.isNotEmpty()) return
+    ctxResume = null // ta file réordonnée doit passer telle quelle, pas la playlist d'origine
     _context.value = rest.map { Ctx(it.title, it.subtitle) }
     log("La suite de Tidal passe à Hush (${rest.size} sons)")
 }
