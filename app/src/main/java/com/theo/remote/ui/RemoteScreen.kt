@@ -573,7 +573,13 @@ private fun MiniPlayer(s: TidalRemote.State, backdrop: Backdrop, onOpen: () -> U
             Modifier
                 .matchParentSize()
                 .then(
-                    if (com.theo.remote.Features.flags.value.flatStyle)
+                    // mini-lecteur noir (Personnaliser)
+                    if (com.theo.remote.Features.flags.value.miniStyle == "noir")
+                        Modifier.background(Color(0xFF101114)).border(1.dp, Color.White.copy(alpha = 0.08f), shape)
+                    // mini-lecteur en verre clair, sans couleur
+                    else if (com.theo.remote.Features.flags.value.miniStyle == "verre")
+                        Modifier.background(Color.White.copy(alpha = 0.06f)).glass(shape, fill = 0.06f, edge = 0.18f)
+                    else if (com.theo.remote.Features.flags.value.flatStyle)
                         // style Pochette : la couleur du son en aplat
                         Modifier.background(androidx.compose.ui.graphics.lerp(tintA, Color.Black, 0.32f))
                     // verre liquide : juste une touche de couleur, le verre reste clair
@@ -764,7 +770,13 @@ private fun BottomNav(tab: Tab, backdrop: Backdrop, onLong: (Tab) -> Unit = {}, 
                             .bounceClick(pressedScale = 0.85f, onLongClick = { onLong(t) }) { if (t != tab) haptic(); onTab(t) },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
+                        if (com.theo.remote.Features.flags.value.tabLabels) {
+                            // noms sous les icônes (Personnaliser)
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(iconLabel.first, contentDescription = null, tint = c, modifier = Modifier.size(23.dp).graphicsLayer { scaleX = sc; scaleY = sc })
+                                Text(iconLabel.second, color = c, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            }
+                        } else Icon(
                             iconLabel.first,
                             contentDescription = iconLabel.second,
                             tint = c,

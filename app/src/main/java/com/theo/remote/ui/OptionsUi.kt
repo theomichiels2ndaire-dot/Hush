@@ -229,6 +229,7 @@ fun DisplayCard() {
         OptionRow("Nettoyage mensuel", "Une fois par mois, Hush te propose de retirer les sons que tu passes toujours dans une playlist", f.playlistCleanup) { Features.set(f.copy(playlistCleanup = it)) }
         OptionRow("Pas de doublons dans les playlists", "Un son déjà dans une playlist n'y est pas ajouté une 2e fois", f.noDuplicates) { Features.set(f.copy(noDuplicates = it)) }
         OptionRow("Alerte sons coupés", "Une petite notif quand un son passe au suivant avant la fin, avec qui l'a passé", f.earlyCutAlert) { Features.set(f.copy(earlyCutAlert = it)) }
+        OptionRow("Noms sous les onglets", "Accueil, Recherche, Biblio… écrits sous chaque icône de la barre", f.tabLabels) { Features.set(f.copy(tabLabels = it)) }
         OptionRow("3 onglets seulement", "Accueil, Recherche et Biblio en bas ; Stats et Cartes passent en boutons en haut de la Biblio", f.threeTabs) { Features.set(f.copy(threeTabs = it)) }
         OptionRow("Formes nettes", "Coins moins arrondis sur les cartes et les boutons, les boutons ronds restent ronds (relance l'appli pour tout voir)", f.crispShapes) { Features.set(f.copy(crispShapes = it)) }
         OptionRow("Recherche remise à zéro", "Quand tu changes d'onglet, la recherche s'efface : en revenant, tu retrouves ton historique", f.searchReset) { Features.set(f.copy(searchReset = it)) }
@@ -748,6 +749,7 @@ object SettingsIndex {
         Flag("Mains libres en voiture", "Dis « Hush… » sans toucher", "Lecture", { it.handsFree }, { f, v -> f.copy(handsFree = v) }),
         Flag("Hush + Orbite", "L'île reçoit le son en cours", "Lecture", { it.orbiteBridge }, { f, v -> f.copy(orbiteBridge = v) }),
         Flag("Ma musique lue par Tidal", "Favoris enchaînés par Tidal", "Lecture", { it.favNative }, { f, v -> f.copy(favNative = v) }),
+        Flag("Noms sous les onglets", "Texte sous les icônes de la barre", "Affichage", { it.tabLabels }, { f, v -> f.copy(tabLabels = v) }),
         Flag("Retour direct dans la playlist", "Après « À suivre », Tidal reprend la playlist", "Lecture", { it.nativeResume }, { f, v -> f.copy(nativeResume = v) }),
         Flag("Annuler les sauts fantômes", "Revenir sur un son sauté par une autre appli", "Lecture", { it.undoGhost }, { f, v -> f.copy(undoGhost = v) }),
         Flag("Suivant instantané", "Le prochain son s'affiche tout de suite", "Lecture", { it.instantNext }, { f, v -> f.copy(instantNext = v) }),

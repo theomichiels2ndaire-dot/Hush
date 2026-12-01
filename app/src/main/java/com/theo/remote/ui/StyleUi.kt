@@ -28,6 +28,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -109,6 +115,7 @@ fun setLook(id: String) {
 private val AccentNames = mapOf(
     "violet" to "Lilas", "green" to "Menthe", "blue" to "Bleu", "pink" to "Rose", "orange" to "Orange",
     "cover" to "Pochette", "gold" to "Or", "neon" to "Néon", "ruby" to "Rubis",
+    "cyan" to "Cyan", "red" to "Corail", "lime" to "Citron", "sand" to "Sable", "white" to "Blanc",
 )
 
 private val IconNames = mapOf(
@@ -165,6 +172,35 @@ fun StylePanel() {
                 }
             }
         }
+
+        // couleur libre : n'importe quelle teinte au doigt
+        Text("Couleur libre", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        HueBar(
+            hue = f.accent.removePrefix("hue:").toIntOrNull()?.takeIf { f.accent.startsWith("hue:") },
+            onHue = { h -> Features.set(Features.flags.value.copy(accent = "hue:$h")) },
+        )
+
+        StyleLabel("Taille du texte")
+        StyleChips(listOf(90 to "Petit", 100 to "Normal", 110 to "Grand", 125 to "Très grand"), f.textScale) { Features.set(f.copy(textScale = it)) }
+
+        StyleLabel("Mini-lecteur")
+        StyleChips(listOf("pochette" to "Couleur du son", "verre" to "Verre", "noir" to "Noir"), f.miniStyle) { Features.set(f.copy(miniStyle = it)) }
+
+        StyleLabel("Barre d'onglets")
+        StyleToggle("Noms sous les icônes", "Accueil, Recherche, Biblio… écrits sous chaque icône", f.tabLabels) { Features.set(f.copy(tabLabels = it)) }
+        StyleToggle("3 onglets seulement", "Stats et Cartes passent en boutons dans la Biblio", f.threeTabs) { Features.set(f.copy(threeTabs = it)) }
+
+        StyleLabel("Lecteur")
+        StyleToggle("Lecteur en verre", "Pochette bord à bord et grand panneau de verre", f.glassPlayer) { Features.set(f.copy(glassPlayer = it)) }
+        StyleToggle("Pochette floutée en fond", "Sinon : juste les couleurs de la pochette", f.coverBackground) { Features.set(f.copy(coverBackground = it)) }
+        StyleToggle("Pochette animée", "Elle respire au rythme du son", f.animatedCover) { Features.set(f.copy(animatedCover = it)) }
+        StyleToggle("Barre ondulée", "La progression ondule pendant la lecture", f.wavyBar) { Features.set(f.copy(wavyBar = it)) }
+        StyleToggle("Changement de son en douceur", "La pochette glisse à chaque nouveau son", f.smoothChange) { Features.set(f.copy(smoothChange = it)) }
+
+        StyleLabel("Disposition")
+        StyleToggle("Couleur adaptative", "Onglets et boutons prennent la couleur de la pochette", f.adaptiveColor) { Features.set(f.copy(adaptiveColor = it)) }
+        StyleToggle("Accueil compact", "Cartes plus petites, plus de sons d'un coup", f.compactHome) { Features.set(f.copy(compactHome = it)) }
+        StyleToggle("Mode gaucher", "Cœur, menu et boutons du lecteur à gauche", f.leftHanded) { Features.set(f.copy(leftHanded = it)) }
 
         StyleLabel("Police")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -228,6 +264,69 @@ fun StylePanel() {
                     ) { IconPreview(alias) }
                     Spacer(Modifier.height(4.dp))
                     Text(IconNames[id] ?: alias, color = if (on) Txt else Txt2, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+/** Rangée de choix (un seul actif). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun <T> StyleChips(items: List<Pair<T, String>>, current: T, onPick: (T) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.forEach { (v, l) ->
+            val on = v == current
+            Box(
+                Modifier.clip(PillShape).background(if (on) Txt else Color.White.copy(alpha = 0.07f))
+                    .bounceClick { onPick(v) }.padding(horizontal = 14.dp, vertical = 10.dp),
+            ) { Text(l, color = if (on) Ink else Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+        }
+    }
+}
+
+/** Interrupteur simple, comme dans les Réglages. */
+@Composable
+private fun StyleToggle(title: String, sub: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(Rounded(16)).background(Color.White.copy(alpha = 0.05f))
+            .bounceClick(pressedScale = 0.98f) { onChange(!on) }.padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(sub, color = Txt2, fontSize = 12.sp)
+        }
+        Spacer(Modifier.width(10.dp))
+        Box(
+            Modifier.size(width = 46.dp, height = 28.dp).clip(RoundPill).background(if (on) Ok else Color.White.copy(alpha = 0.14f)).padding(3.dp),
+            contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
+        ) { Box(Modifier.size(22.dp).clip(RoundPill).background(if (on) Ink else Txt2)) }
+    }
+}
+
+/** Barre arc-en-ciel : touche ou glisse pour choisir ta couleur. */
+@Composable
+private fun HueBar(hue: Int?, onHue: (Int) -> Unit) {
+    val colors = remember { (0..6).map { Color(android.graphics.Color.HSVToColor(floatArrayOf(it * 60f, 0.55f, 1f))) } }
+    var w by remember { mutableIntStateOf(1) }
+    fun pick(x: Float) = onHue(((x / w).coerceIn(0f, 1f) * 359).toInt())
+    Box(
+        Modifier.fillMaxWidth().height(40.dp).clip(RoundPill).background(Brush.horizontalGradient(colors))
+            .then(if (hue != null) Modifier.border(2.dp, Color.White, RoundPill) else Modifier)
+            .onSizeChanged { w = it.width.coerceAtLeast(1) }
+            .pointerInput(Unit) { detectTapGestures { pick(it.x) } }
+            .pointerInput(Unit) { detectHorizontalDragGestures { change, _ -> change.consume(); pick(change.position.x) } },
+    ) {
+        if (hue != null) {
+            val frac = hue / 359f
+            Box(Modifier.fillMaxSize().padding(horizontal = 6.dp), contentAlignment = Alignment.CenterStart) {
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+                    Box(
+                        Modifier.padding(start = (maxWidth - 28.dp) * frac).size(28.dp).clip(RoundPill)
+                            .background(Color(Accent.fromHue(hue))).border(3.dp, Color.White, RoundPill)
+                            .align(Alignment.CenterStart),
+                    )
                 }
             }
         }
