@@ -60,12 +60,18 @@ object HushPlaylist {
         scope.launch {
             val id = runCatching {
                 withContext(Dispatchers.IO) {
-                    val pl = TidalApi.createPlaylist(NAME, "Lecture en cours depuis Hush (remplacée à chaque lecture)")
-                    // playlist neuve : pas besoin de vérifier les doublons (une requête de moins).
-                    // Tout est ajouté AVANT la lecture : modifier une playlist pendant que Tidal la lit
-                    // peut le faire sauter de son.
-                    TidalApi.addToPlaylist(pl.id, ordered.map { it.id }, checkExisting = false)
-                    pl.id
+                    // toujours LA MÊME playlist : on la vide et on la remplit. On n'en supprime plus jamais
+                    // (Tidal pouvait encore s'en servir et disait « playlist supprimée »)
+                    val p = prefs(ctx)
+                    var id = p.getString("hushNowId", null)
+                    if (id != null && runCatching { TidalApi.clearPlaylist(id!!) }.isFailure) id = null
+                    if (id == null) {
+                        id = TidalApi.createPlaylist(NAME, "Lecture en cours depuis Hush (remplie à chaque lecture)").id
+                        p.edit().putString("hushNowId", id).apply()
+                    }
+                    // tout est ajouté AVANT la lecture (modifier une playlist pendant que Tidal la lit peut le faire sauter)
+                    TidalApi.addToPlaylist(id!!, ordered.map { it.id }, checkExisting = false)
+                    id!!
                 }
             }.getOrNull()
             if (id == null) {
@@ -74,16 +80,17 @@ object HushPlaylist {
                 return@launch
             }
             activeId = id
+            used++
             TidalRemote.setShuffle(false)
             TidalRemote.playPlaylist(NAME, id)
-            used++
-            // ménage : on ne supprime que l'avant-dernière (jamais celle que Tidal pourrait encore lire)
+            // ménage, une fois la lecture partie : les anciennes « Hush · en cours » des versions d'avant
+            // (même nom = Tidal pouvait lancer la mauvaise). Celle qu'on vient de lancer n'est jamais touchée.
             launch(Dispatchers.IO) {
-                val p = prefs(ctx)
-                val older = p.getString("hushPrevId", null)
-                val prev = p.getString("hushNowId", null)
-                p.edit().putString("hushPrevId", prev).putString("hushNowId", id).apply()
-                if (older != null && older != id && older != prev) runCatching { TidalApi.deletePlaylist(older) }
+                kotlinx.coroutines.delay(30_000)
+                runCatching {
+                    TidalApi.myPlaylists().filter { it.name == NAME && it.id != id }.forEach { old -> runCatching { TidalApi.deletePlaylist(old.id) } }
+                }
+                prefs(ctx).edit().remove("hushPrevId").apply()
             }
         }
         return true

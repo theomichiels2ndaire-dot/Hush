@@ -636,6 +636,28 @@ object TidalApi {
         if (skipped > 0) TidalRemote.showToast("$skipped déjà dans la playlist, ignoré${if (skipped > 1) "s" else ""}")
     }
 
+    /** Vide une playlist (tous ses sons), sans la supprimer. Échoue si elle n'existe plus. */
+    suspend fun clearPlaylist(id: String) = withContext(Dispatchers.IO) {
+        playlistIds.remove(id)
+        val items = ArrayList<Pair<String, String>>()
+        var url: String? = "$API/playlists/$id/relationships/items?countryCode=$COUNTRY"
+        var pages = 0
+        while (url != null && pages < 60) {
+            val page = userGet(url)
+            val refs = page.optJSONArray("data") ?: JSONArray()
+            for (i in 0 until refs.length()) refs.optJSONObject(i)?.let { o ->
+                val item = o.optJSONObject("meta")?.optString("itemId").orEmpty()
+                if (item.isNotEmpty()) items += o.optString("id") to item
+            }
+            url = nextLink(page); pages++
+        }
+        items.chunked(20).forEach { chunk ->
+            val data = JSONArray().apply { chunk.forEach { (tid, item) -> put(JSONObject().put("id", tid).put("type", "tracks").put("meta", JSONObject().put("itemId", item))) } }
+            userSend("DELETE", "$API/playlists/$id/relationships/items", JSONObject().put("data", data))
+        }
+        Unit
+    }
+
     suspend fun removeFromPlaylist(id: String, tracks: List<Result>) = withContext(Dispatchers.IO) {
         playlistIds.remove(id)
         val data = JSONArray()
