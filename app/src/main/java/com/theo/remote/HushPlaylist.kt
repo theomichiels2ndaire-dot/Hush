@@ -64,7 +64,10 @@ object HushPlaylist {
                     // (Tidal pouvait encore s'en servir et disait « playlist supprimée »)
                     val p = prefs(ctx)
                     var id = p.getString("hushNowId", null)
+                    // pas encore connue sur ce téléphone : on reprend celle qui existe déjà dans ton Tidal (même nom)
+                    if (id == null) id = runCatching { TidalApi.myPlaylists().firstOrNull { it.name == NAME }?.id }.getOrNull()
                     if (id != null && runCatching { TidalApi.clearPlaylist(id!!) }.isFailure) id = null
+                    if (id != null) p.edit().putString("hushNowId", id).apply()
                     if (id == null) {
                         id = TidalApi.createPlaylist(NAME, "Lecture en cours depuis Hush (remplie à chaque lecture)").id
                         p.edit().putString("hushNowId", id).apply()
