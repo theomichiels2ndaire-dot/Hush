@@ -92,40 +92,94 @@ object TidalBrowse {
             return
         }
         val t0 = SystemClock.elapsedRealtime()
-        findTracks(b) { _, items ->
+        if (failedThisVersion()) { status = "pas possible avec ce Tidal (déjà essayé) : Hush enchaîne"; return fallback() }
+        findTracks(b) { folderId, items ->
             val playable = items?.filter { it.isPlayable && it.mediaId != null }.orEmpty()
-            if (playable.isEmpty()) {
+            if (folderId == null || playable.isEmpty()) {
                 status = if (items == null) "Tidal ne montre pas tes titres favoris" else "dossier des titres vide"
                 return@findTracks fallback()
             }
-            val pick = if (startTitle != null) {
-                playable.firstOrNull { TidalRemote.matches(title(it), startTitle) }
-                    ?: run { status = "son touché pas dans la liste de Tidal"; return@findTracks fallback() }
-            } else if (shuffle) playable.random() else playable.first()
-            val expected = title(pick)
+            if (startTitle != null && playable.none { TidalRemote.matches(title(it), startTitle) }) {
+                status = "son touché pas dans la liste de Tidal"; return@findTracks fallback()
+            }
+            // ce qu'on essaie : le dossier entier (Tidal le lit comme une playlist), puis un éventuel « tout lire / aléatoire »
+            val tries = listOf(folderId) + items!!.filter { it.isPlayable && ALL.containsMatchIn(title(it)) }.mapNotNull { it.mediaId }
+            // tes favoris connus : ceux que montre Tidal + la liste complète déjà chargée par Hush
+            val favs = (playable.map { title(it) } + com.theo.remote.ui.PlaylistFull.inMemory("").orEmpty().map { it.title })
+                .map { QueueLogic.norm(it) }.toHashSet()
             TidalRemote.cancelLaunch()
             TidalRemote.clearContext()
-            TidalRemote.setShuffle(shuffle)
+            TidalRemote.setShuffle(shuffle && startTitle == null)
             Speed.start("lancement")
-            val ctl = TidalRemote.controller ?: TidalRemote.browserController
-            runCatching { ctl?.transportControls?.playFromMediaId(pick.mediaId, Bundle()) }
-                .onFailure { status = "Tidal refuse de lancer le son"; return@findTracks fallback() }
-            TidalRemote.note("Ma musique lancée par Tidal (${playable.size} titres, ${SystemClock.elapsedRealtime() - t0} ms pour les trouver)")
-            // on vérifie que c'est bien le bon son qui part, sinon Hush reprend la main
-            val sent = SystemClock.elapsedRealtime()
-            val check = object : Runnable {
-                override fun run() {
-                    val cur = TidalRemote.state.value.track?.title
-                    if (cur != null && TidalRemote.matches(cur, expected)) {
-                        status = "OK : Tidal enchaîne lui-même (${playable.size} titres vus)"
+            TidalRemote.note("Ma musique : on demande à Tidal de la lire (${playable.size} titres, trouvés en ${SystemClock.elapsedRealtime() - t0} ms)")
+            attempt(tries, 0, favs, startTitle, fallback)
+        }
+    }
+
+    private val ALL = Regex("al[ée]atoire|shuffle|tout lire|play all|lire tout", RegexOption.IGNORE_CASE)
+
+    /** Lance [tries][k] et vérifie que la file de Tidal est bien faite de tes favoris (sinon essai suivant, puis plan B). */
+    private fun attempt(tries: List<String>, k: Int, favs: Set<String>, startTitle: String?, fallback: () -> Unit) {
+        if (k >= tries.size) {
+            markFailed()
+            status = "Tidal ne lit qu'un son à la fois depuis son service : Hush enchaîne"
+            TidalRemote.unmuteHandoff()
+            return fallback()
+        }
+        val ctl = TidalRemote.controller ?: TidalRemote.browserController
+        val beforeIds = TidalRemote.state.value.queue.map { it.id }
+        // on coupe le son le temps de vérifier : jamais un mauvais son entendu
+        TidalRemote.muteHandoff()
+        runCatching { ctl?.transportControls?.playFromMediaId(tries[k], Bundle()) }
+            .onFailure { return attempt(tries, k + 1, favs, startTitle, fallback) }
+        val sent = SystemClock.elapsedRealtime()
+        val check = object : Runnable {
+            override fun run() {
+                val st = TidalRemote.state.value
+                val q = st.queue
+                val waited = SystemClock.elapsedRealtime() - sent
+                val fresh = q.isNotEmpty() && q.map { it.id } != beforeIds
+                if (fresh && q.size >= 2) {
+                    // on regarde les sons autour de celui en cours (la file peut être plus longue que ce qu'on connaît)
+                    val ai = q.indexOfFirst { it.id == st.activeQueueId }.coerceAtLeast(0)
+                    val win = q.drop(ai).take(15)
+                    val mine = win.count { QueueLogic.norm(it.title) in favs }
+                    if (win.size >= 2 && mine * 10 >= win.size * 6) {
+                        // c'est bien Ma musique dans la file de Tidal : il enchaîne lui-même
+                        if (startTitle != null) {
+                            val hit = q.firstOrNull { TidalRemote.matches(it.title, startTitle) }
+                            if (hit != null && hit.id != st.activeQueueId) TidalRemote.controls?.skipToQueueItem(hit.id)
+                        }
+                        unmuteWhenSettled(startTitle)
+                        status = "OK : Tidal enchaîne Ma musique lui-même (${q.size} sons dans sa file)"
                         used++
                         return
                     }
-                    if (SystemClock.elapsedRealtime() - sent > 4000) { status = "Tidal n'a pas lancé le son demandé"; fallback(); return }
-                    main.postDelayed(this, 150)
+                    if (waited > 1500) { TidalRemote.note("Ma musique : la file de Tidal n'est pas tes favoris (essai ${k + 1})"); return attempt(tries, k + 1, favs, startTitle, fallback) }
                 }
+                if (waited > 4000) return attempt(tries, k + 1, favs, startTitle, fallback)
+                main.postDelayed(this, 150)
             }
-            main.postDelayed(check, 150)
         }
+        main.postDelayed(check, 200)
     }
+
+    private fun unmuteWhenSettled(startTitle: String?) {
+        val t0 = SystemClock.elapsedRealtime()
+        val r = object : Runnable {
+            override fun run() {
+                val cur = TidalRemote.state.value.track?.title
+                if (startTitle == null || (cur != null && TidalRemote.matches(cur, startTitle)) || SystemClock.elapsedRealtime() - t0 > 3000) {
+                    main.postDelayed({ TidalRemote.unmuteHandoff() }, 120); return
+                }
+                main.postDelayed(this, 100)
+            }
+        }
+        main.post(r)
+    }
+
+    // si Tidal ne sait pas faire, on ne réessaie pas à chaque lancement (on retente à la prochaine version)
+    private fun prefs() = TidalRemote.appContext?.getSharedPreferences("hush", android.content.Context.MODE_PRIVATE)
+    private fun failedThisVersion() = prefs()?.getInt("favNativeFail", -1) == BuildConfig.VERSION_CODE
+    private fun markFailed() { prefs()?.edit()?.putInt("favNativeFail", BuildConfig.VERSION_CODE)?.apply() }
 }
