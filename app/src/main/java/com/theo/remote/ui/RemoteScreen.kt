@@ -1,5 +1,7 @@
 package com.theo.remote.ui
 
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+
 import com.theo.remote.peekAdjacent
 import com.theo.remote.retryVersion
 
@@ -698,6 +700,8 @@ private fun BottomNav(tab: Tab, backdrop: Backdrop, onLong: (Tab) -> Unit = {}, 
     com.theo.remote.Rewards.equipped.collectAsState().value
     val navFlags by com.theo.remote.Features.flags.collectAsState()
     val fifth = navFlags.rewards && com.theo.remote.Rewards.isOn("tab:fifth")
+    // barre « bulle » façon iOS : une loupe en verre qui déborde de la barre et glisse d'un onglet à l'autre
+    if (navFlags.navStyle == "bulle") { BubbleNav(tabs, tab, backdrop, tint, onLong, onTab); return }
     val slots = tabs.size + if (fifth) 1 else 0
     Box(
         Modifier
@@ -798,6 +802,141 @@ private fun BottomNav(tab: Tab, backdrop: Backdrop, onLong: (Tab) -> Unit = {}, 
                 }
             }
             } // fin de la zone intérieure (marge de 6 dp)
+        }
+    }
+}
+
+/**
+ * Barre d'onglets « bulle » (inspirée d'iOS 26) : une capsule de verre, et par-dessus une loupe en verre
+ * un peu plus haute que la barre. Elle glisse vers l'onglet touché en s'étirant, grossit et colore
+ * les icônes qu'elle survole. On peut aussi la faire glisser au doigt d'un onglet à l'autre.
+ */
+@Composable
+private fun BubbleNav(
+    tabs: List<Pair<Tab, Pair<androidx.compose.ui.graphics.vector.ImageVector, String>>>,
+    tab: Tab,
+    backdrop: Backdrop,
+    tint: Color?,
+    onLong: (Tab) -> Unit,
+    onTab: (Tab) -> Unit,
+) {
+    val haptic = rememberHaptic()
+    val flags by com.theo.remote.Features.flags.collectAsState()
+    val accent = tint ?: Ok
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val shape = RoundPill
+    val liquid = !flags.eco && android.os.Build.VERSION.SDK_INT >= 33
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(start = 18.dp, end = 18.dp, top = 2.dp, bottom = 6.dp),
+    ) {
+        BoxWithConstraints(Modifier.fillMaxWidth().height(76.dp)) {
+            val pad = 6.dp
+            val itemW = (maxWidth - pad * 2) / tabs.size
+            val itemPx = with(density) { itemW.toPx() }
+            val padPx = with(density) { pad.toPx() }
+            val index = tabs.indexOfFirst { it.first == tab }.coerceAtLeast(0)
+            val targetPx = itemPx * index
+            val lensX = remember { androidx.compose.animation.core.Animatable(targetPx) }
+            var dragging by remember { mutableStateOf(false) }
+            LaunchedEffect(targetPx, dragging) {
+                if (!dragging) lensX.animateTo(targetPx, spring(dampingRatio = 0.66f, stiffness = 360f))
+            }
+            val pressed by animateFloatAsState(if (dragging) 1f else 0f, spring(dampingRatio = 0.7f, stiffness = 500f), label = "lensPress")
+            // étirement selon la vitesse : la goutte s'allonge pendant qu'elle file
+            val stretch = (kotlin.math.abs(lensX.velocity) / (itemPx * 9f)).coerceIn(0f, 1f)
+
+            // la barre de verre
+            Box(
+                Modifier
+                    .align(Alignment.Center)
+                    .fillMaxWidth()
+                    .height(62.dp)
+                    .shadow(18.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
+                    .clip(shape),
+            ) {
+                BackdropBlur(backdrop, shape, cornerRadius = 31.dp, modifier = Modifier.matchParentSize())
+                Box(Modifier.matchParentSize().background(Ink.copy(alpha = 0.26f)).glass(shape, fill = 0.10f, edge = 0.22f))
+            }
+
+            // la loupe : plus large et plus haute que l'onglet, elle déborde de la barre
+            val baseW = itemW * 1.12f
+            val w = baseW * (1f + 0.38f * stretch + 0.10f * pressed)
+            val h = 76.dp * (1f - 0.12f * stretch + 0.04f * pressed)
+            val xDp = with(density) { (lensX.value + padPx).toDp() }
+            Box(
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .offset(x = xDp - (w - itemW) / 2)
+                    .width(w)
+                    .height(h),
+            ) {
+                if (liquid) LiquidGlass(
+                    backdrop, shape, cornerRadius = h / 2, modifier = Modifier.matchParentSize(),
+                    blur = 0.dp, depth = 16.dp, refraction = 10.dp, chroma = 0.25f + 0.45f * stretch, zoom = 1.18f, spec = 1.3f,
+                ) else Box(Modifier.matchParentSize().glass(shape, fill = 0.18f, edge = 0.3f))
+                Box(
+                    Modifier.matchParentSize().clip(shape)
+                        .background(Color.White.copy(alpha = 0.06f + 0.05f * pressed))
+                        .border(
+                            1.dp,
+                            androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.3f))),
+                            shape,
+                        ),
+                )
+            }
+
+            // les onglets (icône + nom), colorés et grossis quand la loupe passe dessus
+            Row(
+                Modifier
+                    .align(Alignment.Center)
+                    .fillMaxWidth()
+                    .height(62.dp)
+                    .padding(horizontal = pad)
+                    .pointerInput(tabs.size, itemPx) {
+                        detectHorizontalDragGestures(
+                            onDragStart = { o ->
+                                dragging = true
+                                scope.launch { lensX.snapTo((o.x - itemPx / 2).coerceIn(0f, itemPx * (tabs.size - 1))) }
+                            },
+                            onDragEnd = {
+                                val i = ((lensX.value + itemPx / 2) / itemPx).toInt().coerceIn(0, tabs.size - 1)
+                                dragging = false
+                                if (tabs[i].first != tab) { haptic(); onTab(tabs[i].first) }
+                            },
+                            onDragCancel = { dragging = false },
+                        ) { change, dx ->
+                            change.consume()
+                            scope.launch { lensX.snapTo((lensX.value + dx).coerceIn(0f, itemPx * (tabs.size - 1))) }
+                        }
+                    },
+            ) {
+                tabs.forEachIndexed { i, (t, iconLabel) ->
+                    val d = kotlin.math.abs(lensX.value - itemPx * i)
+                    val p = (1f - d / (itemPx * 0.8f)).coerceIn(0f, 1f)
+                    val c = androidx.compose.ui.graphics.lerp(Txt2, accent, p)
+                    val sc = 1f + 0.14f * p
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .bounceClick(pressedScale = 0.9f, onLongClick = { onLong(t) }) { if (t != tab) haptic(); onTab(t) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.graphicsLayer { scaleX = sc; scaleY = sc },
+                        ) {
+                            Icon(iconLabel.first, contentDescription = iconLabel.second, tint = c, modifier = Modifier.size(24.dp))
+                            Spacer(Modifier.height(2.dp))
+                            Text(iconLabel.second, color = c, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        }
+                    }
+                }
+            }
         }
     }
 }

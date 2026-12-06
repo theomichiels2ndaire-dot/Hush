@@ -187,6 +187,7 @@ fun StylePanel() {
         StyleChips(listOf("pochette" to "Couleur du son", "verre" to "Verre", "noir" to "Noir"), f.miniStyle) { Features.set(f.copy(miniStyle = it)) }
 
         StyleLabel("Barre d'onglets")
+        StyleChips(listOf("bulle" to "Bulle de verre", "classique" to "Classique"), f.navStyle) { Features.set(f.copy(navStyle = it)) }
         StyleToggle("Noms sous les icônes", "Accueil, Recherche, Biblio… écrits sous chaque icône", f.tabLabels) { Features.set(f.copy(tabLabels = it)) }
         StyleToggle("3 onglets seulement", "Stats et Cartes passent en boutons dans la Biblio", f.threeTabs) { Features.set(f.copy(threeTabs = it)) }
 
