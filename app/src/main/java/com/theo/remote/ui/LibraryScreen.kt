@@ -3,6 +3,7 @@ package com.theo.remote.ui
 import com.theo.remote.markShuffle
 import com.theo.remote.play
 import com.theo.remote.playPlaylist
+import com.theo.remote.spPlayLiked
 import com.theo.remote.playPlaylistFrom
 import com.theo.remote.playPlaylistShuffled
 import com.theo.remote.setShuffle
@@ -103,7 +104,7 @@ object PlaylistStore {
         }
     }
 
-    private fun diskFile(): java.io.File? = com.theo.remote.TidalRemote.appContext?.let { java.io.File(it.filesDir, "playlists_cache.json") }
+    private fun diskFile(): java.io.File? = com.theo.remote.TidalRemote.appContext?.let { java.io.File(it.filesDir, if (com.theo.remote.Svc.spotify) "playlists_cache_spotify.json" else "playlists_cache.json") }
 
     private suspend fun readDisk(): List<TidalApi.Playlist>? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         runCatching {
@@ -158,7 +159,7 @@ internal object PlaylistFull {
     private val inflight = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Deferred<List<TidalApi.Result>?>>()
     private val bg = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
 
-    fun key(id: String, fav: Boolean) = if (fav) "full_favorites" else "full_$id"
+    fun key(id: String, fav: Boolean) = if (fav) (if (com.theo.remote.Svc.spotify) "full_favorites_sp" else "full_favorites") else "full_$id"
 
     /** La playlist complète si elle est déjà en mémoire (sans rien charger). */
     fun inMemory(id: String): List<TidalApi.Result>? = mem[key(id, false)] ?: mem[key(id, true)]
@@ -283,14 +284,14 @@ fun LibraryScreen(s: TidalRemote.State, onOpen: (TidalApi.Playlist) -> Unit) {
             item {
                 val shape = Rounded(22)
                 Column(Modifier.fillMaxWidth().glass(shape).padding(18.dp)) {
-                    Text("Connecte ton compte Tidal", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text("Connecte ton compte ${com.theo.remote.Svc.name}", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "Pour retrouver tes playlists ici. Tu te connectes sur la page officielle de Tidal : Hush ne voit jamais ton mot de passe.",
+                        "Pour retrouver tes playlists ici. Tu te connectes sur la page officielle de ${com.theo.remote.Svc.name} : Hush ne voit jamais ton mot de passe.",
                         color = Txt2, fontSize = 13.sp, lineHeight = 20.sp,
                     )
                     Spacer(Modifier.height(16.dp))
-                    PillButton("Se connecter à Tidal") { TidalAuth.login(ctx) }
+                    PillButton("Se connecter à ${com.theo.remote.Svc.name}") { TidalAuth.login(ctx) }
                     authError?.let {
                         Spacer(Modifier.height(12.dp))
                         Text(it, color = Ko, fontSize = 13.sp, lineHeight = 18.sp)
@@ -342,7 +343,7 @@ fun LibraryScreen(s: TidalRemote.State, onOpen: (TidalApi.Playlist) -> Unit) {
                 Spacer(Modifier.height(4.dp))
                 Text("Reconnecte ton compte une fois pour donner ce droit à Hush.", color = Txt2, fontSize = 13.sp, lineHeight = 18.sp)
                 Spacer(Modifier.height(12.dp))
-                PillButton("Reconnecter Tidal", filled = false) { TidalAuth.logout(); PlaylistStore.clear(); TidalAuth.login(ctx) }
+                PillButton("Reconnecter ${com.theo.remote.Svc.name}", filled = false) { TidalAuth.logout(); PlaylistStore.clear(); TidalAuth.login(ctx) }
             }
         }
 
@@ -566,6 +567,12 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
 
     /** Playlist + fichiers locaux : on charge tout puis Hush enchaîne Tidal et local. */
     fun playMixed(shuffle: Boolean, startLocal: Int = -1, startTrack: String? = null, viaTidal: Boolean = true) {
+        // Spotify : Ma musique = tes Titres likés, lus par Spotify comme une playlist (suivant instantané)
+        if (com.theo.remote.Svc.spotify && isFav && startLocal < 0 && locals.isEmpty()) {
+            NowPlaylist.set(null)
+            TidalRemote.spPlayLiked(shuffle, startTrack?.takeIf { com.theo.remote.Svc.isSpotifyId(it) })
+            return
+        }
         // « Ma musique » : on demande d'abord à Tidal de la lire lui-même (suivant instantané), sinon Hush enchaîne
         if (viaTidal && isFav && startLocal < 0 && com.theo.remote.Features.flags.value.favNative) {
             val startTitle = startTrack?.let { id -> tracks.ifEmpty { preview }.firstOrNull { it.id == id }?.title }
@@ -954,7 +961,7 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
                             !isFav && locals.isEmpty() -> {
                                 NowPlaylist.set(p.id)
                                 val occ = all.take(at).count { it.title.equals(r.title, true) }
-                                TidalRemote.playPlaylistFrom(p.name, r.fullTitle, r.title, occ, p.id.takeIf { !isFav }) { playMixed(false, startTrack = r.id) }
+                                TidalRemote.playPlaylistFrom(p.name, r.fullTitle, r.title, occ, p.id.takeIf { !isFav }, trackId = r.id) { playMixed(false, startTrack = r.id) }
                             }
                             else -> playMixed(false, startTrack = r.id)
                         }

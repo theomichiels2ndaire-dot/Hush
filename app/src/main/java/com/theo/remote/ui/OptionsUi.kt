@@ -112,6 +112,28 @@ fun EssentialCard() {
             Text("L'essentiel", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Text("Ce que tu utilises tous les jours. Tout le reste est plus bas, rangé par thème.", color = Txt2, fontSize = 13.sp, lineHeight = 18.sp)
         }
+        // l'appli de musique que Hush pilote
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Appli de musique", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("spotify" to "Spotify", "tidal" to "Tidal").forEach { (v, l) ->
+                    val on = f.service == v || (v == "spotify" && f.service != "tidal")
+                    Box(
+                        Modifier.weight(1f).clip(PillShape).background(if (on) Txt else Color.White.copy(alpha = 0.07f))
+                            .bounceClick {
+                                if (!on) {
+                                    Features.set(f.copy(service = v))
+                                    PlaylistStore.clear()
+                                    com.theo.remote.TidalAuth.refresh()
+                                    com.theo.remote.TidalRemote.reattach()
+                                    com.theo.remote.TidalRemote.showToast("Hush pilote maintenant $l")
+                                }
+                            }.padding(vertical = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(l, color = if (on) Ink else Txt, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+                }
+            }
+        }
         OptionRow("Booster de basses", "Bouton dans le lecteur : touche pour monter d'un cran, maintiens et glisse pour choisir le niveau", f.bass) { Features.set(f.copy(bass = it)) }
         OptionRow("Mes notes", "Note tes sons et tes albums sur 5 étoiles", f.ratings) { Features.set(f.copy(ratings = it)) }
         OptionRow("Tes notes partout", "Tes étoiles à côté des sons dans les playlists, albums, recherche et file", f.ratingsEverywhere) { Features.set(f.copy(ratingsEverywhere = it)) }

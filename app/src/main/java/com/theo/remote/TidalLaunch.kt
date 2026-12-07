@@ -40,18 +40,21 @@ import java.util.Locale
 
 /** Comme playSequence, mais sans filtre : la liste est jouée telle quelle (trajet). */
 fun TidalRemote.playExact(list: List<Pair<String, String>>) {
+    if (Svc.spotify) return spPlayList(list)
     val first = list.firstOrNull() ?: return
     playTitle(first.first, first.second)
     _context.value = list.drop(1).take(80).map { Ctx(it.first, it.second) }
 }
 
 fun TidalRemote.play(result: TidalApi.Result) {
+    if (Svc.spotify) { if (Svc.isSpotifyId(result.id)) spPlayTrack(result.id, result.title) else spPlayTitle(result.title, result.artistLine); return }
     clearContext()
     launch(result.id, result.fullTitle, result.playQuery, result.artists.firstOrNull().orEmpty())
 }
 
 /** Relancer un titre de l'historique (titre + artiste tels que Tidal les affiche). */
 fun TidalRemote.playTitle(title: String, artist: String) {
+    if (Svc.spotify) return spPlayTitle(title, artist)
     clearContext()
     launch("$title|$artist", title, listOf(title, artist).filter { it.isNotBlank() }.joinToString(" "))
 }
@@ -61,6 +64,7 @@ fun TidalRemote.playTitle(title: String, artist: String) {
  * si Tidal ignore le lien, ou sans identifiant : recherche par nom.
  */
 fun TidalRemote.playPlaylist(name: String, id: String? = null, woke: Boolean = false) {
+    if (Svc.spotify) return spPlayPlaylist(name, id)
     clearContext()
     startingPlaylist()
     val c = tidal() ?: run {
@@ -159,7 +163,13 @@ internal fun TidalRemote.searchPlaylist(c: MediaController, name: String) {
  * la suite reste exactement l'ordre de la playlist. Si Tidal ne montre pas ce son dans sa file
  * (playlist très longue), [fallback] prend le relais.
  */
-fun TidalRemote.playPlaylistFrom(name: String, fullTitle: String, title: String, occurrence: Int, id: String? = null, keepShuffle: Boolean = false, fallback: () -> Unit) {
+fun TidalRemote.playPlaylistFrom(name: String, fullTitle: String, title: String, occurrence: Int, id: String? = null, keepShuffle: Boolean = false, trackId: String? = null, fallback: () -> Unit) {
+    // Spotify : la playlist démarre directement au son touché (sans passer par le premier)
+    if (Svc.spotify && trackId != null && Svc.isSpotifyId(trackId)) {
+        if (id == null) spPlayLiked(false, trackId) else spPlayPlaylist(name, id, trackId, shuffle = if (keepShuffle) null else false)
+        return
+    }
+    if (Svc.spotify) return fallback()
     val before = _state.value.queue.map { it.id to it.title }
     if (!keepShuffle) setShuffle(false)
     // Tidal démarre la playlist par son premier son avant qu'on saute au son touché :
@@ -210,12 +220,14 @@ fun TidalRemote.playPlaylistFrom(name: String, fullTitle: String, title: String,
 
 /** Playlist en aléatoire : on active l'aléatoire puis on la lance. */
 fun TidalRemote.playPlaylistShuffled(name: String, id: String? = null) {
+    if (Svc.spotify) return spPlayPlaylist(name, id, shuffle = true)
     setShuffle(true)
     main.postDelayed({ playPlaylist(name, id) }, 80)
 }
 
 /** Lance les sons d'un artiste (recherche « artiste » côté Tidal). */
 fun TidalRemote.playArtist(name: String) {
+    if (Svc.spotify) return spPlayArtist(name)
     clearContext()
     cancelLaunch(); playlistSentAt = 0L
     val c = tidal() ?: return log("Pas de session Tidal active — lance un son dans Tidal d'abord")
@@ -230,6 +242,7 @@ fun TidalRemote.playArtist(name: String) {
 
 /** Lance un album (recherche « album » côté Tidal). */
 fun TidalRemote.playAlbum(title: String, artist: String, id: String? = null) {
+    if (Svc.spotify) return spPlayAlbum(title, artist, id)
     clearContext()
     cancelLaunch(); playlistSentAt = 0L
     val c = tidal() ?: return log("Pas de session Tidal active — lance un son dans Tidal d'abord")
@@ -311,6 +324,7 @@ internal fun TidalRemote.whenTidalReady(then: (Boolean) -> Unit) {
 }
 
 internal fun TidalRemote.launch(id: String, expected: String, query: String, artist: String = "") {
+    if (Svc.spotify) { if (Svc.isSpotifyId(id)) spPlayTrack(id, expected) else spPlayTitle(expected, artist.ifBlank { query.removePrefix(expected).trim() }); return }
     Speed.start("lancement")
     val c = tidal() ?: run {
         // Tidal fermé entre deux sons : on le réveille et on réessaie une fois

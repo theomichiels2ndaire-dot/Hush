@@ -42,6 +42,7 @@ jobs:
         env:
           TIDAL_CLIENT_ID: ${{ secrets.TIDAL_CLIENT_ID }}
           TIDAL_CLIENT_SECRET: ${{ secrets.TIDAL_CLIENT_SECRET }}
+          SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
         run: |
           if [ -z "$TIDAL_CLIENT_ID" ] || [ -z "$TIDAL_CLIENT_SECRET" ]; then
             echo "::warning::Secrets Tidal absents : compilation pour vérifier, mais pas de version publiée."
@@ -49,7 +50,8 @@ jobs:
           else
             echo "PUBLISH=true" >> "$GITHUB_ENV"
           fi
-          printf 'tidal.clientId=%s\ntidal.clientSecret=%s\n' "$TIDAL_CLIENT_ID" "$TIDAL_CLIENT_SECRET" > local.properties
+          printf 'tidal.clientId=%s\ntidal.clientSecret=%s\nspotify.clientId=%s\n' "$TIDAL_CLIENT_ID" "$TIDAL_CLIENT_SECRET" "$SPOTIFY_CLIENT_ID" > local.properties
+          if [ -z "$SPOTIFY_CLIENT_ID" ]; then echo "::warning::Secret SPOTIFY_CLIENT_ID absent : la connexion Spotify ne marchera pas."; fi
 
       # Si un test casse, rien n'est publié
       - name: Tests

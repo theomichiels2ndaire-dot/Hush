@@ -34,7 +34,7 @@ import java.util.Locale
  */
 object TidalRemote {
 
-    const val TIDAL_PACKAGE = "com.aspiro.tidal"
+    val TIDAL_PACKAGE: String get() = Svc.pkg // Spotify ou Tidal selon les Réglages
 
     data class Track(
         val title: String,
@@ -82,7 +82,10 @@ object TidalRemote {
 
     /** Lit l'état « Ma musique » dans le libellé du bouton de Tidal (« Supprimer de… » = déjà ajouté). */
     internal fun favoriteFrom(pb: PlaybackState?): Boolean? {
-        val a = pb?.customActions?.firstOrNull { it.action == FAVORITE_ACTION } ?: return null
+        val a = pb?.customActions?.firstOrNull { it.action == FAVORITE_ACTION }
+            // Spotify : son bouton cœur (« Ajouter aux Titres likés » / « Retirer… »)
+            ?: pb?.customActions?.firstOrNull { Svc.spotify && (it.action.contains("collection", true) || it.action.contains("like", true) || it.action.contains("heart", true)) }
+            ?: return null
         val n = a.name?.toString()?.lowercase(Locale.ROOT) ?: return null
         return when {
             n.startsWith("supprimer") || n.startsWith("retirer") || n.startsWith("remove") || n.contains("delete") -> true
@@ -93,6 +96,7 @@ object TidalRemote {
 
     /** Ajoute / retire le son en cours de « Ma musique » sur Tidal. */
     fun toggleTidalFavorite(): Boolean {
+        if (Svc.spotify) return spToggleLike()
         val a = controller?.playbackState?.customActions?.firstOrNull { it.action == FAVORITE_ACTION } ?: return false
         controls?.sendCustomAction(a, null)
         _state.update { st -> st.copy(tidalFavorite = st.tidalFavorite?.not()) }
@@ -304,7 +308,8 @@ object TidalRemote {
 
 
 
-    internal fun hasPending() = _upNext.value.isNotEmpty() || MixQueue.hasNext() || _context.value.isNotEmpty()
+    internal fun hasPending() = if (Svc.spotify) MixQueue.hasNext() // Spotify gère sa file lui-même
+        else _upNext.value.isNotEmpty() || MixQueue.hasNext() || _context.value.isNotEmpty()
 
 
     /** Un son voisin, pour l'aperçu quand tu glisses le mini-lecteur (cover = lien, fichier ou null). */
@@ -642,6 +647,13 @@ object TidalRemote {
 
     /** Lance la radio Tidal « à partir de ce titre » (sons similaires). */
     fun playSimilar(): Boolean {
+        // Spotify enchaîne tout seul (lecture automatique) ; sinon des sons du même artiste
+        if (Svc.spotify) {
+            val artist = _state.value.track?.artist?.split(",", "&")?.firstOrNull()?.trim().orEmpty()
+            if (artist.isBlank()) return false
+            spPlayArtist(artist)
+            return true
+        }
         clearContext()
         val action = mixAction() ?: lastMixAction
         if (action != null) {
@@ -669,6 +681,7 @@ object TidalRemote {
     internal fun checkEndOfQueue() {
         if (LocalPlayer.active) return
         if (checkUpNext()) return
+        if (Svc.spotify) return // Spotify enchaîne tout seul (lecture automatique)
         val st = _state.value
         val t = st.track ?: return
         if (t.durationMs <= 0) return
@@ -1048,7 +1061,7 @@ object TidalRemote {
         val st = _state.value
         val before = st.track?.let { "${it.title}|${it.artist}" }
         // 2) Tidal sait qu'il n'a rien après → directement des sons similaires
-        val knownLast = st.queue.isNotEmpty() && st.queue.lastOrNull()?.id == st.activeQueueId
+        val knownLast = !Svc.spotify && st.queue.isNotEmpty() && st.queue.lastOrNull()?.id == st.activeQueueId
         if (knownLast) {
             playSimilar()
             return

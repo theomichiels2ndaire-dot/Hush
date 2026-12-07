@@ -27,6 +27,8 @@ android {
         }
         buildConfigField("String", "TIDAL_CLIENT_ID", "\"${local.getProperty("tidal.clientId", "")}\"")
         buildConfigField("String", "TIDAL_CLIENT_SECRET", "\"${local.getProperty("tidal.clientSecret", "")}\"")
+        // Spotify (connexion PKCE : juste l'identifiant, pas de secret)
+        buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"${local.getProperty("spotify.clientId", "")}\"")
     }
 
     // Sur GitHub : on signe avec la clé de l'Android Studio de Theo (déchiffrée par la compilation),

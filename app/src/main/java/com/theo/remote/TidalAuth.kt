@@ -27,12 +27,19 @@ import java.security.SecureRandom
  */
 object TidalAuth {
 
-    const val REDIRECT_URI = "hush://auth"
-    private const val SCOPES = "user.read collection.read collection.write playlists.read playlists.write"
-    private const val AUTHORIZE = "https://login.tidal.com/authorize"
-    private const val TOKEN = "https://auth.tidal.com/v1/oauth2/token"
+    // Spotify ou Tidal selon les Réglages : chaque service garde sa propre connexion
+    private const val SP_REDIRECT = "http://127.0.0.1:8888/callback"
+    private const val SP_SCOPES = "user-read-private user-library-read user-library-modify playlist-read-private playlist-read-collaborative " +
+        "playlist-modify-private playlist-modify-public user-read-playback-state user-modify-playback-state user-read-currently-playing user-read-recently-played"
+    val REDIRECT_URI: String get() = if (Svc.spotify) SP_REDIRECT else "hush://auth"
+    private val SCOPES: String get() = if (Svc.spotify) SP_SCOPES else "user.read collection.read collection.write playlists.read playlists.write"
+    private val AUTHORIZE: String get() = if (Svc.spotify) "https://accounts.spotify.com/authorize" else "https://login.tidal.com/authorize"
+    private val TOKEN: String get() = if (Svc.spotify) "https://accounts.spotify.com/api/token" else "https://auth.tidal.com/v1/oauth2/token"
+    private val CLIENT_ID: String get() = if (Svc.spotify) BuildConfig.SPOTIFY_CLIENT_ID else BuildConfig.TIDAL_CLIENT_ID
 
-    private var prefs: SharedPreferences? = null
+    private var tdPrefs: SharedPreferences? = null
+    private var spPrefs: SharedPreferences? = null
+    private val prefs: SharedPreferences? get() = if (Svc.spotify) spPrefs else tdPrefs
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private val _loggedIn = MutableStateFlow(false)
@@ -47,12 +54,21 @@ object TidalAuth {
     val canWrite: StateFlow<Boolean> = _canWrite.asStateFlow()
 
     fun init(context: Context) {
-        if (prefs != null) return
-        val p = context.applicationContext.getSharedPreferences("hush_auth", Context.MODE_PRIVATE)
-        prefs = p
-        _loggedIn.value = p.getString("refresh", null) != null || p.getString("access", null) != null
-        _canWrite.value = p.getString("scopes", "")!!.contains("playlists.write")
+        if (tdPrefs != null) return
+        tdPrefs = context.applicationContext.getSharedPreferences("hush_auth", Context.MODE_PRIVATE)
+        spPrefs = context.applicationContext.getSharedPreferences("hush_auth_spotify", Context.MODE_PRIVATE)
+        refresh()
     }
+
+    /** Remet l'état de connexion à jour (après un changement d'appli de musique). */
+    fun refresh() {
+        val p = prefs ?: return
+        _loggedIn.value = p.getString("refresh", null) != null || p.getString("access", null) != null
+        _canWrite.value = canWriteFrom(p.getString("scopes", "")!!)
+        _error.value = null
+    }
+
+    private fun canWriteFrom(scopes: String) = scopes.contains("playlists.write") || scopes.contains("playlist-modify")
 
     /** [extra] : droits en plus (ex. « playback entitlements.read » pour le test de lecture directe). */
     fun login(context: Context, extra: String = "") {
@@ -65,13 +81,64 @@ object TidalAuth {
 
         val url = AUTHORIZE +
             "?response_type=code" +
-            "&client_id=${enc(BuildConfig.TIDAL_CLIENT_ID)}" +
+            "&client_id=${enc(CLIENT_ID)}" +
             "&redirect_uri=${enc(REDIRECT_URI)}" +
             "&scope=${enc((SCOPES + " " + extra).trim())}" +
             "&code_challenge_method=S256" +
             "&code_challenge=$challenge" +
             "&state=$state"
+        if (Svc.spotify) {
+            if (BuildConfig.SPOTIFY_CLIENT_ID.isBlank()) { _error.value = "Identifiant Spotify manquant : ajoute le secret SPOTIFY_CLIENT_ID sur GitHub"; return }
+            listenLoopback(context.applicationContext)
+        }
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    private var server: java.net.ServerSocket? = null
+
+    /**
+     * Spotify renvoie vers http://127.0.0.1:8888/callback (adresse locale autorisée par Spotify) :
+     * Hush écoute ce port le temps de la connexion, récupère le code et affiche « c'est bon ».
+     */
+    private fun listenLoopback(app: Context) {
+        runCatching { server?.close() }
+        val ss = runCatching { java.net.ServerSocket(8888, 4, java.net.InetAddress.getByName("127.0.0.1")) }.getOrNull()
+            ?: run { _error.value = "Impossible d'attendre la réponse de Spotify (port 8888 occupé), réessaie"; return }
+        server = ss
+        Thread {
+            try {
+                ss.soTimeout = 5 * 60_000
+                repeat(6) {
+                    ss.accept().use { sock ->
+                        sock.soTimeout = 5000
+                        val line = runCatching { sock.getInputStream().bufferedReader().readLine() }.getOrNull().orEmpty()
+                        val path = line.split(" ").getOrNull(1).orEmpty()
+                        if (!path.startsWith("/callback")) return@use
+                        val ok = !path.contains("error=")
+                        val html = "<html><head><meta name='viewport' content='width=device-width'></head>" +
+                            "<body style='background:#000;color:#fff;font-family:sans-serif;text-align:center;padding-top:30vh'>" +
+                            "<h2>${if (ok) "Hush est connecté à Spotify" else "Connexion refusée"}</h2><p>Tu peux revenir dans Hush.</p></body></html>"
+                        val bytes = html.toByteArray()
+                        val out = sock.getOutputStream()
+                        out.write("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray())
+                        out.write(bytes); out.flush()
+                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            handleRedirect(Uri.parse("http://127.0.0.1:8888$path"))
+                            runCatching {
+                                app.packageManager.getLaunchIntentForPackage(app.packageName)?.let {
+                                    app.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+                                }
+                            }
+                        }
+                        throw java.io.EOFException("fini") // une seule réponse suffit
+                    }
+                }
+            } catch (_: Exception) {
+            } finally {
+                runCatching { ss.close() }
+                if (server === ss) server = null
+            }
+        }.start()
     }
 
     fun logout() {
@@ -82,11 +149,11 @@ object TidalAuth {
 
     /** Appelé quand Tidal renvoie vers hush://auth?code=… */
     fun handleRedirect(uri: Uri) {
-        if (uri.scheme != "hush") return
+        if (uri.scheme != "hush" && !(uri.scheme == "http" && uri.host == "127.0.0.1")) return
         val p = prefs ?: return
         val err = uri.getQueryParameter("error")
         if (err != null) {
-            _error.value = "Connexion refusée par Tidal : ${uri.getQueryParameter("error_description") ?: err}"
+            _error.value = "Connexion refusée par ${Svc.name} : ${uri.getQueryParameter("error_description") ?: err}"
             return
         }
         val code = uri.getQueryParameter("code") ?: return
@@ -98,7 +165,7 @@ object TidalAuth {
         scope.launch {
             try {
                 val body = "grant_type=authorization_code" +
-                    "&client_id=${enc(BuildConfig.TIDAL_CLIENT_ID)}" +
+                    "&client_id=${enc(CLIENT_ID)}" +
                     "&code=${enc(code)}" +
                     "&redirect_uri=${enc(REDIRECT_URI)}" +
                     "&code_verifier=${enc(verifier)}"
@@ -122,7 +189,7 @@ object TidalAuth {
         }
         return try {
             val body = "grant_type=refresh_token" +
-                "&client_id=${enc(BuildConfig.TIDAL_CLIENT_ID)}" +
+                "&client_id=${enc(CLIENT_ID)}" +
                 "&refresh_token=${enc(refresh)}"
             saveTokens(postToken(body))
             p.getString("access", null)!!
@@ -149,13 +216,14 @@ object TidalAuth {
         val granted = j.optString("scope").ifBlank { if (initial) (p.getString("asked", null) ?: SCOPES) else p.getString("scopes", "")!! }
         e.putString("scopes", granted)
         e.apply()
-        _canWrite.value = granted.contains("playlists.write")
+        _canWrite.value = canWriteFrom(granted)
     }
 
     private suspend fun postToken(form: String): JSONObject = withContext(Dispatchers.IO) {
         // D'abord comme appli « publique » (PKCE seul), sinon avec le secret
         val first = post(form, withSecret = false)
         if (first.first in 200..299) return@withContext JSONObject(first.second)
+        if (Svc.spotify) throw TidalApi.ApiException("Spotify a refusé la connexion (${first.first}) ${first.second.take(160)}")
         val second = post(form, withSecret = true)
         if (second.first in 200..299) return@withContext JSONObject(second.second)
         throw TidalApi.ApiException("Tidal a refusé la connexion (${second.first}) ${second.second.take(160)}")

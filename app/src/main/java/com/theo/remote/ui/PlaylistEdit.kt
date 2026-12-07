@@ -255,14 +255,14 @@ fun PlaylistPicker() {
                 Spacer(Modifier.height(Space.xs))
                 when {
                     !loggedIn -> {
-                        Text("Connecte ton compte Tidal (onglet Biblio) pour gérer tes playlists.", color = Txt2, fontSize = 13.sp)
+                        Text("Connecte ton compte ${com.theo.remote.Svc.name} (onglet Biblio) pour gérer tes playlists.", color = Txt2, fontSize = 13.sp)
                     }
                     !canWrite -> {
                         Text(
                             "Hush doit avoir le droit de modifier tes playlists. Reconnecte ton compte une fois pour l'autoriser.",
                             color = Txt2, fontSize = 13.sp, lineHeight = 20.sp,
                         )
-                        PillButton("Reconnecter Tidal") { PlaylistEdit.close(); TidalAuth.logout(); PlaylistStore.clear(); TidalAuth.login(ctx) }
+                        PillButton("Reconnecter ${com.theo.remote.Svc.name}") { PlaylistEdit.close(); TidalAuth.logout(); PlaylistStore.clear(); TidalAuth.login(ctx) }
                     }
                     else -> {
                         NewPlaylistRow { name -> PlaylistEdit.createWith(name, last) }

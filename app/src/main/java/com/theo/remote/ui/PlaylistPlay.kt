@@ -8,6 +8,7 @@ import com.theo.remote.TidalApi
 import com.theo.remote.TidalRemote
 import com.theo.remote.markShuffle
 import com.theo.remote.playPlaylist
+import com.theo.remote.spPlayLiked
 import com.theo.remote.playPlaylistShuffled
 import com.theo.remote.setShuffle
 
@@ -25,6 +26,10 @@ object PlaylistPlay {
                 NowPlaylist.set(id)
                 if (shuffle) TidalRemote.playPlaylistShuffled(name, id) else { TidalRemote.setShuffle(false); TidalRemote.playPlaylist(name, id) }
             }
+            return
+        }
+        if (favorites && com.theo.remote.Svc.spotify) {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { TidalRemote.spPlayLiked(shuffle) }
             return
         }
         if (favorites && f.favNative) {

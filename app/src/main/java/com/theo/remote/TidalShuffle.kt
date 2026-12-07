@@ -75,6 +75,7 @@ internal fun TidalRemote.shuffleAction() =
  * (ex. « ic_shuffle_on » / « ic_shuffle_off »). null = impossible à savoir.
  */
 internal fun TidalRemote.tidalShuffleOn(): Boolean? {
+    if (Svc.spotify) return null
     val a = shuffleAction() ?: return null
     val name = try {
         appContext?.packageManager?.getResourcesForApplication(TIDAL_PACKAGE)?.getResourceEntryName(a.icon)
@@ -107,6 +108,7 @@ internal fun TidalRemote.enforceShuffle() {
 
 /** Applique un choix fait par toi dans Hush. */
 internal fun TidalRemote.applyShuffle(on: Boolean) {
+    if (Svc.spotify) return spShuffle(on)
     val c = compat
     val supportsStandard = ((c?.playbackState?.actions ?: 0) and PlaybackStateCompat.ACTION_SET_SHUFFLE_MODE) != 0L
     if (supportsStandard && c != null) {

@@ -44,6 +44,7 @@ internal fun TidalRemote.saveUpNext() {
 }
 
 fun TidalRemote.addToQueue(r: TidalApi.Result) {
+    if (Svc.spotify) return spQueue(listOf(r)) // directement dans la file de Spotify
     _upNext.update { it + r }
     saveUpNext()
     showToast("Ajouté à la file : ${r.fullTitle}")
@@ -51,6 +52,7 @@ fun TidalRemote.addToQueue(r: TidalApi.Result) {
 
 /** Remplace la file « À suivre » d'un coup (ex. lire tes favoris). */
 fun TidalRemote.replaceQueue(list: List<TidalApi.Result>) {
+    if (Svc.spotify) return spQueue(list)
     _upNext.value = list
     saveUpNext()
 }
@@ -137,6 +139,7 @@ internal fun TidalRemote.resumeTarget(shuffle: Boolean): TidalRemote.Resume? {
  * les autres deviennent « la suite de ta lecture » (Mix du jour, humeur, dormir…).
  */
 fun TidalRemote.playSequence(list: List<Pair<String, String>>) {
+    if (Svc.spotify) return spPlayList(list)
     val first = list.firstOrNull() ?: return
     playTitle(first.first, first.second)
     // anti-répétition : on évite les sons déjà passés ces 2 dernières heures

@@ -57,9 +57,10 @@ object TidalApi {
     private var token: String? = null
     private var tokenExpiresAt = 0L
 
-    val isConfigured get() = BuildConfig.TIDAL_CLIENT_ID.isNotBlank() && BuildConfig.TIDAL_CLIENT_SECRET.isNotBlank()
+    val isConfigured get() = if (Svc.spotify) SpotifyApi.isConfigured else BuildConfig.TIDAL_CLIENT_ID.isNotBlank() && BuildConfig.TIDAL_CLIENT_SECRET.isNotBlank()
 
     suspend fun search(query: String): List<Result> = withContext(Dispatchers.IO) {
+        if (Svc.spotify) return@withContext SpotifyApi.search(query)
         if (!isConfigured) throw ApiException("Identifiants Tidal manquants dans local.properties")
         val q = URLEncoder.encode(query.trim(), "UTF-8")
         val include = URLEncoder.encode("tracks,tracks.artists,tracks.albums,tracks.albums.coverArt", "UTF-8")
@@ -76,6 +77,7 @@ object TidalApi {
 
     /** Recherche complète : titres, artistes, albums et playlists, en un seul appel. */
     suspend fun searchAll(query: String): SearchAll = withContext(Dispatchers.IO) {
+        if (Svc.spotify) return@withContext SpotifyApi.searchAll(query)
         if (!isConfigured) throw ApiException("Identifiants Tidal manquants dans local.properties")
         val q = URLEncoder.encode(query.trim(), "UTF-8")
         val full = URLEncoder.encode("tracks,tracks.artists,tracks.albums,tracks.albums.coverArt,artists,artists.profileArt,albums,albums.artists,albums.coverArt,playlists,playlists.coverArt", "UTF-8")
@@ -183,6 +185,7 @@ object TidalApi {
 
     /** Trouve un artiste par son nom (pour ouvrir sa page depuis le lecteur). */
     suspend fun findArtist(name: String): Artist? = withContext(Dispatchers.IO) {
+        if (Svc.spotify) return@withContext SpotifyApi.findArtist(name)
         val q = URLEncoder.encode(name.trim(), "UTF-8")
         val root = get("$API/searchResults?filter%5Bquery%5D=$q&countryCode=$COUNTRY&include=artists,artists.profileArt")
         val byKey = index(root)
@@ -192,6 +195,7 @@ object TidalApi {
 
     /** Trouve un album par son titre (+ artiste). */
     suspend fun findAlbum(title: String, artist: String): Album? = withContext(Dispatchers.IO) {
+        if (Svc.spotify) return@withContext SpotifyApi.findAlbum(title, artist)
         val q = URLEncoder.encode("$title $artist".trim(), "UTF-8")
         val root = get("$API/searchResults?filter%5Bquery%5D=$q&countryCode=$COUNTRY&include=albums,albums.coverArt,albums.artists")
         val byKey = index(root)
@@ -206,6 +210,7 @@ object TidalApi {
      * dans coverArt (ou suggestedCoverArts). Renvoie (adresse du .mp4 ou null, ce qu'on a vu — pour le diagnostic).
      */
     suspend fun videoCover(albumId: String): Pair<String?, String> = withContext(Dispatchers.IO) {
+        if (Svc.spotify) return@withContext (null to "Spotify")
         val seen = ArrayList<String>()
         fun scan(root: JSONObject): String? {
             val included = root.optJSONArray("included") ?: return null
@@ -238,6 +243,7 @@ object TidalApi {
 
     /** Page artiste : photo, sons populaires, albums. */
     suspend fun artistPage(artist: Artist): ArtistPage = withContext(Dispatchers.IO) {
+        if (Svc.spotify) return@withContext SpotifyApi.artistPage(artist)
         artistCache[artist.id]?.let { return@withContext it }
         val saved = loadDetail("artist", artist.id, ::parseArtistPage)
         if (saved != null && saved.second < DETAIL_FRESH_MS) return@withContext saved.first.also { artistCache[artist.id] = it }
@@ -281,6 +287,7 @@ object TidalApi {
 
     /** Page album : pochette, infos, liste des titres. */
     suspend fun albumPage(album: Album): AlbumPage = withContext(Dispatchers.IO) {
+        if (Svc.spotify) return@withContext SpotifyApi.albumPage(album)
         albumCache[album.id]?.let { return@withContext it }
         val saved = loadDetail("album", album.id, ::parseAlbumPage)
         if (saved != null && saved.second < DETAIL_FRESH_MS) return@withContext saved.first.also { albumCache[album.id] = it }
@@ -319,6 +326,7 @@ object TidalApi {
 
     /** Qualités disponibles pour un son (cherché par titre + artiste dans le catalogue). */
     suspend fun qualityOf(title: String, artist: String): List<String> {
+        if (Svc.spotify) return emptyList()
         val key = "$title|$artist"
         qualityCache[key]?.let { return it }
         if (!isConfigured) return emptyList()
@@ -341,6 +349,7 @@ object TidalApi {
 
     /** Tes playlists (créées et ajoutées) dans ta collection Tidal. */
     suspend fun myPlaylists(): List<Playlist> = withContext(Dispatchers.IO) {
+        if (Svc.spotify) return@withContext SpotifyApi.myPlaylists()
         val pages = userPages(
             "$API/userCollectionPlaylists/me/relationships/items?countryCode=$COUNTRY&include=items,items.coverArt",
             fallback = "$API/userCollectionPlaylists/me/relationships/items?countryCode=$COUNTRY&include=items",
@@ -367,6 +376,7 @@ object TidalApi {
     data class TrackPage(val tracks: List<Result>, val next: String?)
 
     suspend fun playlistPage(id: String, next: String? = null): TrackPage = withContext(Dispatchers.IO) {
+        if (Svc.spotify) return@withContext SpotifyApi.playlistPage(id, next)
         val base = "$API/playlists/$id/relationships/items?countryCode=$COUNTRY"
         val page = if (next != null) userGet(next) else try {
             userGet("$base&include=items,items.artists,items.albums,items.albums.coverArt")
@@ -382,6 +392,7 @@ object TidalApi {
      * Ils n'apparaissent pas dans la liste normale : on les retrouve ici pour pouvoir les enlever.
      */
     suspend fun playlistUnavailable(id: String): List<Result> = withContext(Dispatchers.IO) {
+        if (Svc.spotify) return@withContext emptyList()
         val out = ArrayList<Result>()
         var url: String? = "$API/playlists/$id/relationships/items?countryCode=$COUNTRY&include=items,items.artists"
         var pages = 0
@@ -472,12 +483,14 @@ object TidalApi {
     /** Une page de tes titres favoris (les plus récents d'abord). */
     /** Sons similaires à un titre (relation « similarTracks » du catalogue). */
     suspend fun similarTracks(trackId: String): List<Result> = withContext(Dispatchers.IO) {
+        if (Svc.spotify) return@withContext SpotifyApi.similarTracks(trackId)
         val root = get("$API/tracks/$trackId/relationships/similarTracks?countryCode=$COUNTRY&include=similarTracks,similarTracks.artists,similarTracks.albums,similarTracks.albums.coverArt")
         tracksFrom(root.optJSONArray("data") ?: JSONArray(), index(root))
     }
 
     /** Sons populaires d'un artiste (sans la page complète). */
     suspend fun artistTopTracks(artistId: String): List<Result> = withContext(Dispatchers.IO) {
+        if (Svc.spotify) return@withContext emptyList()
         val root = get("$API/artists/$artistId/relationships/tracks?countryCode=$COUNTRY&include=tracks,tracks.artists,tracks.albums,tracks.albums.coverArt")
         tracksFrom(root.optJSONArray("data") ?: JSONArray(), index(root))
     }
@@ -485,6 +498,7 @@ object TidalApi {
     /** Artistes proches (relation « similarArtists »). */
     /** Les artistes proches, avec nom et photo (pour « Les fans écoutent aussi »). */
     suspend fun similarArtistsFull(artistId: String, max: Int = 8): List<Artist> = withContext(Dispatchers.IO) {
+        if (Svc.spotify) return@withContext emptyList()
         val ids = runCatching { similarArtists(artistId) }.getOrDefault(emptyList()).take(max)
         kotlinx.coroutines.coroutineScope {
             ids.map { id ->
@@ -502,6 +516,7 @@ object TidalApi {
     fun bigPicture(url: String?): String? = url?.replace(Regex("/\\d+x\\d+\\.(jpg|png|webp)$"), "/750x750.$1")
 
     suspend fun similarArtists(artistId: String): List<String> = withContext(Dispatchers.IO) {
+        if (Svc.spotify) return@withContext emptyList()
         val root = get("$API/artists/$artistId/relationships/similarArtists?countryCode=$COUNTRY")
         val d = root.optJSONArray("data") ?: JSONArray()
         (0 until d.length()).mapNotNull { d.optJSONObject(it)?.optString("id")?.ifBlank { null } }
@@ -513,6 +528,7 @@ object TidalApi {
      * sans ce qui est déjà dans la playlist ni ce qu'on t'a déjà proposé ([exclude]).
      */
     suspend fun playlistRecommendations(tracks: List<Result>, count: Int = 10, exclude: Set<String> = emptySet()): List<Result> = withContext(Dispatchers.IO) {
+        if (Svc.spotify) return@withContext emptyList()
         if (tracks.isEmpty()) return@withContext emptyList()
         fun k(r: Result) = (r.title.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "") + "|" + (r.artists.firstOrNull() ?: "").lowercase())
         val have = tracks.map { it.id }.toHashSet()
@@ -551,6 +567,7 @@ object TidalApi {
     }
 
     suspend fun favoritesPage(next: String? = null): TrackPage = withContext(Dispatchers.IO) {
+        if (Svc.spotify) return@withContext SpotifyApi.favoritesPage(next)
         val inc = "include=items,items.artists,items.albums,items.albums.coverArt"
         val page = if (next != null) userGet(next) else {
             val tries = listOf(
@@ -575,6 +592,7 @@ object TidalApi {
 
     /** Crée une playlist (privée, accessible par lien) et renvoie-la. */
     suspend fun createPlaylist(name: String, description: String? = null): Playlist = withContext(Dispatchers.IO) {
+        if (Svc.spotify) return@withContext SpotifyApi.createPlaylist(name, description)
         val attrs = JSONObject().put("name", name).put("accessType", "UNLISTED")
         if (!description.isNullOrBlank()) attrs.put("description", description)
         val body = JSONObject().put("data", JSONObject().put("type", "playlists").put("attributes", attrs))
@@ -584,6 +602,7 @@ object TidalApi {
     }
 
     suspend fun renamePlaylist(id: String, name: String) = withContext(Dispatchers.IO) {
+        if (Svc.spotify) return@withContext SpotifyApi.renamePlaylist(id, name)
         val body = JSONObject().put(
             "data",
             JSONObject().put("type", "playlists").put("id", id).put("attributes", JSONObject().put("name", name)),
@@ -593,6 +612,7 @@ object TidalApi {
     }
 
     suspend fun deletePlaylist(id: String) = withContext(Dispatchers.IO) {
+        if (Svc.spotify) return@withContext SpotifyApi.deletePlaylist(id)
         userSend("DELETE", "$API/playlists/$id", null)
         Unit
     }
@@ -620,6 +640,7 @@ object TidalApi {
      * ceux qui y sont déjà sont ignorés (et on le dit).
      */
     suspend fun addToPlaylist(id: String, trackIds: List<String>, checkExisting: Boolean = true) = withContext(Dispatchers.IO) {
+        if (Svc.spotify) return@withContext SpotifyApi.addToPlaylist(id, trackIds, checkExisting)
         val wanted = trackIds.distinct()
         val existing = if (checkExisting && Features.flags.value.noDuplicates) runCatching { playlistTrackIds(id) }.getOrNull() else null
         val toAdd = if (existing == null) wanted else wanted.filter { it !in existing }
@@ -638,6 +659,7 @@ object TidalApi {
 
     /** Vide une playlist (tous ses sons), sans la supprimer. Échoue si elle n'existe plus. */
     suspend fun clearPlaylist(id: String) = withContext(Dispatchers.IO) {
+        if (Svc.spotify) return@withContext SpotifyApi.clearPlaylist(id)
         playlistIds.remove(id)
         val items = ArrayList<Pair<String, String>>()
         var url: String? = "$API/playlists/$id/relationships/items?countryCode=$COUNTRY"
@@ -659,6 +681,7 @@ object TidalApi {
     }
 
     suspend fun removeFromPlaylist(id: String, tracks: List<Result>) = withContext(Dispatchers.IO) {
+        if (Svc.spotify) return@withContext SpotifyApi.removeFromPlaylist(id, tracks)
         playlistIds.remove(id)
         val data = JSONArray()
         tracks.forEach { r ->
@@ -704,6 +727,7 @@ object TidalApi {
 
     /** Albums récents (moins de `days` jours) d'un artiste. */
     suspend fun recentReleases(artistName: String, days: Int = 120): List<Album> = withContext(Dispatchers.IO) {
+        if (Svc.spotify) return@withContext SpotifyApi.recentReleases(artistName, days)
         val artist = findArtist(artistName) ?: return@withContext emptyList()
         if (n(artist.name) != n(artistName)) return@withContext emptyList()
         val base = "$API/artists/${artist.id}/relationships/albums?countryCode=$COUNTRY&include=albums,albums.coverArt,albums.artists"
@@ -729,6 +753,7 @@ object TidalApi {
 
     /** Albums annoncés d'un artiste (date de sortie dans le futur, jusqu'à un an), si Tidal les a déjà. */
     suspend fun upcomingReleases(artistName: String): List<Album> = withContext(Dispatchers.IO) {
+        if (Svc.spotify) return@withContext emptyList()
         val artist = findArtist(artistName) ?: return@withContext emptyList()
         if (n(artist.name) != n(artistName)) return@withContext emptyList()
         val base = "$API/artists/${artist.id}/relationships/albums?countryCode=$COUNTRY&include=albums,albums.coverArt,albums.artists"

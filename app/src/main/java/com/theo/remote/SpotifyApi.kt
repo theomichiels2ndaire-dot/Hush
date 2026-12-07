@@ -1,0 +1,351 @@
+package com.theo.remote
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+
+/**
+ * L'API web officielle de Spotify (ton compte, connexion PKCE). Elle renvoie les mêmes objets que
+ * TidalApi, pour que tout le reste de Hush marche pareil. Et elle pilote l'appli Spotify :
+ * lancer une playlist au bon son, ajouter à la file d'attente, aléatoire, j'aime.
+ */
+object SpotifyApi {
+    private const val API = "https://api.spotify.com/v1"
+
+    val isConfigured get() = BuildConfig.SPOTIFY_CLIENT_ID.isNotBlank()
+
+    // ------------------------------------------------------------------ requêtes
+
+    private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
+
+    /** Requête sur ton compte ; renvoie le code HTTP et le JSON (ou null). */
+    private suspend fun call(method: String, url: String, body: Any? = null, attempt: Int = 0, retry: Boolean = true): Pair<Int, JSONObject?> =
+        withContext(Dispatchers.IO) {
+            val token = TidalAuth.accessToken()
+            val c = URL(if (url.startsWith("http")) url else API + url).openConnection() as HttpURLConnection
+            c.requestMethod = method
+            c.setRequestProperty("Authorization", "Bearer $token")
+            c.setRequestProperty("Accept", "application/json")
+            c.connectTimeout = 10_000
+            c.readTimeout = 20_000
+            if (body != null) {
+                c.doOutput = true
+                c.setRequestProperty("Content-Type", "application/json")
+                c.outputStream.use { it.write(body.toString().toByteArray()) }
+            } else if (method == "PUT" || method == "POST") {
+                c.doOutput = true
+                c.setRequestProperty("Content-Length", "0")
+                c.outputStream.use { }
+            }
+            val code = c.responseCode
+            if (code == 429 && attempt < 4) {
+                val wait = c.getHeaderField("Retry-After")?.toLongOrNull()?.times(1000) ?: (1000L shl attempt)
+                delay(wait.coerceIn(500, 10_000))
+                return@withContext call(method, url, body, attempt + 1, retry)
+            }
+            if (code == 401 && retry) {
+                TidalAuth.invalidate()
+                return@withContext call(method, url, body, attempt, retry = false)
+            }
+            val text = runCatching { (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.readText() }.getOrNull().orEmpty()
+            code to (if (text.isBlank()) null else runCatching { JSONObject(text) }.getOrNull())
+        }
+
+    private suspend fun get(url: String): JSONObject {
+        val (code, j) = call("GET", url)
+        if (code !in 200..299) throw TidalApi.ApiException(errorText(code, j))
+        return j ?: JSONObject()
+    }
+
+    private suspend fun send(method: String, url: String, body: Any? = null): JSONObject? {
+        val (code, j) = call(method, url, body)
+        if (code !in 200..299) throw TidalApi.ApiException(errorText(code, j))
+        return j
+    }
+
+    private fun errorText(code: Int, j: JSONObject?): String {
+        val msg = j?.optJSONObject("error")?.optString("message").orEmpty()
+        return when {
+            code == 403 && msg.contains("premium", true) -> "Spotify demande un compte Premium"
+            code == 403 -> "Spotify refuse ($msg) : reconnecte ton compte dans les Réglages"
+            code == 404 && msg.contains("device", true) -> "Spotify n'est ouvert sur aucun appareil"
+            else -> "Spotify a répondu $code ${msg.take(120)}"
+        }
+    }
+
+    // ------------------------------------------------------------------ conversions
+
+    private fun images(o: JSONObject?): String? = o?.optJSONArray("images")?.optJSONObject(0)?.optString("url")?.ifBlank { null }
+
+    fun trackFrom(t: JSONObject, albumOverride: JSONObject? = null, addedAt: Long? = null): TidalApi.Result? {
+        if (t.optString("type", "track") != "track") return null
+        val id = t.optString("id").ifBlank { return null }
+        val album = albumOverride ?: t.optJSONObject("album")
+        val arts = t.optJSONArray("artists") ?: JSONArray()
+        return TidalApi.Result(
+            id = id,
+            title = t.optString("name"),
+            version = null,
+            artists = (0 until arts.length()).map { arts.getJSONObject(it).optString("name") }.filter { it.isNotBlank() },
+            album = album?.optString("name"),
+            coverUrl = images(album),
+            durationMs = t.optLong("duration_ms"),
+            explicit = t.optBoolean("explicit"),
+            artistIds = (0 until arts.length()).map { arts.getJSONObject(it).optString("id") },
+            albumId = album?.optString("id")?.ifBlank { null },
+            itemId = t.optString("uri").ifBlank { "spotify:track:$id" },
+            addedAt = addedAt,
+        )
+    }
+
+    private fun artistFrom(a: JSONObject) = TidalApi.Artist(a.optString("id"), a.optString("name"), images(a))
+
+    private fun albumFrom(a: JSONObject): TidalApi.Album {
+        val arts = a.optJSONArray("artists")
+        val date = a.optString("release_date").ifBlank { null }
+        return TidalApi.Album(
+            id = a.optString("id"),
+            title = a.optString("name"),
+            artist = arts?.optJSONObject(0)?.optString("name"),
+            coverUrl = images(a),
+            year = date?.take(4),
+            count = a.optInt("total_tracks", 0),
+            type = a.optString("album_type").uppercase().ifBlank { null },
+            releaseDate = date,
+        )
+    }
+
+    private fun playlistFrom(p: JSONObject): TidalApi.Playlist? {
+        val id = p.optString("id").ifBlank { return null }
+        // (Spotify a renommé « tracks » en « items » en 2026 : on lit les deux)
+        val count = p.optJSONObject("items")?.optInt("total") ?: p.optJSONObject("tracks")?.optInt("total") ?: 0
+        return TidalApi.Playlist(id, p.optString("name").ifBlank { "Sans titre" }, count, images(p))
+    }
+
+    private fun parseDate(s: String?): Long? = runCatching { java.time.Instant.parse(s).toEpochMilli() }.getOrNull()
+
+    /** Une ligne de playlist ou de « Titres likés » : le son est dans « item » (2026) ou « track ». */
+    private fun rowTrack(row: JSONObject): TidalApi.Result? {
+        val t = row.optJSONObject("item") ?: row.optJSONObject("track") ?: return null
+        return trackFrom(t, addedAt = parseDate(row.optString("added_at")))
+    }
+
+    // ------------------------------------------------------------------ recherche
+
+    suspend fun search(query: String): List<TidalApi.Result> {
+        val j = get("/search?q=${enc(query.trim())}&type=track&limit=10&market=from_token")
+        val items = j.optJSONObject("tracks")?.optJSONArray("items") ?: return emptyList()
+        return (0 until items.length()).mapNotNull { items.optJSONObject(it)?.let { o -> trackFrom(o) } }
+    }
+
+    suspend fun searchAll(query: String): TidalApi.SearchAll {
+        val j = get("/search?q=${enc(query.trim())}&type=track,artist,album,playlist&limit=10&market=from_token")
+        fun arr(k: String) = j.optJSONObject(k)?.optJSONArray("items") ?: JSONArray()
+        val tracks = arr("tracks").let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let { o -> trackFrom(o) } } }
+        val artists = arr("artists").let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(::artistFrom) } }
+        val albums = arr("albums").let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(::albumFrom) } }
+        val pls = arr("playlists").let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(::playlistFrom) } }
+        return TidalApi.SearchAll(tracks, artists, albums, pls)
+    }
+
+    suspend fun findArtist(name: String): TidalApi.Artist? {
+        val a = get("/search?q=${enc(name)}&type=artist&limit=5").optJSONObject("artists")?.optJSONArray("items") ?: return null
+        val all = (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(::artistFrom) }
+        return all.firstOrNull { QueueLogic.norm(it.name) == QueueLogic.norm(name) } ?: all.firstOrNull()
+    }
+
+    suspend fun findAlbum(title: String, artist: String): TidalApi.Album? {
+        val a = get("/search?q=${enc("$title $artist")}&type=album&limit=5").optJSONObject("albums")?.optJSONArray("items") ?: return null
+        val all = (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(::albumFrom) }
+        return all.firstOrNull { QueueLogic.norm(it.title) == QueueLogic.norm(title) } ?: all.firstOrNull()
+    }
+
+    /** Les sons d'un artiste (les « top titres » ne sont plus ouverts aux applis perso : on passe par la recherche). */
+    suspend fun artistTracks(name: String, exclude: String? = null): List<TidalApi.Result> =
+        runCatching { search("artist:\"$name\"") }.getOrDefault(emptyList()).filter { it.id != exclude }
+
+    suspend fun artistPage(artist: TidalApi.Artist): TidalApi.ArtistPage {
+        val tracks = artistTracks(artist.name)
+        val albums = runCatching {
+            val a = get("/artists/${artist.id}/albums?include_groups=album,single&limit=20").optJSONArray("items") ?: JSONArray()
+            (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(::albumFrom) }
+        }.getOrDefault(emptyList())
+        return TidalApi.ArtistPage(artist, tracks, albums)
+    }
+
+    suspend fun albumPage(album: TidalApi.Album): TidalApi.AlbumPage {
+        val j = get("/albums/${album.id}")
+        val full = albumFrom(j)
+        val items = j.optJSONObject("tracks")?.optJSONArray("items") ?: JSONArray()
+        val tracks = (0 until items.length()).mapNotNull { items.optJSONObject(it)?.let { t -> trackFrom(t, albumOverride = j) } }
+        return TidalApi.AlbumPage(full.copy(coverUrl = full.coverUrl ?: album.coverUrl), tracks)
+    }
+
+    /** « Sons similaires » : les recommandations ne sont plus ouvertes aux applis perso, on prend des sons du même artiste. */
+    suspend fun similarTracks(trackId: String): List<TidalApi.Result> {
+        val t = runCatching { get("/tracks/$trackId") }.getOrNull() ?: return emptyList()
+        val artist = t.optJSONArray("artists")?.optJSONObject(0)?.optString("name")?.ifBlank { null } ?: return emptyList()
+        return artistTracks(artist, exclude = trackId)
+    }
+
+    suspend fun recentReleases(artistName: String, days: Int): List<TidalApi.Album> {
+        val a = findArtist(artistName) ?: return emptyList()
+        val since = java.time.LocalDate.now().minusDays(days.toLong()).toString()
+        return runCatching {
+            val arr = get("/artists/${a.id}/albums?include_groups=album,single&limit=20").optJSONArray("items") ?: JSONArray()
+            (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let(::albumFrom) }
+                .filter { (it.releaseDate ?: "") >= since }
+                .sortedByDescending { it.releaseDate }
+        }.getOrDefault(emptyList())
+    }
+
+    // ------------------------------------------------------------------ tes playlists et tes titres likés
+
+    private var meId: String? = null
+
+    suspend fun me(): String {
+        meId?.let { return it }
+        return get("/me").optString("id").also { meId = it }
+    }
+
+    suspend fun myPlaylists(): List<TidalApi.Playlist> {
+        val out = ArrayList<TidalApi.Playlist>()
+        var url: String? = "/me/playlists?limit=50"
+        var pages = 0
+        while (url != null && pages < 20) {
+            val j = get(url)
+            val a = j.optJSONArray("items") ?: JSONArray()
+            for (i in 0 until a.length()) a.optJSONObject(i)?.let(::playlistFrom)?.let(out::add)
+            url = j.optString("next").takeIf { it.startsWith("http") }
+            pages++
+        }
+        return out.distinctBy { it.id }
+    }
+
+    suspend fun playlistPage(id: String, next: String?): TidalApi.TrackPage {
+        val j = if (next != null) get(next) else {
+            // nouvelle adresse (« items », 2026), sinon l'ancienne
+            runCatching { get("/playlists/$id/items?limit=50&market=from_token") }.getOrNull()
+                ?: get("/playlists/$id/tracks?limit=50&market=from_token")
+        }
+        val a = j.optJSONArray("items") ?: JSONArray()
+        val tracks = (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(::rowTrack) }
+        return TidalApi.TrackPage(tracks, j.optString("next").takeIf { it.startsWith("http") })
+    }
+
+    suspend fun favoritesPage(next: String?): TidalApi.TrackPage {
+        val j = get(next ?: "/me/tracks?limit=50&market=from_token")
+        val a = j.optJSONArray("items") ?: JSONArray()
+        val tracks = (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(::rowTrack) }
+        return TidalApi.TrackPage(tracks, j.optString("next").takeIf { it.startsWith("http") })
+    }
+
+    suspend fun createPlaylist(name: String, description: String?): TidalApi.Playlist {
+        val body = JSONObject().put("name", name).put("public", false)
+        if (!description.isNullOrBlank()) body.put("description", description)
+        val j = send("POST", "/me/playlists", body) ?: throw TidalApi.ApiException("Spotify n'a pas créé la playlist")
+        return playlistFrom(j) ?: throw TidalApi.ApiException("Spotify n'a pas créé la playlist")
+    }
+
+    suspend fun renamePlaylist(id: String, name: String) { send("PUT", "/playlists/$id", JSONObject().put("name", name)) }
+
+    /** Sur Spotify, « supprimer » une playlist = ne plus la suivre. */
+    suspend fun deletePlaylist(id: String) { send("DELETE", "/playlists/$id/followers") }
+
+    private suspend fun playlistTrackIds(id: String): Set<String> {
+        val ids = HashSet<String>()
+        var next: String? = null
+        var pages = 0
+        do {
+            val p = playlistPage(id, next)
+            p.tracks.forEach { ids += it.id }
+            next = p.next; pages++
+        } while (next != null && pages < 100)
+        return ids
+    }
+
+    suspend fun addToPlaylist(id: String, trackIds: List<String>, checkExisting: Boolean) {
+        val wanted = trackIds.distinct()
+        val existing = if (checkExisting && Features.flags.value.noDuplicates) runCatching { playlistTrackIds(id) }.getOrNull() else null
+        val toAdd = if (existing == null) wanted else wanted.filter { it !in existing }
+        val skipped = wanted.size - toAdd.size
+        if (toAdd.isEmpty()) {
+            TidalRemote.showToast(if (wanted.size == 1) "Déjà dans cette playlist" else "Ces sons sont déjà dans cette playlist")
+            return
+        }
+        toAdd.chunked(100).forEach { chunk ->
+            val body = JSONObject().put("uris", JSONArray(chunk.map { "spotify:track:$it" }))
+            val (code, _) = call("POST", "/playlists/$id/items", body)
+            if (code !in 200..299) send("POST", "/playlists/$id/tracks", body)
+        }
+        if (skipped > 0) TidalRemote.showToast("$skipped déjà dans la playlist, ignoré${if (skipped > 1) "s" else ""}")
+    }
+
+    suspend fun clearPlaylist(id: String) {
+        val body = JSONObject().put("uris", JSONArray())
+        val (code, _) = call("PUT", "/playlists/$id/items", body)
+        if (code !in 200..299) send("PUT", "/playlists/$id/tracks", body)
+    }
+
+    suspend fun removeFromPlaylist(id: String, tracks: List<TidalApi.Result>) {
+        val list = JSONArray(tracks.map { JSONObject().put("uri", it.itemId ?: "spotify:track:${it.id}") })
+        val (code, _) = call("DELETE", "/playlists/$id/items", JSONObject().put("items", list))
+        if (code !in 200..299) send("DELETE", "/playlists/$id/tracks", JSONObject().put("tracks", list))
+    }
+
+    // ------------------------------------------------------------------ piloter l'appli Spotify
+
+    /** L'appareil où jouer : celui en cours, sinon ce téléphone. */
+    private suspend fun deviceId(): String? {
+        val a = runCatching { get("/me/player/devices").optJSONArray("devices") }.getOrNull() ?: return null
+        val all = (0 until a.length()).mapNotNull { a.optJSONObject(it) }
+        val phone = all.firstOrNull { it.optBoolean("is_active") }
+            ?: all.firstOrNull { it.optString("type").equals("Smartphone", true) }
+            ?: all.firstOrNull()
+        return phone?.optString("id")?.ifBlank { null }
+    }
+
+    /**
+     * Lance la lecture dans l'appli Spotify. Si Spotify n'est ouvert nulle part, on le réveille sur
+     * le téléphone et on réessaie quelques fois.
+     */
+    suspend fun play(body: JSONObject): Boolean {
+        repeat(4) { attempt ->
+            val dev = deviceId()
+            val url = "/me/player/play" + (dev?.let { "?device_id=${enc(it)}" } ?: "")
+            val (code, j) = call("PUT", url, body)
+            if (code in 200..299) return true
+            if (code == 403) throw TidalApi.ApiException(errorText(code, j))
+            // pas d'appareil : on réveille Spotify et on attend qu'il apparaisse
+            TidalRemote.appContext?.let { withContext(Dispatchers.Main) { TidalRemote.wakeInBackground(it) } }
+            delay(800L + attempt * 700L)
+        }
+        throw TidalApi.ApiException("Spotify ne répond pas : ouvre l'appli Spotify une fois")
+    }
+
+    suspend fun playTracks(ids: List<String>, offset: Int = 0) =
+        play(JSONObject().put("uris", JSONArray(ids.take(100).map { "spotify:track:$it" })).put("offset", JSONObject().put("position", offset)))
+
+    /** Une playlist, un album, un artiste ou tes titres likés, éventuellement à partir d'un son précis. */
+    suspend fun playContext(contextUri: String, startTrackId: String? = null): Boolean {
+        val body = JSONObject().put("context_uri", contextUri)
+        if (startTrackId != null) body.put("offset", JSONObject().put("uri", "spotify:track:$startTrackId"))
+        return play(body)
+    }
+
+    /** Tes « Titres likés » (= Ma musique) comme une playlist : Spotify enchaîne lui-même. */
+    suspend fun likedContext(): String = "spotify:user:${me()}:collection"
+
+    suspend fun queue(trackId: String) { send("POST", "/me/player/queue?uri=${enc("spotify:track:$trackId")}") }
+
+    suspend fun shuffle(on: Boolean) { send("PUT", "/me/player/shuffle?state=$on") }
+
+    suspend fun like(trackId: String, on: Boolean) {
+        send(if (on) "PUT" else "DELETE", "/me/tracks", JSONObject().put("ids", JSONArray(listOf(trackId))))
+    }
+}
