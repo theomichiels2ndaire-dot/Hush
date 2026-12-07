@@ -99,6 +99,18 @@ fun CarModeScreen(s: Player.State) {
         onDispose { com.theo.remote.VoiceControl.setHandsFree(voiceCtx, false) }
     }
 
+    // volume selon la vitesse : tant que le mode voiture est ouvert (et la position autorisée)
+    val speedOn = vf.speedVolume
+    var locOk by remember { mutableStateOf(com.theo.remote.SpeedVolume.hasPermission(voiceCtx)) }
+    val askLoc = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { ok -> locOk = ok; if (!ok) Player.showToast("Sans la position, le volume ne suit pas la vitesse") }
+    LaunchedEffect(speedOn) { if (speedOn && !locOk) askLoc.launch(android.Manifest.permission.ACCESS_FINE_LOCATION) }
+    DisposableEffect(speedOn, locOk) {
+        if (speedOn && locOk) com.theo.remote.SpeedVolume.start(voiceCtx)
+        onDispose { com.theo.remote.SpeedVolume.stop(voiceCtx) }
+    }
+
     // l'écran reste allumé tant que le mode voiture est ouvert
     DisposableEffect(Unit) {
         view.keepScreenOn = true
@@ -289,8 +301,18 @@ private fun CarTopBar() {
         Text(
             SimpleDateFormat("HH:mm", Locale.FRANCE).format(now),
             color = Txt, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp,
-            modifier = Modifier.weight(1f),
         )
+        // vitesse et volume ajouté (volume selon la vitesse)
+        val kmh by com.theo.remote.SpeedVolume.speedKmh.collectAsState()
+        val plus by com.theo.remote.SpeedVolume.boost.collectAsState()
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            kmh?.let { v ->
+                Text(
+                    "$v km/h" + if (plus > 0) " · volume +$plus" else "",
+                    color = if (plus > 0) Ok else Txt.copy(alpha = 0.6f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
         Box(
             Modifier.size(54.dp).carGlass(PillShape) { glass(PillShape, fill = 0.16f) }.bounceClick { CarMode.close() },
             contentAlignment = Alignment.Center,
