@@ -163,11 +163,9 @@ class MainActivity : ComponentActivity() {
         android.os.Handler(mainLooper).postDelayed({
             val st = Player.state.value
             if (!st.hasPermission || st.connected || isFinishing) return@postDelayed
+            // en fond, sans rien afficher : appui « pause » envoyé à Spotify + son service média
+            Player.wakeSilently(this)
             Player.wakeInBackground(this)
-            // Spotify ne s'est pas réveillé par son service : on l'ouvre derrière Hush
-            android.os.Handler(mainLooper).postDelayed({
-                if (!Player.state.value.connected && !isFinishing && hasWindowFocus()) Player.launchBehind(this)
-            }, 900)
         }, 300)
     }
 
@@ -184,7 +182,7 @@ class MainActivity : ComponentActivity() {
         // Revient des réglages ? On re-vérifie la permission et on se rebranche.
         Player.start(this)
         // Spotify endormi : on le réveille en fond tout de suite, pour que le premier son parte sans attente
-        if (!Player.state.value.connected) runCatching { Player.wakeInBackground(this) }
+        if (!Player.state.value.connected && Features.flags.value.autoOpenSpotify) runCatching { Player.wakeSilently(this); Player.wakeInBackground(this) }
         // revient du réglage « par-dessus les autres applis » : on affiche le panneau latéral
         runCatching { com.theo.remote.ui.EdgePanel.sync(this) }
     }

@@ -1024,14 +1024,18 @@ object Player {
     }
 
     /**
-     * Ouvre Spotify en arrière-plan, sans l'afficher : sa fenêtre part directement derrière Hush.
-     * Ça démarre Spotify (lecteur prêt, appareil visible pour l'API) sans quitter Hush.
+     * Réveille Spotify sans rien afficher : on lui envoie un appui « pause » comme le ferait un casque.
+     * Son lecteur démarre en fond (rien ne joue), et Hush peut s'y brancher tout de suite.
      */
-    fun launchBehind(context: Context): Boolean = runCatching {
-        val i = context.packageManager.getLaunchIntentForPackage(MUSIC_PACKAGE) ?: return false
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_NO_ANIMATION)
-        context.startActivity(i, android.app.ActivityOptions.makeTaskLaunchBehind().toBundle())
-        log("Spotify ouvert en arrière-plan")
+    fun wakeSilently(context: Context): Boolean = runCatching {
+        val r = context.packageManager.queryBroadcastReceivers(Intent(Intent.ACTION_MEDIA_BUTTON).setPackage(MUSIC_PACKAGE), 0)
+            .firstOrNull()?.activityInfo ?: return false
+        val comp = ComponentName(r.packageName, r.name)
+        for (action in listOf(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.ACTION_UP)) {
+            val ev = android.view.KeyEvent(action, android.view.KeyEvent.KEYCODE_MEDIA_PAUSE)
+            context.sendBroadcast(Intent(Intent.ACTION_MEDIA_BUTTON).setComponent(comp).putExtra(Intent.EXTRA_KEY_EVENT, ev))
+        }
+        log("Spotify réveillé en fond")
         true
     }.getOrDefault(false)
 
