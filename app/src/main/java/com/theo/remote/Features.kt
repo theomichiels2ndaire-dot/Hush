@@ -327,7 +327,7 @@ object Features {
         instantPlaylist = false,
         searchReset = true,
         simpleMode = false,
-        crispShapes = true,
+        crispShapes = false, // vraies pilules partout (barre d'onglets, boutons)
         undoBar = true,
         earlyCutAlert = false,
         instantUi = true,
