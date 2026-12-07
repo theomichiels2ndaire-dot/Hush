@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -130,6 +131,35 @@ fun PlaylistArt(p: MusicApi.Playlist, radius: Dp, modifier: Modifier) {
     if (art == null) LaunchedEffect(p.id) { mosaic = MosaicCache.get(ctx, p.id) }
     if (art != null) Cover(model = art, radius = radius, modifier = modifier)
     else Mosaic(mosaic, radius, modifier)
+}
+
+// ---------------------------------------------------------------- compteur d'écoutes
+
+/** « 87e écoute » sous le titre du lecteur ; les paliers (100e, 500e…) sont fêtés en couleur. */
+@Composable
+fun PlayCountLine(title: String?, artist: String?) {
+    if (title.isNullOrBlank() || !com.theo.remote.Features.flags.collectAsState().value.playCount) return
+    val entries by History.entries.collectAsState()
+    val key = History.keyOf(title, artist.orEmpty())
+    val n = remember(entries, key) { com.theo.remote.PlayCounts.get(key, entries.firstOrNull { it.key == key }?.plays?.size ?: 0) }
+    if (n <= 0) return
+    val label = if (n == 1) "Première écoute" else "${n}e écoute"
+    if (n in com.theo.remote.PlayCounts.MILESTONES) {
+        // palier : petite pastille qui apparaît avec un rebond
+        val pop = remember(key, n) { androidx.compose.animation.core.Animatable(0.6f) }
+        LaunchedEffect(key, n) { pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 380f)) }
+        Row(
+            Modifier.padding(top = 8.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f) }
+                .clip(CircleShape).background(Ok.copy(alpha = 0.18f)).padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(HI.Sparkle, contentDescription = null, tint = Ok, modifier = Modifier.size(14.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(label, color = Ok, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        }
+    } else {
+        Text(label, color = Txt.copy(alpha = 0.55f), fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 6.dp))
+    }
 }
 
 // ---------------------------------------------------------------- titre qui se replie

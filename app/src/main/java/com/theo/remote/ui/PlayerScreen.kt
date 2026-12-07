@@ -315,6 +315,8 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
                                 )
                             }
                         }
+                        // refonte : « 87e écoute » sous l'artiste
+                        if (refonte) PlayCountLine(title, t?.artist)
                     }
                     }
                 }

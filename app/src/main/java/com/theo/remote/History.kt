@@ -92,7 +92,11 @@ object History {
         val blob = save(next)
         p.edit().putString("history", blob).putLong("historyAt", now).apply()
         // nouveau moteur : chaque écoute est gardée pour toujours dans la base
-        if (top?.key != key) HushDb.play(key, track.title, track.artist, now)
+        if (top?.key != key) {
+            // compteur d'écoutes sans limite (affiché dans le lecteur)
+            PlayCounts.bump(key, old?.plays?.size ?: 0)
+            HushDb.play(key, track.title, track.artist, now)
+        }
         HushDb.put("history", blob)
     }
 

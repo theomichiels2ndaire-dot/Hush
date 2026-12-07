@@ -63,6 +63,11 @@ object HushDb {
         }
     }
 
+    /** Écoutes d'un son gardées dans la base (0 si la base est coupée). */
+    fun countFor(key: String): Int = if (!on) 0 else runCatching {
+        db()?.rawQuery("SELECT COUNT(*) FROM plays WHERE k = ?", arrayOf(key))?.use { c -> if (c.moveToFirst()) c.getInt(0) else 0 } ?: 0
+    }.getOrDefault(0)
+
     /** Nombre total d'écoutes gardées. */
     fun playCount(): Long = if (!on) 0 else runCatching {
         db()?.rawQuery("SELECT COUNT(*) FROM plays", null)?.use { c -> if (c.moveToFirst()) c.getLong(0) else 0L } ?: 0L
