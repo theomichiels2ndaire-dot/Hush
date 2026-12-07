@@ -18,7 +18,8 @@ android {
         // numéro de version donné par GitHub (1.N) ; en local : 1.0
         val run = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
         versionCode = if (run != null) 100 + run else 10
-        versionName = "4.${run ?: 0}"
+        // nom lisible : 6.1, 6.2… (la refonte = Hush 6) ; le numéro de build reste dans versionCode
+        versionName = if (run != null && run > 145) "6.${run - 145}" else "6.0"
 
         // Identifiant de l'appli Spotify, lu depuis local.properties (fichier local, jamais partagé)
         val local = Properties().apply {

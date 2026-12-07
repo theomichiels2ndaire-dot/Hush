@@ -123,7 +123,7 @@ object Growing {
                 playlistId = id
                 MusicApi.addToPlaylist(id, listOf(r.id))
                 cachedTracks.remove(id); cachedNext.remove(id)
-            }.onSuccess { Player.showToast("Ajouté à « $PLAYLIST »") }
+            }.onSuccess { Player.showToast("Ajouté à $PLAYLIST") }
                 .onFailure { Player.showToast(it.message ?: "Échec de l'ajout") }
         }
     }
@@ -175,7 +175,7 @@ fun GrowingPanel() {
             PanelTitle("Ça grandit")
             Spacer(Modifier.height(4.dp))
             Text(
-                "Chaque semaine, quelques sons proches de tes 5 étoiles. Garde ceux qui te plaisent : ils vont dans « ${Growing.PLAYLIST} » sur Spotify. Touche un son pour l'écouter.",
+                "Chaque semaine, quelques sons proches de tes 5 étoiles. Garde ceux qui te plaisent : ils vont dans ${Growing.PLAYLIST} sur Spotify. Touche un son pour l'écouter.",
                 color = Txt2, fontSize = 13.sp, lineHeight = 20.sp,
             )
             Spacer(Modifier.height(12.dp))

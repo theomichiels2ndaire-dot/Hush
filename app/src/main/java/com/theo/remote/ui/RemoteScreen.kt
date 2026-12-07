@@ -951,7 +951,7 @@ fun SetupCard(s: Player.State) {
             Text("Une autorisation à donner", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
             Text(
-                "Pour piloter Spotify, Android demande l'« accès aux notifications ». Active Hush dans la liste, puis reviens.",
+                "Pour piloter Spotify, Android demande l'accès aux notifications. Active Hush dans la liste, puis reviens.",
                 color = Txt2, fontSize = 13.sp, lineHeight = 20.sp,
             )
             Spacer(Modifier.height(16.dp))

@@ -105,7 +105,7 @@ private fun runChecks(ctx: Context): List<Check> {
     val pm = ctx.getSystemService(PowerManager::class.java)
     val battery = pm?.isIgnoringBatteryOptimizations(ctx.packageName) == true
     out += if (battery) Check(Lvl.Ok, "Batterie", "Hush n'est pas endormi par Android")
-    else Check(Lvl.Info, "Batterie", "Android peut mettre Hush en veille : la file peut s'arrêter. Choisis « Non restreinte » pour Hush.", "Réglages") { open(it, appDetails(it)) }
+    else Check(Lvl.Info, "Batterie", "Android peut mettre Hush en veille : la file peut s'arrêter. Choisis Non restreinte pour Hush.", "Réglages") { open(it, appDetails(it)) }
 
     out += if (com.theo.remote.Alarm.canSchedule(ctx)) Check(Lvl.Ok, "Réveil", "Les alarmes à l'heure exacte sont autorisées")
     else Check(Lvl.Warn, "Réveil", "Alarmes exactes refusées : le réveil peut sonner en retard", "Autoriser") {
@@ -113,8 +113,8 @@ private fun runChecks(ctx: Context): List<Check> {
     }
 
     val mic = ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-    out += if (mic) Check(Lvl.Ok, "Micro", "« Quel est ce son ? » et la pochette animée peuvent écouter")
-    else Check(Lvl.Info, "Micro", "Pas autorisé : « Quel est ce son ? » et la pochette animée ne marchent pas", "Réglages") { open(it, appDetails(it)) }
+    out += if (mic) Check(Lvl.Ok, "Micro", "Quel est ce son ? et la pochette animée peuvent écouter")
+    else Check(Lvl.Info, "Micro", "Pas autorisé : Quel est ce son ? et la pochette animée ne marchent pas", "Réglages") { open(it, appDetails(it)) }
 
     if (f.bass || f.spatial) {
         out += when (AudioFx.status.value) {

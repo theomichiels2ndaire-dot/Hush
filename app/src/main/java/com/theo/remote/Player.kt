@@ -316,7 +316,7 @@ object Player {
         if (r != null && Features.flags.value.nativeResume && !MixQueue.active) {
             val rest = _context.value.drop(1)
             ctxResume = null
-            log("Retour dans la playlist « ${r.name} » à « ${c.title} » : Spotify reprend la main")
+            log("Retour dans la playlist ${r.name} à ${c.title} : Spotify reprend la main")
             playPlaylistFrom(r.name, c.title, c.title, 0, r.id, keepShuffle = r.shuffle) {
                 // la playlist n'a pas pu reprendre au bon son : Hush enchaîne comme avant
                 _context.value = rest
@@ -458,7 +458,7 @@ object Player {
                 if (cause == "Spotify ou une autre appli (pas Hush)" && prevPlayedMs < 2_500 && Features.flags.value.undoGhost) {
                     lastPrevAt = now
                     controls?.skipToPrevious()
-                    Diag.add(Diag.Kind.GhostSkip, "Saut fantôme annulé : retour sur « ${prevKey.substringBefore('|')} »")
+                    Diag.add(Diag.Kind.GhostSkip, "Saut fantôme annulé : retour sur ${prevKey.substringBefore('|')}")
                 } else if (cause != null) {
                     val title = prevKey.substringBefore('|')
                     Diag.add(Diag.Kind.EarlyCut, "$title · ${prevRemaining / 1000} s avant la fin · $cause$context")
@@ -505,7 +505,7 @@ object Player {
         if (ending && now - lastFireAt > 2500) {
             upNextFiredFor = key
             lastFireAt = now
-            log("Suivant auto · fin de « ${t.title} » (${pos / 1000}/${t.durationMs / 1000} s)")
+            log("Suivant auto · fin de ${t.title} (${pos / 1000}/${t.durationMs / 1000} s)")
             Diag.add(Diag.Kind.AutoEnd, t.title)
             muteHandoff()
             fireNext()
@@ -751,7 +751,7 @@ object Player {
                     lastGoodLaunch = l
                     if (hushMuted) unmuteHandoff()
                 } else if (Features.flags.value.fixVersions && l.tries < 2 && l.trackId.all { it.isDigit() }) {
-                    Diag.add(Diag.Kind.OtherVersion, "« ${t2.title} » au lieu de « ${l.expected} »")
+                    Diag.add(Diag.Kind.OtherVersion, "${t2.title} au lieu de ${l.expected}")
                     retryLaunch(l)
                 }
             }, 1600 - launchAge)
@@ -759,10 +759,10 @@ object Player {
         if (changed && launch?.status == LaunchStatus.Pending && !earlyWrong) {
             val ok = QueueLogic.isRightSong(track!!.title, track.artist, launch.expected, launch.artist)
             val canFix = !ok && Features.flags.value.fixVersions && launch.tries < 2 && launch.trackId.all { it.isDigit() }
-            if (!ok && launch.tries == 0) Diag.add(Diag.Kind.OtherVersion, "« ${track.title} » au lieu de « ${launch.expected} »")
+            if (!ok && launch.tries == 0) Diag.add(Diag.Kind.OtherVersion, "${track.title} au lieu de ${launch.expected}")
             if (canFix) {
                 // mauvaise version : on relance la bonne (lien exact, puis recherche plus précise)
-                log("Autre version : « ${track.title} » au lieu de « ${launch.expected} » → nouvel essai")
+                log("Autre version : ${track.title} au lieu de ${launch.expected} → nouvel essai")
                 main.postDelayed({ retryLaunch(launch) }, 250)
             } else {
                 _state.update {
@@ -851,7 +851,7 @@ object Player {
             val state = spotify()?.playbackState?.state
             val loading = state == PlaybackState.STATE_BUFFERING || state == PlaybackState.STATE_CONNECTING
             if (now == before && !loading) {
-                log("Spotify n'a pas réagi : on renvoie « $label »")
+                log("Spotify n'a pas réagi : on renvoie $label")
                 Diag.add(Diag.Kind.Retry, label)
                 send()
             }

@@ -160,7 +160,7 @@ object AutoResume {
             }
             if (Features.flags.value.bass) d.bass?.let { AudioFx.setBass(it) }
             if (Features.flags.value.spatial) d.spatial?.let { AudioFx.setSpatial(it) }
-            Player.showToast("Profil « ${d.name} » appliqué")
+            Player.showToast("Profil ${d.name} appliqué")
         }, 1500)
     }
 

@@ -117,19 +117,19 @@ object PlaylistEdit {
             try {
                 val tracks = withoutDuplicates(p, tracks0)
                 if (tracks.isEmpty()) {
-                    Player.showToast(if (tracks0.size == 1) "Déjà dans « ${p.name} »" else "Tous déjà dans « ${p.name} »")
+                    Player.showToast(if (tracks0.size == 1) "Déjà dans ${p.name}" else "Tous déjà dans ${p.name}")
                     return@launch
                 }
                 // réponse immédiate : on confirme tout de suite, Spotify suit derrière (message d'erreur si ça rate)
                 val skipped = tracks0.size - tracks.size
                 Player.showToast(
-                    (if (tracks.size == 1) "Ajouté à « ${p.name} »" else "${tracks.size} sons ajoutés à « ${p.name} »") +
+                    (if (tracks.size == 1) "Ajouté à ${p.name}" else "${tracks.size} sons ajoutés à ${p.name}") +
                         if (skipped > 0) " · $skipped déjà dedans" else ""
                 )
                 MusicApi.addToPlaylist(p.id, tracks.map { it.id })
                 refresh(p.id)
             } catch (e: Exception) {
-                Player.showToast("L'ajout à « ${p.name} » a échoué" + (e.message?.let { " : $it" } ?: ""))
+                Player.showToast("L'ajout à ${p.name} a échoué" + (e.message?.let { " : $it" } ?: ""))
             }
         }
     }
@@ -158,7 +158,7 @@ object PlaylistEdit {
             try {
                 val p = MusicApi.createPlaylist(name)
                 if (tracks.isNotEmpty()) MusicApi.addToPlaylist(p.id, tracks.map { it.id })
-                Player.showToast("Playlist « $name » créée")
+                Player.showToast("Playlist $name créée")
                 refresh(p.id)
             } catch (e: Exception) {
                 Player.showToast(e.message ?: "Échec de la création")
@@ -298,7 +298,7 @@ fun PlaylistPicker() {
                                 val isIn = p.id in already
                                 Row(
                                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).bounceClick(pressedScale = 0.97f) {
-                                        if (isIn) Player.showToast("Déjà dans « ${p.name} »")
+                                        if (isIn) Player.showToast("Déjà dans ${p.name}")
                                         else selected = if (p.id in selected) selected - p.id else selected + p.id
                                     }
                                         .padding(vertical = 6.dp, horizontal = 4.dp),

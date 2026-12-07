@@ -95,8 +95,8 @@ object VoiceCommands {
         Cmd.Dj -> "DJ Hush"
         Cmd.VolUp -> "Plus fort"
         Cmd.VolDown -> "Moins fort"
-        is Cmd.Play -> "Je lance « ${c.query} »"
-        is Cmd.Playlist -> "Playlist « ${c.name} »"
-        is Cmd.Unknown -> "Pas compris : « ${c.text} »"
+        is Cmd.Play -> "Je lance ${c.query}"
+        is Cmd.Playlist -> "Playlist ${c.name}"
+        is Cmd.Unknown -> "Pas compris : ${c.text}"
     }
 }

@@ -109,7 +109,7 @@ object WhatsNew {
     val items = listOf(
         "Nouvelle identité : icône, écran de démarrage et accent lilas",
         "Recherche dans les Réglages",
-        "Écran « Tous les outils » et accueil réorganisable",
+        "Écran Tous les outils et accueil réorganisable",
         "Diagnostic et journal des plantages",
         "Wrapped de l'année et récap du dimanche",
         "Classement de tes albums",
@@ -119,7 +119,7 @@ object WhatsNew {
         "Sons exclus des stats",
         "Le n°1 en France il y a 5 ans",
         "Noir pur, taille du texte, mode gaucher, widget stats",
-        "« Un son par artiste »",
+        "Un son par artiste",
         "Thèmes de saison, setlists des concerts, sons souvent passés",
         "Quiz paroles, aléatoire malin, niveaux du blind test",
         "Récompenses : XP, niveaux, et des icônes, couleurs et effets à débloquer",
@@ -160,7 +160,7 @@ fun StatsExcludeCard() {
     Column(Modifier.fillMaxWidth().glass(Rounded(22), fill = 0.07f, edge = 0.12f).padding(Space.m), verticalArrangement = Arrangement.spacedBy(Space.s)) {
         Text("Ce qui ne compte pas dans tes stats", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
         if (f.statsExclude) {
-            if (items.isEmpty()) Text("Appui long sur un son → « Ne pas compter dans mes stats ».", color = Txt3, fontSize = 13.sp, lineHeight = 17.sp)
+            if (items.isEmpty()) Text("Appui long sur un son → Ne pas compter dans mes stats.", color = Txt3, fontSize = 13.sp, lineHeight = 17.sp)
             items.forEach { i ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -543,7 +543,7 @@ fun ConcertsKeyCard() {
     Column(Modifier.fillMaxWidth().glass(Rounded(20), fill = 0.08f, edge = 0.14f).padding(Space.m), verticalArrangement = Arrangement.spacedBy(Space.s)) {
         Text("Clé Ticketmaster", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
         Text(
-            "Les dates viennent de Ticketmaster. Crée un compte gratuit sur developer.ticketmaster.com, puis copie ta « Consumer Key » ici.",
+            "Les dates viennent de Ticketmaster. Crée un compte gratuit sur developer.ticketmaster.com, puis copie ta Consumer Key ici.",
             color = Txt2, fontSize = 13.sp, lineHeight = 18.sp,
         )
         Box(Modifier.fillMaxWidth().glass(RoundedCornerShape(12.dp), fill = 0.10f, edge = 0.16f).padding(horizontal = 12.dp, vertical = 10.dp)) {

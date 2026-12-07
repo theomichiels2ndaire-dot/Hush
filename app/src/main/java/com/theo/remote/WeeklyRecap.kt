@@ -56,7 +56,7 @@ object WeeklyRecap {
                 val d = ((minutes - prevMin) * 100 / prevMin).toInt()
                 append(if (d >= 0) " · +$d % vs la semaine d'avant" else " · $d % vs la semaine d'avant")
             }
-            topEv?.let { append("\nSon de la semaine : ${it.title} — ${it.artist} (${topKey?.value ?: 1}×)") }
+            topEv?.let { append("\nSon de la semaine : ${it.title} · ${it.artist} (${topKey?.value ?: 1}×)") }
             artist?.let { append("\nArtiste de la semaine : ${it.key}") }
             if (newArtists.isNotEmpty()) append("\n${newArtists.size} nouvel${if (newArtists.size > 1) "s" else ""} artiste${if (newArtists.size > 1) "s" else ""} découvert${if (newArtists.size > 1) "s" else ""}")
         }

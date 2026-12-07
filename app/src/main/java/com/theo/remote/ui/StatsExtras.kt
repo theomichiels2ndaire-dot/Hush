@@ -55,7 +55,6 @@ fun StatsExtras(events: List<Ev>) {
     if (f.idCard) IdCardEntry()
     if (f.feats) StatsEntry("🤝", "Featurings", "Qui a collaboré avec qui parmi tes artistes", Panels.Kind.Feats)
     if (f.lyricWords) StatsEntry("💬", "Tes mots", "Les mots qui reviennent le plus dans tes sons", Panels.Kind.Words)
-    if (f.oneSong) StatsEntry("⭐", "Un son par artiste", "Ton son préféré de chacun de tes artistes", Panels.Kind.OneSong)
     if (f.albums) StatsEntry("💿", "Tes albums", "Ton classement d'albums, et ceux que tu as écoutés en entier", Panels.Kind.Albums)
     if (f.concerts) StatsEntry("🎤", "Concerts", "Les dates de tes artistes près de chez toi", Panels.Kind.Concerts)
 }

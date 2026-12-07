@@ -247,7 +247,7 @@ fun SearchScreen(s: Player.State) {
         val i = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "fr-FR")
-            .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Dis un son ou un artiste… (« mets du Jok'Air »)")
+            .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Dis un son ou un artiste… (mets du Jok'Air)")
         runCatching { voice.launch(i) }.onFailure { Player.showToast("Pas de reconnaissance vocale sur ce téléphone") }
     }
 
@@ -359,7 +359,7 @@ fun SearchScreen(s: Player.State) {
                                     Modifier.size(36.dp).clip(PillShape).bounceClick(pressedScale = 0.8f) { History.removeSearch(q) },
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    Icon(HI.Close, contentDescription = "Retirer « $q »", tint = Txt2, modifier = Modifier.size(14.dp))
+                                    Icon(HI.Close, contentDescription = "Retirer $q", tint = Txt2, modifier = Modifier.size(14.dp))
                                 }
                             }
                         }
@@ -373,10 +373,10 @@ fun SearchScreen(s: Player.State) {
         if (correctedTo != null && !loading) item(key = "corrected") {
             val from = correctedFrom
             Column(Modifier.padding(bottom = 8.dp)) {
-                Text("Résultats pour « $correctedTo »", color = Txt2, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("Résultats pour $correctedTo", color = Txt2, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (from != null) {
                     Text(
-                        "Chercher « $from » à la place", color = Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        "Chercher $from à la place", color = Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.clip(RoundedCornerShape(8.dp)).bounceClick(pressedScale = 0.95f) {
                             correctedTo = null; correctedFrom = null
                             searchJob?.cancel()
@@ -746,7 +746,7 @@ private fun LyricHit(m: com.theo.remote.Lyrics.Match, modifier: Modifier = Modif
             .bounceClick(pressedScale = 0.97f, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        Text("« ${m.line} »", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 20.sp)
+        Text("${m.line}", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 20.sp)
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(HI.Play, contentDescription = null, tint = Txt2, modifier = Modifier.size(16.dp))

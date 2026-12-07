@@ -218,7 +218,7 @@ fun AlarmPanel() {
 
         if (!canExact && Build.VERSION.SDK_INT >= 31) {
             Text(
-                "Android doit autoriser Hush à sonner à l'heure pile. Active « Alarmes et rappels » pour Hush.",
+                "Android doit autoriser Hush à sonner à l'heure pile. Active Alarmes et rappels pour Hush.",
                 color = Warn, fontSize = 13.sp, lineHeight = 18.sp,
             )
             PillButton("Autoriser", filled = false) {

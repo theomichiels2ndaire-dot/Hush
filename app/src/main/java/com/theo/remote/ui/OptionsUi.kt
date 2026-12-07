@@ -122,7 +122,7 @@ fun EssentialCard() {
         OptionRow("Mes notes", "Note tes sons et tes albums sur 5 étoiles", f.ratings) { Features.set(f.copy(ratings = it)) }
         OptionRow("Tes notes partout", "Tes étoiles à côté des sons dans les playlists, albums, recherche et file", f.ratingsEverywhere) { Features.set(f.copy(ratingsEverywhere = it)) }
         OptionRow("Paroles dans le lecteur", "Le bouton paroles les affiche à la place de la pochette, sans ouvrir une autre page", f.inlineLyrics) { Features.set(f.copy(inlineLyrics = it)) }
-        OptionRow("Paroles traduites", "Bouton « traduire » dans l'écran des paroles", f.translate) { Features.set(f.copy(translate = it)) }
+        OptionRow("Paroles traduites", "Bouton traduire dans l'écran des paroles", f.translate) { Features.set(f.copy(translate = it)) }
         OptionRow("Dossiers de playlists", "Dans la Biblio : maintiens une playlist pour la ranger (Voiture…)", f.folders) { Features.set(f.copy(folders = it)) }
         OptionRow("Résultats pendant que tu tapes", "Plus besoin de valider : la recherche se lance toute seule", f.liveSearch) { Features.set(f.copy(liveSearch = it)) }
         OptionRow("Profils par appareil", "Ta voiture ou ton casque se connecte : volume, basses et mode voiture réglés pour lui (voir Appareils, en bas)", f.deviceProfiles) { Features.set(f.copy(deviceProfiles = it)) }
@@ -157,9 +157,9 @@ fun PlaybackSettingsCard() {
         OptionRow("Ouvrir Spotify avec Hush", "Si Spotify est fermé, Hush le lance en arrière-plan à l'ouverture", f.autoOpenSpotify) { Features.set(f.copy(autoOpenSpotify = it)) }
         OptionRow("Suivant instantané", "Dès l'appui sur suivant, le prochain son s'affiche sans attendre Spotify", f.instantNext) { Features.set(f.copy(instantNext = it)) }
         OptionRow("Pas de doublons dans les playlists", "Un son déjà dans une playlist n'y est pas ajouté une 2e fois", f.noDuplicates) { Features.set(f.copy(noDuplicates = it)) }
-        OptionRow("Recherche vocale", "Micro dans la recherche : « mets du Jok'Air »", f.voice) { Features.set(f.copy(voice = it)) }
-        OptionRow("Commandes vocales", "Bouton micro en mode voiture et sur l'écran verrouillé : « passe », « mets du… »", f.voiceControl) { Features.set(f.copy(voiceControl = it)) }
-        OptionRow("Lecteur sur l'écran verrouillé", "Quand tu allumes l'écran pendant que ça joue : pochette, paroles et gros boutons (demande « Afficher par-dessus les autres applis »)", f.lockPlayer) {
+        OptionRow("Recherche vocale", "Micro dans la recherche : mets du Jok'Air", f.voice) { Features.set(f.copy(voice = it)) }
+        OptionRow("Commandes vocales", "Bouton micro en mode voiture et sur l'écran verrouillé : passe, mets du…", f.voiceControl) { Features.set(f.copy(voiceControl = it)) }
+        OptionRow("Lecteur sur l'écran verrouillé", "Quand tu allumes l'écran pendant que ça joue : pochette, paroles et gros boutons (demande Afficher par-dessus les autres applis)", f.lockPlayer) {
             Features.set(f.copy(lockPlayer = it))
             if (it && !com.theo.remote.LockPlayerActivity.allowed(ctx)) runCatching {
                 ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + ctx.packageName)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -298,40 +298,40 @@ fun DisplayCard() {
         OptionRow("Panneaux en verre", "Outils, Réglages et autres pages : une grande plaque de verre flottante au lieu d'un plein écran", f.glassPanels) { Features.set(f.copy(glassPanels = it)) }
         OptionRow("Pochette qui s'envole", "En ouvrant une playlist, sa pochette grandit depuis la grille jusqu'en haut de la page", f.coverMorph) { Features.set(f.copy(coverMorph = it)) }
         OptionRow("Cartes de sons", "Onglet Cartes à la place de Stats : tes sons classés Bronze, Argent, Or, Diamant selon tes écoutes. Les stats passent en bouton dans la Bibliothèque", f.songCards) { Features.set(f.copy(songCards = it)) }
-        OptionRow("Annonce quand une carte monte", "Un écran « Nouvelle carte » quand un son passe au rang du dessus (seulement quand Hush est ouvert)", f.cardPromo) { Features.set(f.copy(cardPromo = it)) }
+        OptionRow("Annonce quand une carte monte", "Un écran Nouvelle carte quand un son passe au rang du dessus (seulement quand Hush est ouvert)", f.cardPromo) { Features.set(f.copy(cardPromo = it)) }
         OptionRow("Cartes qui brillent", "Le reflet des cartes Diamant et Or suit l'inclinaison du téléphone ; en grand, la carte penche sous ton doigt", f.cardHolo) { Features.set(f.copy(cardHolo = it)) }
         OptionRow("Cartes rares", "Édition spéciale avec cadre animé pour ton son n°1 du mois et les sons écoutés 100 fois", f.cardSpecial) { Features.set(f.copy(cardSpecial = it)) }
         OptionRow("Cartes en danger", "Un badge sur les cartes qui vont bientôt redescendre, avec un bouton pour les relancer", f.cardDanger) { Features.set(f.copy(cardDanger = it)) }
         OptionRow("Rang des sons partout", "Un petit losange de la couleur du rang à côté du titre dans le lecteur et dans les listes", f.cardBadges) { Features.set(f.copy(cardBadges = it)) }
         OptionRow("File en pochettes", "La file d'attente en grandes pochettes : maintiens une pochette pour la déplacer", f.queueCovers) { Features.set(f.copy(queueCovers = it)) }
-        OptionRow("Playlist instantanée", "Dans la Biblio : écris « rap FR calme pour la nuit » et Hush fait la playlist avec tes favoris", f.instantPlaylist) { Features.set(f.copy(instantPlaylist = it)) }
+        OptionRow("Playlist instantanée", "Dans la Biblio : écris rap FR calme pour la nuit et Hush fait la playlist avec tes favoris", f.instantPlaylist) { Features.set(f.copy(instantPlaylist = it)) }
         OptionRow("Réponse immédiate", "Pause et ajout à une playlist changent tout de suite à l'écran, Spotify suit derrière", f.instantUi) { Features.set(f.copy(instantUi = it)) }
         OptionRow("Affichage instantané", "Les écrans apparaissent d'un coup (sans cascade) et tes playlists s'affichent depuis le téléphone avant la mise à jour", f.homeCache) { Features.set(f.copy(homeCache = it)) }
         OptionRow("Bulles d'aide", "Explique une fois les gestes cachés (glisser la pochette, appui long…)", f.gestureHints) { Features.set(f.copy(gestureHints = it)); if (it) Hints.reset(ctx) }
-        OptionRow("Messages quand ça bloque", "Bandeau « Pas de connexion » en haut quand internet coupe", f.clearStates) { Features.set(f.copy(clearStates = it)) }
+        OptionRow("Messages quand ça bloque", "Bandeau Pas de connexion en haut quand internet coupe", f.clearStates) { Features.set(f.copy(clearStates = it)) }
         OptionRow("Vérification au démarrage", "Au premier lancement, un écran vérifie Spotify, l'accès aux notifs et la batterie", f.setupCheck) { Features.set(f.copy(setupCheck = it)) }
         OptionRow("Mises à jour", "Hush te propose d'installer la nouvelle version dès qu'elle sort (vérifié à l'ouverture)", f.autoUpdate) { Features.set(f.copy(autoUpdate = it)); if (it) kotlinx.coroutines.MainScope().launch { com.theo.remote.Updater.check(force = true) } }
         OptionRow("Bouton Annuler", "5 s pour revenir en arrière après avoir retiré un son, vidé la file ou changé l'ordre", f.undoBar) { Features.set(f.copy(undoBar = it)) }
         OptionRow("Lancer le bon son", "Lance tes playlists et tes sons par leur lien exact, pas par une recherche (évite qu'un autre son ou une autre playlist démarre)", f.exactLaunch) { Features.set(f.copy(exactLaunch = it)) }
-        OptionRow("Recherche maline", "Tes sons déjà écoutés apparaissent dès la première lettre, et les fautes de frappe sont corrigées (« drak » → Drake)", f.smartSearch) { Features.set(f.copy(smartSearch = it)) }
+        OptionRow("Recherche maline", "Tes sons déjà écoutés apparaissent dès la première lettre, et les fautes de frappe sont corrigées (drak → Drake)", f.smartSearch) { Features.set(f.copy(smartSearch = it)) }
         OptionRow("Mode nuit automatique", "De 21 h à 7 h, l'écran de Hush est un peu adouci pour ne pas t'éblouir", f.nightDim) { Features.set(f.copy(nightDim = it)) }
         OptionRow("Pochette floutée en fond", "Le fond du lecteur est la pochette du son, en flou (sinon : les couleurs de la pochette)", f.coverBackground) { Features.set(f.copy(coverBackground = it)) }
         OptionRow("Paroles dans le lecteur", "Le bouton paroles les affiche à la place de la pochette, sans ouvrir une autre page", f.inlineLyrics) { Features.set(f.copy(inlineLyrics = it)) }
         OptionRow("Réessai automatique", "Si Spotify ne réagit pas à un bouton (pause, suivant…) au bout de 2 s, Hush renvoie la commande une fois", f.autoRetry) { Features.set(f.copy(autoRetry = it)) }
-        OptionRow("Lecteur sur l'écran verrouillé", "Quand tu allumes l'écran pendant que ça joue : pochette, paroles et gros boutons, sans déverrouiller (demande « Afficher par-dessus les autres applis »)", f.lockPlayer) {
+        OptionRow("Lecteur sur l'écran verrouillé", "Quand tu allumes l'écran pendant que ça joue : pochette, paroles et gros boutons, sans déverrouiller (demande Afficher par-dessus les autres applis)", f.lockPlayer) {
             Features.set(f.copy(lockPlayer = it))
             if (it && !com.theo.remote.LockPlayerActivity.allowed(ctx)) runCatching {
                 ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + ctx.packageName)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
             }
         }
-        OptionRow("Commandes vocales", "Bouton micro en mode voiture et sur l'écran verrouillé : « mets du Jok'Air », « passe », « plus de ça »…", f.voiceControl) { Features.set(f.copy(voiceControl = it)) }
-        OptionRow("Mains libres en voiture", "Mode voiture ouvert : Hush écoute en continu et réagit quand tu dis « Hush… » (utilise le micro et un peu plus de batterie)", f.handsFree) { Features.set(f.copy(handsFree = it)) }
-        OptionRow("Hush + Orbite", "Ton île Orbite reçoit directement le son en cours et pilote Hush (les « suivant » en double sont ignorés)", f.orbiteBridge) { Features.set(f.copy(orbiteBridge = it)) }
+        OptionRow("Commandes vocales", "Bouton micro en mode voiture et sur l'écran verrouillé : mets du Jok'Air, passe, plus de ça…", f.voiceControl) { Features.set(f.copy(voiceControl = it)) }
+        OptionRow("Mains libres en voiture", "Mode voiture ouvert : Hush écoute en continu et réagit quand tu dis Hush… (utilise le micro et un peu plus de batterie)", f.handsFree) { Features.set(f.copy(handsFree = it)) }
+        OptionRow("Hush + Orbite", "Ton île Orbite reçoit directement le son en cours et pilote Hush (les suivant en double sont ignorés)", f.orbiteBridge) { Features.set(f.copy(orbiteBridge = it)) }
         OptionRow("Paroles dans Orbite", "La ligne de paroles en cours s'affiche sous ton île Orbite (Orbite 3.9.5 ou plus)", f.orbiteLyrics) { Features.set(f.copy(orbiteLyrics = it)) }
         OptionRow("Hors ligne", "En Wi-Fi, Hush garde les paroles et pochettes de tes playlists de voiture, épinglées et de tes likes", f.offlineCache) { Features.set(f.copy(offlineCache = it)) }
         OptionRow("Volume selon la vitesse", "Mode voiture ouvert : le volume monte un peu quand tu roules vite et redescend à l'arrêt (utilise la position)", f.speedVolume) { Features.set(f.copy(speedVolume = it)) }
-        OptionRow("Ma musique lue par Spotify", "Tes titres favoris sont lancés par Spotify lui-même (comme dans Android Auto) : « suivant » aussi rapide que dans Spotify. Si Spotify ne les montre pas, Hush enchaîne comme avant", f.favNative) { Features.set(f.copy(favNative = it)) }
-        OptionRow("Retour direct dans la playlist", "Après un son d'« À suivre », Hush relance une fois ta playlist Spotify au bon son, puis c'est Spotify qui enchaîne : « suivant » reste aussi rapide que dans Spotify", f.nativeResume) { Features.set(f.copy(nativeResume = it)) }
+        OptionRow("Ma musique lue par Spotify", "Tes titres favoris sont lancés par Spotify lui-même (comme dans Android Auto) : suivant aussi rapide que dans Spotify. Si Spotify ne les montre pas, Hush enchaîne comme avant", f.favNative) { Features.set(f.copy(favNative = it)) }
+        OptionRow("Retour direct dans la playlist", "Après un son d'À suivre, Hush relance une fois ta playlist Spotify au bon son, puis c'est Spotify qui enchaîne : suivant reste aussi rapide que dans Spotify", f.nativeResume) { Features.set(f.copy(nativeResume = it)) }
         OptionRow("Annuler les sauts fantômes", "Si une autre appli (souvent Orbite) fait sauter un son tout juste lancé, Hush revient dessus aussitôt", f.undoGhost) { Features.set(f.copy(undoGhost = it)) }
         OptionRow("Suivant instantané", "Dès l'appui sur suivant, le prochain son s'affiche (titre, pochette) sans attendre que Spotify l'ait chargé", f.instantNext) { Features.set(f.copy(instantNext = it)) }
         OptionRow("Geste de la main", "Hush ouvert : passe la main au-dessus du téléphone pour le son suivant, deux fois pour revenir", f.handWave) { Features.set(f.copy(handWave = it)) }
@@ -344,17 +344,17 @@ fun DisplayCard() {
         OptionRow("DJ Hush", "Une radio sans fin dans la Bibliothèque : tes favoris, des sons oubliés et des découvertes", f.djHush) { Features.set(f.copy(djHush = it)) }
         OptionRow("Bibliothèque unifiée", "Tes sons Spotify et tes fichiers du téléphone ensemble : une seule recherche, un seul onglet Sons", f.unifiedLibrary) { Features.set(f.copy(unifiedLibrary = it)) }
         OptionRow("Nouveau moteur", "Tes écoutes, notes et fichiers locaux rangés dans une vraie base de données (plus rapide, plus sûr)", f.dbEngine) { Features.set(f.copy(dbEngine = it)) }
-        OptionRow("Filtrer les sauts d'Orbite", "Les boutons de ton île marchent, mais quand elle envoie plusieurs « suivant » d'affilée (moins de 12 s entre deux) ou écran éteint, Hush les ignore", f.ignoreOrbite) { Features.set(f.copy(ignoreOrbite = it)) }
-        OptionRow("Bloquer les sauts automatiques", "Écran éteint, si des « suivant » arrivent en rafale (3 d'affilée en moins de 20 s chacun), Hush les ignore une minute", f.ghostGuard) { Features.set(f.copy(ghostGuard = it)) }
-        OptionRow("Toujours enchaîner par Hush", "Coupé : « Lire » passe par Spotify (suivant instantané) et Hush ne reprend la suite que si tu la réordonnes. Activé : Hush enchaîne tout dès le départ", f.hushChain) { Features.set(f.copy(hushChain = it)) }
+        OptionRow("Filtrer les sauts d'Orbite", "Les boutons de ton île marchent, mais quand elle envoie plusieurs suivant d'affilée (moins de 12 s entre deux) ou écran éteint, Hush les ignore", f.ignoreOrbite) { Features.set(f.copy(ignoreOrbite = it)) }
+        OptionRow("Bloquer les sauts automatiques", "Écran éteint, si des suivant arrivent en rafale (3 d'affilée en moins de 20 s chacun), Hush les ignore une minute", f.ghostGuard) { Features.set(f.copy(ghostGuard = it)) }
+        OptionRow("Toujours enchaîner par Hush", "Coupé : Lire passe par Spotify (suivant instantané) et Hush ne reprend la suite que si tu la réordonnes. Activé : Hush enchaîne tout dès le départ", f.hushChain) { Features.set(f.copy(hushChain = it)) }
         OptionRow("Écrans allégés", "Accueil et lecteur sans les sections et petits textes secondaires (date, album, cartes…)", f.lightUi) { Features.set(f.copy(lightUi = it)) }
         OptionRow("Playlists gardées sur le téléphone", "En Wi-Fi et en charge, Hush garde tes playlists en entier : tout s'ouvre et se mélange direct, même hors connexion", f.preloadPlaylists) { Features.set(f.copy(preloadPlaylists = it)) }
-        OptionRow("Mises à jour prêtes d'avance", "En Wi-Fi, la nouvelle version se télécharge en fond : « Installer » est immédiat", f.prefetchUpdate) { Features.set(f.copy(prefetchUpdate = it)) }
+        OptionRow("Mises à jour prêtes d'avance", "En Wi-Fi, la nouvelle version se télécharge en fond : Installer est immédiat", f.prefetchUpdate) { Features.set(f.copy(prefetchUpdate = it)) }
         OptionRow("Retour sans fausse sortie", "Sur l'Accueil, il faut faire retour deux fois pour quitter Hush", f.safeBack) { Features.set(f.copy(safeBack = it)) }
         OptionRow("Économie de données", "En 4G/5G, les vignettes sont chargées en plus petit et les pochettes vidéo attendent le Wi-Fi", f.dataSaver) { Features.set(f.copy(dataSaver = it)) }
         OptionRow("Rapport après un plantage", "Si Hush plante, il te propose au lancement suivant de copier le rapport en un tap", f.crashPrompt) { Features.set(f.copy(crashPrompt = it)) }
         OptionRow("Économie de batterie", "Écran éteint, Hush surveille Spotify moins souvent (sauf en fin de son, pour les enchaînements)", f.batterySaver) { Features.set(f.copy(batterySaver = it)) }
-        OptionRow("Playlist sans intrus", "Quand tu lances une playlist, la file « À suivre » est vidée (annulable), pour que rien d'autre ne s'y glisse", f.freshQueue) { Features.set(f.copy(freshQueue = it)) }
+        OptionRow("Playlist sans intrus", "Quand tu lances une playlist, la file À suivre est vidée (annulable), pour que rien d'autre ne s'y glisse", f.freshQueue) { Features.set(f.copy(freshQueue = it)) }
         OptionRow("Nettoyage mensuel", "Une fois par mois, Hush te propose de retirer les sons que tu passes toujours dans une playlist", f.playlistCleanup) { Features.set(f.copy(playlistCleanup = it)) }
         OptionRow("Pas de doublons dans les playlists", "Un son déjà dans une playlist n'y est pas ajouté une 2e fois", f.noDuplicates) { Features.set(f.copy(noDuplicates = it)) }
         OptionRow("Alerte sons coupés", "Une petite notif quand un son passe au suivant avant la fin, avec qui l'a passé", f.earlyCutAlert) { Features.set(f.copy(earlyCutAlert = it)) }
@@ -373,7 +373,7 @@ fun DisplayCard() {
         OptionRow("Pochettes vidéo", "Si l'album a une pochette animée sur Spotify, elle tourne dans le lecteur (sans son). Coupée en mode économie", f.videoCovers) { Features.set(f.copy(videoCovers = it)) }
         if (f.animatedCover && !micOk) {
             Text(
-                "Pour suivre le vrai rythme, Hush doit écouter le son qui sort du téléphone (autorisation « micro », rien n'est enregistré). Sinon, respiration douce.",
+                "Pour suivre le vrai rythme, Hush doit écouter le son qui sort du téléphone (autorisation micro, rien n'est enregistré). Sinon, respiration douce.",
                 color = Txt3, fontSize = 12.sp, lineHeight = 17.sp,
             )
             PillButton("Autoriser", filled = false) { mic.launch(android.Manifest.permission.RECORD_AUDIO) }
@@ -382,7 +382,7 @@ fun DisplayCard() {
         OptionRow("Couleur adaptative", "Les onglets et les boutons prennent la couleur de la pochette en cours", f.adaptiveColor) { Features.set(f.copy(adaptiveColor = it)) }
         OptionRow("Pochette en plein écran", "Toucher la pochette dans le lecteur pour l'afficher en grand", f.fullCover) { Features.set(f.copy(fullCover = it)) }
         OptionRow("Accueil compact", "Cartes plus petites, plus de sons d'un coup", f.compactHome) { Features.set(f.copy(compactHome = it)) }
-        OptionRow("« Il y a un an »", "Sur l'accueil : ce que tu écoutais il y a un an", f.yearAgo) { Features.set(f.copy(yearAgo = it)) }
+        OptionRow("Il y a un an", "Sur l'accueil : ce que tu écoutais il y a un an", f.yearAgo) { Features.set(f.copy(yearAgo = it)) }
         OptionRow("Son caché du jour", "Sur l'accueil : un son d'un de tes artistes jamais écouté", f.hiddenGem) { Features.set(f.copy(hiddenGem = it)) }
         OptionRow("Discographie complète", "Sur la page d'un artiste : le % de ses sons que tu as écoutés", f.discography) { Features.set(f.copy(discography = it)) }
         OptionRow("Retour haptique", "Une petite vibration sur chaque bouton", f.haptics) { Features.set(f.copy(haptics = it)) }
@@ -401,7 +401,7 @@ fun DisplayCard() {
             }
         }
         OptionRow("N°1 en France il y a 5 ans", "Sur l'accueil : le tube de la même semaine, 5 ans plus tôt", f.chartsAgo) { Features.set(f.copy(chartsAgo = it)) }
-        OptionRow("« Quoi de neuf »", "Après une mise à jour : la liste des nouveautés", f.whatsNew) { Features.set(f.copy(whatsNew = it)) }
+        OptionRow("Quoi de neuf", "Après une mise à jour : la liste des nouveautés", f.whatsNew) { Features.set(f.copy(whatsNew = it)) }
         Text("Taille du texte", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(90 to "Petit", 100 to "Normal", 110 to "Grand", 125 to "Très grand").forEach { (v, l) ->
@@ -447,7 +447,7 @@ fun PlaybackOptionsCard() {
         OptionRow("Reprendre où j'en étais", "Sur l'accueil : relancer ton dernier son au bon moment", f.resumeLast) { Features.set(f.copy(resumeLast = it)) }
         OptionRow("Ouvrir Spotify avec Hush", "Si Spotify est fermé, Hush le lance en arrière-plan à l'ouverture", f.autoOpenSpotify) { Features.set(f.copy(autoOpenSpotify = it)) }
         OptionRow("Pour mon trajet", "Une file qui dure pile le temps de ton trajet", f.trip) { Features.set(f.copy(trip = it)) }
-        OptionRow("Aléatoire malin (plus lent)", "Jamais deux fois le même artiste d'affilée, les sons récents plus tard. Mais c'est Hush qui enchaîne : chaque « suivant » prend ~2,5 s. Coupé = l'aléatoire de Spotify, instantané", f.smartShuffle) { Features.set(f.copy(smartShuffle = it)) }
+        OptionRow("Aléatoire malin (plus lent)", "Jamais deux fois le même artiste d'affilée, les sons récents plus tard. Mais c'est Hush qui enchaîne : chaque suivant prend ~2,5 s. Coupé = l'aléatoire de Spotify, instantané", f.smartShuffle) { Features.set(f.copy(smartShuffle = it)) }
         OptionRow("Anti-répétition", "Mix, humeurs : pas un son déjà passé dans les 2 dernières heures", f.antiRepeat) { Features.set(f.copy(antiRepeat = it)) }
         OptionRow("Passage propre au son suivant", "Coupe le son le temps que Hush lance le son suivant, pour ne pas entendre 1 s du son que Spotify aurait mis", f.silentHandoff) { Features.set(f.copy(silentHandoff = it)) }
         OptionRow("Écoute sans distraction", "Sur la page d'un album : plein écran, pas de saut, notifs coupées, ta note à la fin", f.focusAlbum) { Features.set(f.copy(focusAlbum = it)) }
@@ -489,7 +489,7 @@ fun PlaylistOptionsCard() {
         OptionRow("Docteur de playlist", "Bouton en haut de tes playlists : doublons, sons indisponibles et sons toujours passés, à retirer en un toucher", f.playlistDoctor) { Features.set(f.copy(playlistDoctor = it)) }
         OptionRow("Playlist qui grandit", "Chaque lundi sur l'accueil : des sons proches de tes 5 étoiles, à garder ou jeter", f.growing) { Features.set(f.copy(growing = it)) }
         OptionRow("Recommandations dans les playlists", "En bas de tes playlists : des sons proches, à ajouter en un tap", f.playlistRecs) { Features.set(f.copy(playlistRecs = it)) }
-        OptionRow("Reprise exacte des playlists", "Dans une playlist : « Reprendre » au son et à la seconde où tu l'as laissée", f.resumePlaylist) { Features.set(f.copy(resumePlaylist = it)) }
+        OptionRow("Reprise exacte des playlists", "Dans une playlist : Reprendre au son et à la seconde où tu l'as laissée", f.resumePlaylist) { Features.set(f.copy(resumePlaylist = it)) }
         OptionRow("Pochettes de playlists perso", "Une photo de ta galerie ou la mosaïque des sons (appui long sur la pochette d'une playlist)", f.playlistCovers) { Features.set(f.copy(playlistCovers = it)) }
         OptionRow("Où est ce son ?", "Dans le menu d'un son : les playlists où il est déjà rangé", f.whereIsIt) { Features.set(f.copy(whereIsIt = it)) }
         OptionRow("Chercher et trier dans une playlist", "Recherche + tri par titre, artiste, album ou durée", f.playlistSort) { Features.set(f.copy(playlistSort = it)) }
@@ -555,7 +555,7 @@ fun StatsOptionsCard() {
         OptionRow("Tes albums", "Classement de tes albums et ceux écoutés en entier", f.albums) { Features.set(f.copy(albums = it)) }
         OptionRow("Un son par artiste", "Ton son préféré de chacun de tes artistes", f.oneSong) { Features.set(f.copy(oneSong = it)) }
         OptionRow("Sons souvent passés", "Repère les sons que tu zappes et propose de les masquer", f.skipDetect) { Features.set(f.copy(skipDetect = it)) }
-        OptionRow("Exclure des sons des stats", "Appui long sur un son → « Ne pas compter dans mes stats »", f.statsExclude) { Features.set(f.copy(statsExclude = it)) }
+        OptionRow("Exclure des sons des stats", "Appui long sur un son → Ne pas compter dans mes stats", f.statsExclude) { Features.set(f.copy(statsExclude = it)) }
         OptionRow("Défis de la semaine", "3 petits défis chaque lundi, avec ta progression", f.challenges) { Features.set(f.copy(challenges = it)) }
         OptionRow("Sons d'une époque", "Tes sons de chaque saison passée, à réécouter", f.eras) { Features.set(f.copy(eras = it)) }
     }
@@ -570,7 +570,7 @@ private val SECTIONS = mapOf(
     "foryou" to "Pour toi (grandes cartes)",
     "mix" to "Mix du jour",
     "gem" to "Son caché du jour",
-    "yearAgo" to "« Il y a un an »",
+    "yearAgo" to "Il y a un an",
     "shortcuts" to "Raccourcis",
     "mood" to "Ton humeur",
     "weekly" to "Tes sons de la semaine",
@@ -620,8 +620,8 @@ private fun ArrowBtn(label: String, enabled: Boolean, onClick: () -> Unit) {
 fun LyricsSearchCard() {
     val f by Features.flags.collectAsState()
     SettingsCard {
-        OptionRow("Paroles traduites", "Bouton « traduire » dans l'écran des paroles", f.translate) { Features.set(f.copy(translate = it)) }
-        OptionRow("Recherche vocale", "Micro dans la recherche : « mets du Jok'Air »", f.voice) { Features.set(f.copy(voice = it)) }
+        OptionRow("Paroles traduites", "Bouton traduire dans l'écran des paroles", f.translate) { Features.set(f.copy(translate = it)) }
+        OptionRow("Recherche vocale", "Micro dans la recherche : mets du Jok'Air", f.voice) { Features.set(f.copy(voice = it)) }
         OptionRow("Résultats pendant que tu tapes", "Plus besoin de valider : la recherche se lance toute seule", f.liveSearch) { Features.set(f.copy(liveSearch = it)) }
         OptionRow("Paroles favorites", "Appui long sur une ligne des paroles pour la garder", f.quotes) { Features.set(f.copy(quotes = it)) }
     }
@@ -683,7 +683,7 @@ fun BlockedCard() {
     SettingsCard {
         Text("Sons masqués", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
         if (items.isEmpty()) {
-            Text("Appui long sur un son → « Pas pour moi » : il n'apparaîtra plus dans le Mix du jour, les humeurs, le blind test ni l'accueil.", color = Txt2, fontSize = 13.sp, lineHeight = 18.sp)
+            Text("Appui long sur un son → Pas pour moi : il n'apparaîtra plus dans le Mix du jour, les humeurs, le blind test ni l'accueil.", color = Txt2, fontSize = 13.sp, lineHeight = 18.sp)
         }
         items.forEach { b ->
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -717,7 +717,8 @@ private fun OptionRow(title: String, sub: String, on: Boolean, onChange: (Boolea
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(title, color = Txt, fontSize = if (refonteRow) 16.sp else 15.sp, fontWeight = if (refonteRow) FontWeight.Medium else FontWeight.Bold)
-                Text(sub, color = if (refonteRow) R6.Txt2 else Txt2, fontSize = 13.sp, lineHeight = 17.sp)
+                // refonte : seulement les explications courtes, pas de pavé sous chaque option
+                if (!refonteRow || sub.length <= 48) Text(sub, color = if (refonteRow) R6.Txt2 else Txt2, fontSize = 13.sp, lineHeight = 17.sp)
             }
             Spacer(Modifier.width(Space.s))
             GlassSwitch(on) { v -> SettingsFold.bump(title); onChange(v) }
@@ -778,7 +779,7 @@ fun FollowCard() {
     val artists by com.theo.remote.Follow.artists.collectAsState()
     val ctx = androidx.compose.ui.platform.LocalContext.current
     SettingsCard {
-        OptionRow("Suivre des artistes", "Bouton « Suivre » sur la page d'un artiste, notif à chaque sortie", f.follow) { Features.set(f.copy(follow = it)) }
+        OptionRow("Suivre des artistes", "Bouton Suivre sur la page d'un artiste, notif à chaque sortie", f.follow) { Features.set(f.copy(follow = it)) }
         if (f.follow) {
             if (artists.isEmpty()) Text("Tu ne suis encore personne.", color = Txt2, fontSize = 13.sp)
             artists.forEach { a ->
@@ -808,7 +809,7 @@ object SettingsIndex {
         Flag("Mode économie", "Coupe le flou, les fonds animés et la pochette animée", "Affichage", { it.eco }, { f, v -> f.copy(eco = v) }),
         Flag("Pochette en plein écran", "Toucher la pochette dans le lecteur pour l'afficher en grand", "Affichage", { it.fullCover }, { f, v -> f.copy(fullCover = v) }),
         Flag("Accueil compact", "Cartes plus petites, plus de sons d'un coup", "Affichage", { it.compactHome }, { f, v -> f.copy(compactHome = v) }),
-        Flag("« Il y a un an »", "Sur l'accueil : ce que tu écoutais il y a un an", "Affichage", { it.yearAgo }, { f, v -> f.copy(yearAgo = v) }),
+        Flag("Il y a un an", "Sur l'accueil : ce que tu écoutais il y a un an", "Affichage", { it.yearAgo }, { f, v -> f.copy(yearAgo = v) }),
         Flag("Son caché du jour", "Sur l'accueil : un son d'un de tes artistes jamais écouté", "Affichage", { it.hiddenGem }, { f, v -> f.copy(hiddenGem = v) }),
         Flag("Discographie complète", "Sur la page d'un artiste : le % de ses sons que tu as écoutés", "Affichage", { it.discography }, { f, v -> f.copy(discography = v) }),
         Flag("Notes sur un son", "Un mémo perso par son (⋯ dans le lecteur)", "Tes notes", { it.notes }, { f, v -> f.copy(notes = v) }),
@@ -834,7 +835,7 @@ object SettingsIndex {
         Flag("Panneau latéral", "Une fine poignée au bord de l'écran, par-dessus tes applis : contrôles et tes 3 playlists", "Widgets et notifications", { it.edgePanel }, { f, v -> f.copy(edgePanel = v) }),
         Flag("Enchaînement sans blanc", "Playlists enchaînées par Hush : le son suivant est glissé dans la file de Spotify", "Lecture", { it.gapless }, { f, v -> f.copy(gapless = v) }),
         Flag("Corriger les mauvaises versions", "Si Spotify lance une autre version (slowed, live…), Hush relance la bonne", "Lecture", { it.fixVersions }, { f, v -> f.copy(fixVersions = v) }),
-        Flag("Reprise exacte des playlists", "Dans une playlist : « Reprendre » au son et à la seconde où tu l'as laissée", "Playlists", { it.resumePlaylist }, { f, v -> f.copy(resumePlaylist = v) }),
+        Flag("Reprise exacte des playlists", "Dans une playlist : Reprendre au son et à la seconde où tu l'as laissée", "Playlists", { it.resumePlaylist }, { f, v -> f.copy(resumePlaylist = v) }),
         Flag("Fondu entre fichiers locaux", "Le son local baisse doucement à la fin et monte au début du suivant", "Fichiers locaux", { it.localFade }, { f, v -> f.copy(localFade = v) }),
         Flag("Volume égalisé (locaux)", "Tes fichiers sonnent aussi fort les uns que les autres", "Fichiers locaux", { it.localNormalize }, { f, v -> f.copy(localNormalize = v) }),
         Flag("Pochette auto (locaux)", "Les fichiers sans pochette en reçoivent une trouvée sur Spotify", "Fichiers locaux", { it.autoLocalArt }, { f, v -> f.copy(autoLocalArt = v) }),
@@ -852,8 +853,8 @@ object SettingsIndex {
         Flag("Tes mots", "Les mots qui reviennent le plus dans tes paroles", "Stats", { it.lyricWords }, { f, v -> f.copy(lyricWords = v) }),
         Flag("Défis de la semaine", "3 petits défis chaque lundi, avec ta progression", "Stats", { it.challenges }, { f, v -> f.copy(challenges = v) }),
         Flag("Sons d'une époque", "Tes sons de chaque saison passée, à réécouter", "Stats", { it.eras }, { f, v -> f.copy(eras = v) }),
-        Flag("Paroles traduites", "Bouton « traduire » dans l'écran des paroles", "Paroles et recherche", { it.translate }, { f, v -> f.copy(translate = v) }),
-        Flag("Recherche vocale", "Micro dans la recherche : « mets du Jok'Air »", "Paroles et recherche", { it.voice }, { f, v -> f.copy(voice = v) }),
+        Flag("Paroles traduites", "Bouton traduire dans l'écran des paroles", "Paroles et recherche", { it.translate }, { f, v -> f.copy(translate = v) }),
+        Flag("Recherche vocale", "Micro dans la recherche : mets du Jok'Air", "Paroles et recherche", { it.voice }, { f, v -> f.copy(voice = v) }),
         Flag("Paroles favorites", "Appui long sur une ligne des paroles pour la garder", "Paroles et recherche", { it.quotes }, { f, v -> f.copy(quotes = v) }),
         Flag("Notification enrichie", "Son en cours avec cœur, précédent, lecture, suivant", "Widgets et notifications", { it.richNotif }, { f, v -> f.copy(richNotif = v) }),
         Flag("Masquer le lecteur Spotify", "Garde seulement la notification de Hush (Spotify continue de jouer)", "Widgets et notifications", { it.hideSpotifyNotif }, { f, v -> f.copy(hideSpotifyNotif = v) }),
@@ -876,11 +877,11 @@ object SettingsIndex {
         Flag("Réessai automatique", "Renvoyer une commande quand Spotify ne réagit pas", "Lecture", { it.autoRetry }, { f, v -> f.copy(autoRetry = v) }),
         Flag("Lecteur sur l'écran verrouillé", "Pochette, paroles et boutons sans déverrouiller", "Lecture", { it.lockPlayer }, { f, v -> f.copy(lockPlayer = v) }),
         Flag("Commandes vocales", "Micro en voiture et sur l'écran verrouillé", "Lecture", { it.voiceControl }, { f, v -> f.copy(voiceControl = v) }),
-        Flag("Mains libres en voiture", "Dis « Hush… » sans toucher", "Lecture", { it.handsFree }, { f, v -> f.copy(handsFree = v) }),
+        Flag("Mains libres en voiture", "Dis Hush… sans toucher", "Lecture", { it.handsFree }, { f, v -> f.copy(handsFree = v) }),
         Flag("Hush + Orbite", "L'île reçoit le son en cours", "Lecture", { it.orbiteBridge }, { f, v -> f.copy(orbiteBridge = v) }),
         Flag("Ma musique lue par Spotify", "Favoris enchaînés par Spotify", "Lecture", { it.favNative }, { f, v -> f.copy(favNative = v) }),
         Flag("Noms sous les onglets", "Texte sous les icônes de la barre", "Affichage", { it.tabLabels }, { f, v -> f.copy(tabLabels = v) }),
-        Flag("Retour direct dans la playlist", "Après « À suivre », Spotify reprend la playlist", "Lecture", { it.nativeResume }, { f, v -> f.copy(nativeResume = v) }),
+        Flag("Retour direct dans la playlist", "Après À suivre, Spotify reprend la playlist", "Lecture", { it.nativeResume }, { f, v -> f.copy(nativeResume = v) }),
         Flag("Annuler les sauts fantômes", "Revenir sur un son sauté par une autre appli", "Lecture", { it.undoGhost }, { f, v -> f.copy(undoGhost = v) }),
         Flag("Suivant instantané", "Le prochain son s'affiche tout de suite", "Lecture", { it.instantNext }, { f, v -> f.copy(instantNext = v) }),
         Flag("Geste de la main", "Main au-dessus du téléphone = suivant", "Lecture", { it.handWave }, { f, v -> f.copy(handWave = v) }),
@@ -894,7 +895,7 @@ object SettingsIndex {
         Flag("Bibliothèque unifiée", "Spotify et fichiers locaux ensemble", "Playlists", { it.unifiedLibrary }, { f, v -> f.copy(unifiedLibrary = v) }),
         Flag("Nouveau moteur", "Base de données à la place des fichiers", "Lecture", { it.dbEngine }, { f, v -> f.copy(dbEngine = v) }),
         Flag("Filtrer les sauts d'Orbite", "Ignorer les rafales de sauts envoyées par Orbite", "Lecture", { it.ignoreOrbite }, { f, v -> f.copy(ignoreOrbite = v) }),
-        Flag("Bloquer les sauts automatiques", "Ignorer les « suivant » en rafale écran éteint", "Lecture", { it.ghostGuard }, { f, v -> f.copy(ghostGuard = v) }),
+        Flag("Bloquer les sauts automatiques", "Ignorer les suivant en rafale écran éteint", "Lecture", { it.ghostGuard }, { f, v -> f.copy(ghostGuard = v) }),
         Flag("Playlists enchaînées par Hush", "Lire une playlist par Hush : démarrage direct et file modifiable", "Playlists", { it.hushChain }, { f, v -> f.copy(hushChain = v) }),
         Flag("Écrans allégés", "Accueil et lecteur avec l'essentiel seulement", "Affichage", { it.lightUi }, { f, v -> f.copy(lightUi = v) }),
         Flag("Playlists gardées sur le téléphone", "Charger tes playlists en entier en Wi-Fi et en charge", "Playlists", { it.preloadPlaylists }, { f, v -> f.copy(preloadPlaylists = v) }),
@@ -903,7 +904,7 @@ object SettingsIndex {
         Flag("Économie de données", "Vignettes plus légères et pas de pochettes vidéo en données mobiles", "Avancé", { it.dataSaver }, { f, v -> f.copy(dataSaver = v) }),
         Flag("Rapport après un plantage", "Proposer de copier le rapport après un plantage", "Avancé", { it.crashPrompt }, { f, v -> f.copy(crashPrompt = v) }),
         Flag("Économie de batterie", "Surveiller Spotify moins souvent écran éteint", "Avancé", { it.batterySaver }, { f, v -> f.copy(batterySaver = v) }),
-        Flag("Playlist sans intrus", "Vider la file « À suivre » quand tu lances une playlist", "Playlists", { it.freshQueue }, { f, v -> f.copy(freshQueue = v) }),
+        Flag("Playlist sans intrus", "Vider la file À suivre quand tu lances une playlist", "Playlists", { it.freshQueue }, { f, v -> f.copy(freshQueue = v) }),
         Flag("Nettoyage mensuel", "Retirer les sons que tu passes toujours dans une playlist", "Playlists", { it.playlistCleanup }, { f, v -> f.copy(playlistCleanup = v) }),
         Flag("Pas de doublons dans les playlists", "Ne jamais ajouter deux fois le même son à une playlist", "Playlists", { it.noDuplicates }, { f, v -> f.copy(noDuplicates = v) }),
         Flag("Alerte sons coupés", "Notif quand un son est coupé avant la fin", "Lecture", { it.earlyCutAlert }, { f, v -> f.copy(earlyCutAlert = v) }),
@@ -915,7 +916,7 @@ object SettingsIndex {
         Flag("Tube de verre", "La progression du lecteur en verre dans un tube rempli de liquide", "Affichage", { it.glassTube }, { f, v -> f.copy(glassTube = v) }),
         Flag("Barre ondulée", "La barre de progression du lecteur ondule pendant la lecture", "Affichage", { it.wavyBar }, { f, v -> f.copy(wavyBar = v) }),
         Flag("Cartes de sons", "Onglet Cartes à la place de Stats : Bronze, Argent, Or, Diamant", "Affichage", { it.songCards }, { f, v -> f.copy(songCards = v) }),
-        Flag("Annonce quand une carte monte", "Écran « Nouvelle carte » quand un son change de rang", "Affichage", { it.cardPromo }, { f, v -> f.copy(cardPromo = v) }),
+        Flag("Annonce quand une carte monte", "Écran Nouvelle carte quand un son change de rang", "Affichage", { it.cardPromo }, { f, v -> f.copy(cardPromo = v) }),
         Flag("Cartes qui brillent", "Reflet qui suit l'inclinaison, carte en 3D sous le doigt", "Affichage", { it.cardHolo }, { f, v -> f.copy(cardHolo = v) }),
         Flag("Cartes rares", "Édition spéciale : n°1 du mois, 100 écoutes", "Affichage", { it.cardSpecial }, { f, v -> f.copy(cardSpecial = v) }),
         Flag("Cartes en danger", "Badge sur les cartes qui vont redescendre", "Affichage", { it.cardDanger }, { f, v -> f.copy(cardDanger = v) }),
@@ -927,16 +928,16 @@ object SettingsIndex {
         Flag("Widget carré", "Pochette + lecture/pause, dans la liste des widgets", "Widgets et notifications", { it.squareWidget }, { f, v -> f.copy(squareWidget = v) }),
         Flag("Rappel d'écoute", "Le soir : ta journée en musique et ta série", "Widgets et notifications", { it.reminder }, { f, v -> f.copy(reminder = v) }),
         Flag("Sauvegarde auto", "Chaque jour dans Téléchargements/Hush", "Données", { it.autoBackup }, { f, v -> f.copy(autoBackup = v) }),
-        Flag("Suivre des artistes", "Bouton « Suivre » sur la page d'un artiste, notif à chaque sortie", "Tes goûts", { it.follow }, { f, v -> f.copy(follow = v) }),
+        Flag("Suivre des artistes", "Bouton Suivre sur la page d'un artiste, notif à chaque sortie", "Tes goûts", { it.follow }, { f, v -> f.copy(follow = v) }),
         Flag("Mode gaucher", "Cœur, menu et boutons du lecteur passent à gauche", "Affichage", { it.leftHanded }, { f, v -> f.copy(leftHanded = v) }),
         Flag("N°1 en France il y a 5 ans", "Sur l'accueil : le tube de la même semaine, 5 ans plus tôt", "Affichage", { it.chartsAgo }, { f, v -> f.copy(chartsAgo = v) }),
-        Flag("« Quoi de neuf »", "Après une mise à jour : la liste des nouveautés", "Affichage", { it.whatsNew }, { f, v -> f.copy(whatsNew = v) }),
+        Flag("Quoi de neuf", "Après une mise à jour : la liste des nouveautés", "Affichage", { it.whatsNew }, { f, v -> f.copy(whatsNew = v) }),
         Flag("Sons d'ambiance", "Pluie, vagues, bruits doux par-dessus ta musique", "Fun et découverte", { it.ambient }, { f, v -> f.copy(ambient = v) }),
         Flag("Crédits du son", "Producteurs, auteurs, année (MusicBrainz)", "Fun et découverte", { it.credits }, { f, v -> f.copy(credits = v) }),
         Flag("Clip du son", "Ouvrir le clip sur YouTube", "Fun et découverte", { it.clip }, { f, v -> f.copy(clip = v) }),
         Flag("Wrapped de l'année", "Ton année en musique, façon story", "Stats", { it.wrappedYear }, { f, v -> f.copy(wrappedYear = v) }),
         Flag("Tes albums", "Classement de tes albums et ceux écoutés en entier", "Stats", { it.albums }, { f, v -> f.copy(albums = v) }),
-        Flag("Exclure des sons des stats", "Appui long sur un son → « Ne pas compter dans mes stats »", "Stats", { it.statsExclude }, { f, v -> f.copy(statsExclude = v) }),
+        Flag("Exclure des sons des stats", "Appui long sur un son → Ne pas compter dans mes stats", "Stats", { it.statsExclude }, { f, v -> f.copy(statsExclude = v) }),
         Flag("Récap du dimanche", "Le dimanche à 20 h : ta semaine en musique", "Widgets et notifications", { it.weeklyRecap }, { f, v -> f.copy(weeklyRecap = v) }),
         Flag("Widget stats", "Minutes du jour, série et son de la semaine", "Widgets et notifications", { it.statsWidget }, { f, v -> f.copy(statsWidget = v) }),
         Flag("Concerts près de chez toi", "Les dates de tes artistes, avec une notif pour les nouvelles en Île-de-France", "Widgets et notifications", { it.concerts }, { f, v -> f.copy(concerts = v) }),
@@ -957,7 +958,7 @@ object SettingsIndex {
         Link("Reprise auto", "Relance la musique quand le casque ou la voiture se connecte", "Lecture", "bluetooth casque voiture"),
         Link("Gestes", "Secouer, retourner le téléphone…", "Lecture", "secouer retourner gestes"),
         Link("Heure du rappel", "Choisir l'heure du rappel d'écoute du soir", "Widgets et notifications", "rappel heure"),
-        Link("Sons masqués", "Les sons « Pas pour moi »", "Tes goûts", "bloquer pas pour moi masquer"),
+        Link("Sons masqués", "Les sons Pas pour moi", "Tes goûts", "bloquer pas pour moi masquer"),
         Link("Exporter / importer", "Sauvegarder ou restaurer tout Hush", "Données", "sauvegarde backup restaurer"),
         Link("Appareils", "Casques et voitures reconnus", "Appareils", "bluetooth casque voiture"),
         Link("Diagnostic", "Vérifier que tout marche", "Données", "probleme bug permissions test"),
@@ -980,7 +981,7 @@ fun SettingsSearchResults(query: String, onOpenSection: (String) -> Unit) {
     val f by Features.flags.collectAsState()
     val results = remember(query) { SettingsIndex.search(query) }
     if (results.isEmpty()) {
-        Text("Aucun réglage pour « $query ».", color = Txt2, fontSize = 13.sp)
+        Text("Aucun réglage pour $query.", color = Txt2, fontSize = 13.sp)
         return
     }
     SettingsCard {

@@ -156,7 +156,7 @@ object SharedLink {
         val url = Regex("https?://\\S+").find(text)?.value?.trimEnd('.', ',', ')')
         if (url == null) {
             // juste du texte : « artiste - titre » ou « titre de artiste »
-            val parts = text.split(" - ", " – ", " — ")
+            val parts = text.split(" - ", " – ", " · ")
             return if (parts.size >= 2) parts.drop(1).joinToString(" ") to parts[0] else text to ""
         }
         return when {
@@ -216,7 +216,7 @@ object SharedLink {
         }
         // 3) pas reconnu : on le dit, sans proposer le titre affiché par TikTok (souvent faux)
         why = "Son pas reconnu à l'écoute" + (recErr?.let { " : ${friendly(it)}" } ?: "") +
-            ". Lance la vidéo à côté et utilise « Identifier »."
+            ". Lance la vidéo à côté et utilise Identifier."
         return null
     }
 
@@ -272,7 +272,7 @@ object SharedLink {
             return null
         }
         if (Regex("(?i)^(original sound|son original|sonido original|suono originale|originalton|som original|оригинальный звук|orijinal ses|dźwięk oryginalny|origineel geluid|оригінальний звук|الصوت الأصلي|オリジナル楽曲|오리지널 사운드|suara asli|âm thanh gốc|เสียงต้นฉบับ)").containsMatchIn(m)) {
-            why = "C'est un son original (${m.substringAfter(" - ", "").ifBlank { "pas une chanson" }}) : pas une chanson référencée. Lance la vidéo et utilise « Identifier »."
+            why = "C'est un son original (${m.substringAfter(" - ", "").ifBlank { "pas une chanson" }}) : pas une chanson référencée. Lance la vidéo et utilise Identifier."
             return null
         }
         val cut = m.lastIndexOf(" - ")
@@ -316,7 +316,7 @@ object SharedLink {
     private fun cleanTitle(raw: String): Pair<String, String> {
         val t = raw.replace(Regex("(?i)[(\\[](official|clip|lyrics?|audio|visuali[sz]er|video|vid[ée]o|music video|paroles)[^)\\]]*[)\\]]"), "")
             .replace(Regex("\\s+"), " ").trim()
-        val parts = t.split(" - ", " – ", " — ", " | ")
+        val parts = t.split(" - ", " – ", " · ", " | ")
         return if (parts.size >= 2) parts[1].trim() to parts[0].trim() else t to ""
     }
 

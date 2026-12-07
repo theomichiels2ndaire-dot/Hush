@@ -99,7 +99,7 @@ object Challenges {
             Challenge("mornings", "Matinal", "3 matins en musique avant 9 h", mornings, 3),
             Challenge("revived", "Archéologue", "Ressors 5 sons pas écoutés depuis 3 mois", revived, 5),
             Challenge("artists", "Éclectique", "10 artistes différents cette semaine", artists, 10),
-            Challenge("shazam", "Détective", "Reconnais 2 sons avec « Quel est ce son ? »", found, 2),
+            Challenge("shazam", "Détective", "Reconnais 2 sons avec Quel est ce son ?", found, 2),
         )
         // 3 défis, les mêmes toute la semaine, différents la semaine suivante
         val seed = (start / (7L * 24 * 3600_000)).toInt()
@@ -308,7 +308,7 @@ fun QuotesPanel() {
                     .padding(Space.m),
             ) {
                 Column(Modifier.padding(end = 28.dp)) {
-                    Text("« ${q.text} »", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, lineHeight = 25.sp)
+                    Text("${q.text}", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, lineHeight = 25.sp)
                     Spacer(Modifier.height(8.dp))
                     Text("${q.title} · ${q.artist}", color = Txt2, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }

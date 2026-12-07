@@ -490,7 +490,7 @@ object LyricWords {
                         .forEach { counts[it] = (counts[it] ?: 0) + 1 }
                     counts.forEach { (w, c) ->
                         score[w] = (score[w] ?: 0) + c.coerceAtMost(8) * plays.size
-                        songs.getOrPut(w) { ArrayList() } += "${e.title} — ${mainArtist(e.artist)}" to c
+                        songs.getOrPut(w) { ArrayList() } += "${e.title} · ${mainArtist(e.artist)}" to c
                     }
                 }
                 words.value = score.entries.sortedByDescending { it.value }.take(80).map { (w, s) ->
@@ -562,7 +562,7 @@ fun WordsPanel() {
             selected?.let { w ->
                 Spacer(Modifier.height(Space.s))
                 Column(Modifier.fillMaxWidth().glass(Rounded(16), fill = 0.08f, edge = 0.14f).padding(Space.m)) {
-                    Text("« ${w.w} »", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("${w.w}", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
                     Text("Surtout dans :", color = Txt2, fontSize = 12.sp)
                     w.songs.forEach { Text(it, color = Txt, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }

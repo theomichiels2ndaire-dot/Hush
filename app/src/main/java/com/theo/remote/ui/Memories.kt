@@ -248,7 +248,7 @@ fun NotesPanel() {
             }
         }
         if (all.isEmpty() && editing == null) item {
-            Text("Pas encore de note. Dans le lecteur : ⋯ → « Note sur ce son ».", color = Txt3, fontSize = 13.sp)
+            Text("Pas encore de note. Dans le lecteur : ⋯ → Note sur ce son.", color = Txt3, fontSize = 13.sp)
         }
         items(all, key = { it.key }) { n ->
             val shape = Rounded(18)
@@ -357,7 +357,7 @@ private fun computeRecords(ev: List<Ev>): List<Record> {
     ev.forEach { e -> val k = e.key to dayId(e.ts); loops[k] = (loops[k] ?: 0) + 1 }
     loops.maxByOrNull { it.value }?.let { (k, n) ->
         val e = ev.last { it.key == k.first && dayId(it.ts) == k.second }
-        if (n >= 2) out += Record("Son en boucle", "$n fois", "« ${e.title} » le ${fmtDate(e.ts)}")
+        if (n >= 2) out += Record("Son en boucle", "$n fois", "${e.title} le ${fmtDate(e.ts)}")
     }
 
     // plus longue série de jours d'affilée
@@ -542,7 +542,7 @@ fun IdCardPanel() {
                 Spacer(Modifier.height(16.dp))
                 i.topTrack?.let {
                     Text("Son fétiche", color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Text("« ${it.title} »", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${it.title}", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(it.artist, color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 // récompense « Badges sur ta carte »

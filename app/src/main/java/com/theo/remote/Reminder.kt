@@ -62,7 +62,7 @@ object Reminder {
             val topEv = todayEv.lastOrNull { it.key == top }
             val artist = todayEv.groupingBy { mainArtist(it.artist) }.eachCount().maxByOrNull { it.value }?.key
             "Ta journée en musique · ${todayEv.size} écoutes, ${fmtMinutes(minutes)}" to buildString {
-                topEv?.let { append("Son du jour : ${it.title} — ${it.artist}") }
+                topEv?.let { append("Son du jour : ${it.title} · ${it.artist}") }
                 if (artist != null) append("\nArtiste du jour : $artist")
                 if (streak >= 2) append("\nSérie : $streak jours d'affilée")
             }

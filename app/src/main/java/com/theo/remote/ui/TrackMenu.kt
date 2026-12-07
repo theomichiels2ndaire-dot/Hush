@@ -199,7 +199,7 @@ fun TrackMenuSheet(backdrop: Backdrop? = null) {
                 MenuItem(Icons.Rounded.Block, "Pas pour moi", tint = Ko) {
                     TrackMenu.close()
                     Blocked.block(x.title, x.artist)
-                    Player.showToast("On ne te proposera plus « ${x.title} »")
+                    Player.showToast("On ne te proposera plus ${x.title}")
                 }
             }
             }

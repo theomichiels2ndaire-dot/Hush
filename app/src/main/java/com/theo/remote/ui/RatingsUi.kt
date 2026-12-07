@@ -281,7 +281,7 @@ fun RatingsPanel() {
         if (list.isEmpty()) item {
             EmptyState(
                 if (tab == 0) "Aucun album noté" else "Aucun son noté",
-                if (tab == 0) "Ouvre un album et touche « Noter l'album »." else "Appui long sur un son, ou menu ⋯ du lecteur, puis « Noter ce son ».",
+                if (tab == 0) "Ouvre un album et touche Noter l'album." else "Appui long sur un son, ou menu ⋯ du lecteur, puis Noter ce son.",
             )
         }
         items(list, key = { it.key }) { e ->

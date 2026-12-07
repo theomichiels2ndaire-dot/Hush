@@ -264,7 +264,7 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
             androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides handDir) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AnimatedContent(
-                    targetState = t?.title to listOfNotNull(t?.artist?.ifBlank { null }, t?.album?.ifBlank { null }).joinToString(" — "),
+                    targetState = t?.title to listOfNotNull(t?.artist?.ifBlank { null }, t?.album?.ifBlank { null }).joinToString(" · "),
                     transitionSpec = {
                         // le titre part pendant que la pochette commence son fondu, et le nouveau finit en même temps qu'elle
                         (slideInHorizontally(SongChange.spec(160)) { it / 6 } + fadeIn(SongChange.spec(160))) togetherWith
@@ -306,7 +306,7 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
                                 )
                             }
                             if (album.isNotBlank()) {
-                                Text(" — ", color = Txt.copy(alpha = 0.62f), fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                                Text(" · ", color = Txt.copy(alpha = 0.62f), fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                                 Text(
                                     album,
                                     color = Txt.copy(alpha = 0.62f), fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,

@@ -52,7 +52,7 @@ object Rewards {
         Unlock("bg:sunset", "bg", "Coucher de soleil", 9, "Orange, rose et violet"),
         Unlock("card:frame", "card", "Cadre doré", 10, "Un cadre et ton titre sur ta carte d'identité musicale"),
         Unlock("badges:card", "badges", "Badges sur ta carte", 6, "Tes badges gagnés s'affichent sur ta carte d'identité musicale"),
-        Unlock("sound:shh", "sound", "Son de démarrage", 3, "Un petit « shh » discret à l'ouverture de Hush"),
+        Unlock("sound:shh", "sound", "Son de démarrage", 3, "Un petit shh discret à l'ouverture de Hush"),
         Unlock("tab:fifth", "tab", "5e onglet", 11, "Un onglet de plus en bas : Fichiers locaux, Blind test ou Outils"),
         Unlock("stats:pro", "stats", "Stats avancées", 12, "Ton écoute par jour de la semaine et ton artiste de chaque mois"),
         Unlock("widget:disc", "widget", "Widget Disque", 13, "Un widget rond : un vinyle avec ta pochette, lecture / pause au centre"),
@@ -134,7 +134,7 @@ object Rewards {
                 if (id != null) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                 PackageManager.DONT_KILL_APP,
             )
-            if (id != null) Player.showToast("Le widget « Hush disque » est dans la liste des widgets")
+            if (id != null) Player.showToast("Le widget Hush disque est dans la liste des widgets")
         }
         if (cat == "accent") {
             val f = Features.flags.value
@@ -169,7 +169,7 @@ object Rewards {
         val p = prefs ?: return
         p.edit().putLong("xpGames", p.getLong("xpGames", 0) + gained).apply()
         _xp.value = _xp.value?.let { it.copy(games = it.games + gained) }
-        Player.showToast("+$gained XP")
+        if (Features.flags.value.rewards) Player.showToast("+$gained XP")
     }
 
     /** Recalcule toute l'XP depuis ton historique (hors du fil principal). */

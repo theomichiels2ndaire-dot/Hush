@@ -224,7 +224,7 @@ fun StylePanel() {
         StyleToggle("Lecteur en verre", "Pochette bord à bord et grand panneau de verre", f.glassPlayer) { Features.set(f.copy(glassPlayer = it)) }
         StyleToggle("Pochette floutée en fond", "Sinon : juste les couleurs de la pochette", f.coverBackground) { Features.set(f.copy(coverBackground = it)) }
         StyleToggle("Pochette animée", "Elle respire au rythme du son", f.animatedCover) { Features.set(f.copy(animatedCover = it)) }
-        StyleToggle("Compteur d'écoutes", "« 87e écoute » sous le titre, et les paliers fêtés (100e, 500e…)", f.playCount) { Features.set(f.copy(playCount = it)) }
+        StyleToggle("Compteur d'écoutes", "87e écoute sous le titre, et les paliers fêtés (100e, 500e…)", f.playCount) { Features.set(f.copy(playCount = it)) }
         StyleToggle("Barre ondulée", "La progression ondule pendant la lecture", f.wavyBar) { Features.set(f.copy(wavyBar = it)) }
         StyleToggle("Changement de son en douceur", "La pochette glisse à chaque nouveau son", f.smoothChange) { Features.set(f.copy(smoothChange = it)) }
 

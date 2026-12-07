@@ -258,10 +258,8 @@ fun LibraryScreen(s: Player.State, onOpen: (MusicApi.Playlist) -> Unit) {
                 if (libFlags.songCards || libFlags.threeTabs) add(Triple(HI.Stats, "Stats", { Panels.show(Panels.Kind.Stats) }))
                 if (libFlags.threeTabs && libFlags.songCards) add(Triple(HI.Cards, "Cartes", { Panels.show(Panels.Kind.Cards) }))
                 if (libFlags.localFiles) add(Triple(HI.Library, "Fichiers", { Panels.show(Panels.Kind.Local) }))
-                if (libFlags.djHush && loggedIn) add(Triple(HI.Radio, "DJ Hush", { Panels.show(Panels.Kind.Dj) }))
                 if (libFlags.instantPlaylist && loggedIn) add(Triple(HI.Sparkle, "Playlist d'une phrase", { InstantPlaylist.open = true }))
                 if (libFlags.unifiedLibrary) add(Triple(HI.Queue, "Tous tes sons", { Panels.show(Panels.Kind.AllSongs) }))
-                if (libFlags.musicMap) add(Triple(HI.Globe, "Ta carte", { Panels.show(Panels.Kind.MusicMap) }))
             }
             if (chips.isNotEmpty()) {
                 Spacer(Modifier.height(16.dp))
@@ -294,11 +292,9 @@ fun LibraryScreen(s: Player.State, onOpen: (MusicApi.Playlist) -> Unit) {
             Spacer(Modifier.height(16.dp))
             // raccourcis sur une seule ligne fine (au lieu de grandes barres empilées)
             val chips = buildList<Triple<androidx.compose.ui.graphics.vector.ImageVector, String, () -> Unit>> {
-                if (libFlags.djHush && loggedIn) add(Triple(HI.Radio, "DJ Hush", { Panels.show(Panels.Kind.Dj) }))
                 if (libFlags.instantPlaylist && loggedIn) add(Triple(HI.Sparkle, "Playlist d'une phrase", { InstantPlaylist.open = true }))
                 if (libFlags.unifiedLibrary) add(Triple(HI.Queue, "Tous tes sons", { Panels.show(Panels.Kind.AllSongs) }))
                 if (libFlags.ratings) add(Triple(HI.Star, "Mes notes", { Panels.show(Panels.Kind.Ratings) }))
-                if (libFlags.musicMap) add(Triple(HI.Globe, "Ta carte", { Panels.show(Panels.Kind.MusicMap) }))
             }
             if (chips.isNotEmpty()) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1173,7 +1169,7 @@ private fun PlaylistRecs(p: MusicApi.Playlist, tracks: List<MusicApi.Result>, ca
                                         recs = recs?.filterNot { it.id == r.id }
                                         recsCache[p.id] = recs.orEmpty()
                                         onAdded(r)
-                                        Player.showToast("Ajouté à « $name »")
+                                        Player.showToast("Ajouté à $name")
                                         PlaylistEdit.refreshLater(null)
                                     } catch (e: Exception) {
                                         Player.showToast(e.message ?: "Échec de l'ajout")

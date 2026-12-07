@@ -149,7 +149,7 @@ fun CapsuleWriteDialog() {
         ) {
             Text("Message au futur toi", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
             Text(
-                "Il ressortira quand tu réécouteras « $title », passé la date choisie.",
+                "Il ressortira quand tu réécouteras $title, passé la date choisie.",
                 color = Txt2, fontSize = 13.sp, lineHeight = 18.sp,
             )
             Box(

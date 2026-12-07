@@ -162,10 +162,10 @@ fun SkipSuggestionCard() {
     val shape = Rounded(20)
     Column(Modifier.padding(horizontal = Space.gutter).fillMaxWidth().glass(shape, fill = 0.07f, edge = 0.12f).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Tu le passes souvent", color = Txt3, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-        Text("« ${s.title} » · ${s.artist}", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text("${s.title} · ${s.artist}", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text("Passé ${s.count} fois au bout de quelques secondes. On arrête de te le proposer ?", color = Txt2, fontSize = 13.sp, lineHeight = 18.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-            PillButton("Le masquer") { Blocked.block(s.title, s.artist); SkipTracker.forget(s.key); Player.showToast("On ne te proposera plus « ${s.title} »") }
+            PillButton("Le masquer") { Blocked.block(s.title, s.artist); SkipTracker.forget(s.key); Player.showToast("On ne te proposera plus ${s.title}") }
             PillButton("Je le garde", filled = false) { SkipTracker.ignore(s.key) }
         }
     }

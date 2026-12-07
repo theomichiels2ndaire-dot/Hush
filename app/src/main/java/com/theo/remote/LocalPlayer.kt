@@ -252,7 +252,7 @@ object LocalPlayer {
                 }
             }
             setOnErrorListener { _, what, extra ->
-                Player.note("Local · erreur $what/$extra sur « ${t.title} » à ${lastPos / 1000} s")
+                Player.note("Local · erreur $what/$extra sur ${t.title} à ${lastPos / 1000} s")
                 Diag.add(Diag.Kind.LocalError, t.title)
                 if (lastPos > 1_000 && retriedFor != t.id) {
                     // une fois : on relance le fichier à la même seconde

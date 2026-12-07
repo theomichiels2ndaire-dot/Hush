@@ -356,10 +356,10 @@ fun InstantPlaylistHost() {
                                 saving = true
                                 scope.launch {
                                     runCatching {
-                                        val p = MusicApi.createPlaylist(b.title, "Faite par Hush : « ${text.trim()} »")
+                                        val p = MusicApi.createPlaylist(b.title, "Faite par Hush : ${text.trim()}")
                                         b.tracks.chunked(20).forEach { MusicApi.addToPlaylist(p.id, it.map { r -> r.id }) }
                                         runCatching { PlaylistStore.load(force = true) }
-                                    }.onSuccess { Player.showToast("Playlist « ${b.title} » créée") ; close() }
+                                    }.onSuccess { Player.showToast("Playlist ${b.title} créée") ; close() }
                                         .onFailure { Player.showToast(it.message ?: "Échec de la création") }
                                     saving = false
                                 }

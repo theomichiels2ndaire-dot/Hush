@@ -106,7 +106,7 @@ object VoiceControl {
         val cmd = VoiceCommands.parse(text)
         val label = VoiceCommands.label(cmd)
         _status.value = Status.Heard(text, label)
-        Player.note("Voix : « $text » → $label")
+        Player.note("Voix : $text → $label")
         if (cmd !is VoiceCommands.Cmd.Unknown) Player.showToast(label)
         run(cmd)
         scope.launch { delay(2500); if (_status.value is Status.Heard) _status.value = Status.Idle }
@@ -133,7 +133,7 @@ object VoiceControl {
             is VoiceCommands.Cmd.Playlist -> {
                 val pls = com.theo.remote.ui.PlaylistStore.list.value.orEmpty()
                 val best = pls.map { it to Fuzzy.score(cmd.name, it.name) }.filter { it.second > 0 }.maxByOrNull { it.second }?.first
-                if (best != null) Player.playPlaylist(best.name, best.id) else Player.showToast("Pas de playlist « ${cmd.name} »")
+                if (best != null) Player.playPlaylist(best.name, best.id) else Player.showToast("Pas de playlist ${cmd.name}")
             }
             is VoiceCommands.Cmd.Play -> scope.launch {
                 val all = runCatching { MusicApi.searchAll(cmd.query) }.getOrNull()
@@ -142,7 +142,7 @@ object VoiceControl {
                 when {
                     artist != null && (track == null || Fuzzy.score(cmd.query, track.title) < 80) -> Player.playArtist(artist.name)
                     track != null -> Player.play(track)
-                    else -> Player.showToast("Rien trouvé pour « ${cmd.query} »")
+                    else -> Player.showToast("Rien trouvé pour ${cmd.query}")
                 }
             }
             is VoiceCommands.Cmd.Unknown -> Player.showToast(VoiceCommands.label(cmd))

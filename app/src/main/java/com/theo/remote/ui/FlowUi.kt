@@ -78,7 +78,7 @@ fun FlowHost() {
             verticalArrangement = Arrangement.spacedBy(Space.s),
         ) {
             Text("Ordre parfait", color = Txt, fontSize = 26.sp, fontWeight = FontWeight.Black)
-            Text("« ${t.name} » réorganisée comme un set : l'énergie monte, culmine vers les deux tiers, puis redescend, avec des tonalités qui s'enchaînent bien.", color = Txt2, fontSize = 14.sp, lineHeight = 19.sp)
+            Text("${t.name} réorganisée comme un set : l'énergie monte, culmine vers les deux tiers, puis redescend, avec des tonalités qui s'enchaînent bien.", color = Txt2, fontSize = 14.sp, lineHeight = 19.sp)
             Spacer(Modifier.height(4.dp))
             EnergyCurves(FlowOrder.energies(before), FlowOrder.energies(after))
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -101,7 +101,7 @@ fun FlowHost() {
                             val pl = MusicApi.createPlaylist("${t.name} · ordre parfait")
                             MusicApi.addToPlaylist(pl.id, after.map { it.id })
                             PlaylistStore.load()
-                        }.onSuccess { Player.showToast("Playlist « ${t.name} · ordre parfait » créée") }
+                        }.onSuccess { Player.showToast("Playlist ${t.name} · ordre parfait créée") }
                             .onFailure { Player.showToast(netError(it)) }
                         saving = false
                         FlowUi.target = null

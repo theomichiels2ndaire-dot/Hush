@@ -103,7 +103,7 @@ fun Player.startingPlaylist() {
     val up = _upNext.value
     if (up.isEmpty()) return
     _upNext.value = emptyList(); saveUpNext()
-    offerUndo("File « À suivre » vidée (${up.size})", "freshQueue") { _upNext.value = up; saveUpNext() }
+    offerUndo("File À suivre vidée (${up.size})", "freshQueue") { _upNext.value = up; saveUpNext() }
 }
 
 /** On oublie le dernier son demandé : sinon la vérif « bonne version » relançait l'ancien son par-dessus. */

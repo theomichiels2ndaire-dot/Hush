@@ -77,8 +77,10 @@ jobs:
 
       # notes de version : les titres des modifs depuis la version d'avant (affichées dans « Quoi de neuf »)
       - name: Notes de version
+        id: notes
         if: github.ref == 'refs/heads/main'
         run: |
+          echo "minor=$((GITHUB_RUN_NUMBER - 145))" >> "$GITHUB_OUTPUT"
           PREV=$(git describe --tags --abbrev=0 2>/dev/null || true)
           RANGE=${PREV:+$PREV..}HEAD
           git log --no-merges --pretty='- %s' $RANGE | grep -v -E '^- (Version|Merge)' > notes.md || true
@@ -89,8 +91,8 @@ jobs:
         if: github.ref == 'refs/heads/main' && env.PUBLISH == 'true' && env.NOKEY != 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v4.${{ github.run_number }}
-          name: Hush 4.${{ github.run_number }}
+          tag_name: v6.${{ github.run_number }}
+          name: Hush 6.${{ steps.notes.outputs.minor }}
           files: Hush.apk
           body_path: notes.md
           make_latest: true

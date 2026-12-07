@@ -88,7 +88,7 @@ fun LocalStatsCard() {
         Text("Fichiers locaux", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
         Text("$plays écoute${if (plays > 1) "s" else ""} · $mins min (à part de tes stats Spotify)", color = Txt2, fontSize = 13.sp)
         top.forEachIndexed { i, (t, n) ->
-            Text("${i + 1}. ${t.title} · ${t.artist} — $n×", color = Txt, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("${i + 1}. ${t.title} · ${t.artist} · $n×", color = Txt, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -368,14 +368,14 @@ private fun LocalPlaylistPicker(ids: List<String>, onClose: () -> Unit, onDone: 
         val spotify = spotifyList.filter { it.id in chosen }
         if (hush.isNotEmpty()) LocalMusic.addTo(hush, ids)
         if (spotify.isEmpty()) {
-            Player.showToast(if (hush.size == 1) "Ajouté à « ${pls.firstOrNull { it.id in chosen }?.name} »" else "Ajouté à ${hush.size} playlists")
+            Player.showToast(if (hush.size == 1) "Ajouté à ${pls.firstOrNull { it.id in chosen }?.name}" else "Ajouté à ${hush.size} playlists")
             onDone(); onClose(); return
         }
         // Spotify ne peut pas stocker tes fichiers : Hush les range dans la playlist de son côté
         LocalMusic.attach(spotify.map { it.id }, ids)
         val n = hush.size + spotify.size
         val one = spotify.firstOrNull()?.name ?: pls.firstOrNull { it.id in chosen }?.name
-        Player.showToast(if (n == 1) "Ajouté à « $one »" else "Ajouté à $n playlists")
+        Player.showToast(if (n == 1) "Ajouté à $one" else "Ajouté à $n playlists")
         onDone(); onClose()
     }
 
@@ -407,7 +407,7 @@ private fun LocalPlaylistPicker(ids: List<String>, onClose: () -> Unit, onDone: 
         Spacer(Modifier.height(Space.s))
         NewPlaylistRow { name ->
             LocalMusic.createPlaylist(name, ids)
-            Player.showToast("Playlist « $name » créée")
+            Player.showToast("Playlist $name créée")
             onDone(); onClose()
         }
         LazyColumn(Modifier.heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {

@@ -119,7 +119,7 @@ fun FolderDialog() {
             val pins by com.theo.remote.PlaylistPins.ids.collectAsState()
             val pinned = pl.id in pins
             val foldersOn = com.theo.remote.Features.flags.collectAsState().value.folders
-            Text(if (foldersOn) "Ranger « ${pl.name} »" else pl.name, color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(if (foldersOn) "Ranger ${pl.name}" else pl.name, color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
             // épingler : toujours en haut de l'Accueil et de la Bibliothèque
             Row(

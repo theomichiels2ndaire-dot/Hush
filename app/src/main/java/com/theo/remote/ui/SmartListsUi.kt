@@ -165,7 +165,7 @@ private fun SmartView(s: SmartLists.Smart) {
                         scope.launch {
                             runCatching {
                                 val n = SmartLists.copyToSpotify(s.name, l) { i, total -> copying = "Recherche dans Spotify… $i / $total" }
-                                Player.showToast("« ${s.name} » copiée dans Spotify ($n sons)")
+                                Player.showToast("${s.name} copiée dans Spotify ($n sons)")
                             }.onFailure { Player.showToast(it.message ?: "Copie impossible") }
                             copying = null
                         }
@@ -175,7 +175,7 @@ private fun SmartView(s: SmartLists.Smart) {
             Spacer(Modifier.height(Space.m))
             when {
                 items == null -> SkeletonList(6)
-                l.isEmpty() -> Text("Aucun son ne correspond pour l'instant. Assouplis les règles avec « Modifier ».", color = Txt2, fontSize = 13.sp, lineHeight = 20.sp)
+                l.isEmpty() -> Text("Aucun son ne correspond pour l'instant. Assouplis les règles avec Modifier.", color = Txt2, fontSize = 13.sp, lineHeight = 20.sp)
                 else -> Text("${l.size} son${if (l.size > 1) "s" else ""} · se met à jour tout seul", color = Txt3, fontSize = 12.sp)
             }
             Spacer(Modifier.height(Space.s))

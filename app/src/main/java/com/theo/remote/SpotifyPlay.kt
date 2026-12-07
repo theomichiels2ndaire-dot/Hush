@@ -33,10 +33,10 @@ internal suspend fun spFind(title: String, artist: String): String? {
     return (res.firstOrNull { QueueLogic.isRightSong(it.title, it.artistLine, title, artist) } ?: res.firstOrNull())?.id
 }
 
-fun Player.spPlayTrack(id: String, label: String) = sp("« $label » lancé") { SpotifyApi.playTracks(listOf(id)) }
+fun Player.spPlayTrack(id: String, label: String) = sp("$label lancé") { SpotifyApi.playTracks(listOf(id)) }
 
-fun Player.spPlayTitle(title: String, artist: String) = sp("« $title » lancé") {
-    val id = spFind(title, artist) ?: throw MusicApi.ApiException("« $title » introuvable sur Spotify")
+fun Player.spPlayTitle(title: String, artist: String) = sp("$title lancé") {
+    val id = spFind(title, artist) ?: throw MusicApi.ApiException("$title introuvable sur Spotify")
     SpotifyApi.playTracks(listOf(id))
 }
 
@@ -47,9 +47,9 @@ fun Player.spPlayList(list: List<Pair<String, String>>) = sp("Liste lancée") {
     SpotifyApi.playTracks(ids)
 }
 
-fun Player.spPlayPlaylist(name: String, id: String?, startTrackId: String? = null, shuffle: Boolean? = null) = sp("Playlist « $name » lancée") {
+fun Player.spPlayPlaylist(name: String, id: String?, startTrackId: String? = null, shuffle: Boolean? = null) = sp("Playlist $name lancée") {
     val pid = id ?: com.theo.remote.ui.PlaylistStore.list.value.orEmpty().firstOrNull { QueueLogic.norm(it.name) == QueueLogic.norm(name) }?.id
-        ?: throw MusicApi.ApiException("Playlist « $name » introuvable sur Spotify")
+        ?: throw MusicApi.ApiException("Playlist $name introuvable sur Spotify")
     shuffle?.let { runCatching { SpotifyApi.shuffle(it) } }
     SpotifyApi.playContext("spotify:playlist:$pid", startTrackId)
     appContext?.getSharedPreferences("hush", android.content.Context.MODE_PRIVATE)?.edit()?.putString("lastPlaylistName", name)?.apply()
@@ -61,13 +61,13 @@ fun Player.spPlayLiked(shuffle: Boolean, startTrackId: String? = null) = sp("Tit
     SpotifyApi.playContext(SpotifyApi.likedContext(), startTrackId)
 }
 
-fun Player.spPlayAlbum(title: String, artist: String, id: String?) = sp("Album « $title » lancé") {
+fun Player.spPlayAlbum(title: String, artist: String, id: String?) = sp("Album $title lancé") {
     val aid = id?.takeIf { SpotifyApi.isId(it) } ?: SpotifyApi.findAlbum(title, artist)?.id
         ?: throw MusicApi.ApiException("Album introuvable sur Spotify")
     SpotifyApi.playContext("spotify:album:$aid")
 }
 
-fun Player.spPlayArtist(name: String) = sp("Artiste « $name » lancé") {
+fun Player.spPlayArtist(name: String) = sp("Artiste $name lancé") {
     val a = SpotifyApi.findArtist(name) ?: throw MusicApi.ApiException("$name introuvable sur Spotify")
     SpotifyApi.playContext("spotify:artist:${a.id}")
 }

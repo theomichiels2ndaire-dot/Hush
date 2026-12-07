@@ -17,11 +17,11 @@ object VideoCovers {
         val key = album.lowercase() + "|" + main.lowercase()
         cache[key]?.let { return it.ifEmpty { null } }
         val al = runCatching { MusicApi.findAlbum(album, main) }.getOrNull()
-        if (al == null) { cache[key] = ""; lastProbe.value = "« $album » : album introuvable sur Spotify"; return null }
+        if (al == null) { cache[key] = ""; lastProbe.value = "$album : album introuvable sur Spotify"; return null }
         val (url, info) = runCatching { MusicApi.videoCover(al.id) }.getOrElse { null to "erreur : ${it.message}" }
         cache[key] = url.orEmpty()
-        lastProbe.value = "« ${al.title} » : $info"
-        Player.note("Pochette vidéo · « ${al.title} » : $info")
+        lastProbe.value = "${al.title} : $info"
+        Player.note("Pochette vidéo · ${al.title} : $info")
         return url
     }
 }

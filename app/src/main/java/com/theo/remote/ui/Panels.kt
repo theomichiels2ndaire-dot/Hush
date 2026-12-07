@@ -125,7 +125,6 @@ fun PanelHost() {
                     Panels.Kind.Settings -> SettingsScreen()
                     Panels.Kind.Alarm -> AlarmPanel()
                     Panels.Kind.Shazam -> ShazamPanel()
-                    Panels.Kind.BlindTest -> BlindTestPanel()
                     Panels.Kind.Transitions -> TransitionsPanel()
                     Panels.Kind.Karaoke -> KaraokePanel()
                     Panels.Kind.Mix -> MixPanel()
@@ -144,23 +143,18 @@ fun PanelHost() {
                     Panels.Kind.Credits -> CreditsPanel()
                     Panels.Kind.Concerts -> ConcertsPanel()
                     Panels.Kind.Ambient -> AmbientPanel()
-                    Panels.Kind.OneSong -> OneSongPanel()
                     Panels.Kind.Skips -> SkipsPanel()
                     Panels.Kind.Setlists -> SetlistsPanel()
-                    Panels.Kind.LyricsQuiz -> LyricsQuizPanel()
                     Panels.Kind.Rewards -> RewardsPanel()
                     Panels.Kind.Local -> LocalPanel()
                     Panels.Kind.Ratings -> RatingsPanel()
-                    Panels.Kind.Discover -> DiscoverPanel()
-                    Panels.Kind.CoverWall -> CoverWallPanel()
                     Panels.Kind.Growing -> GrowingPanel()
                     Panels.Kind.Stats -> StatsScreen()
                     Panels.Kind.Cards -> CardsScreen()
-                    Panels.Kind.Dj -> DjPanel()
                     Panels.Kind.AllSongs -> AllSongsPanel()
                     Panels.Kind.Style -> StylePanel()
-                    Panels.Kind.MusicMap -> MusicMapPanel()
-                    else -> PartyScreen()
+                    Panels.Kind.Party -> PartyScreen()
+                    else -> {}
                 }
                 }
                 }

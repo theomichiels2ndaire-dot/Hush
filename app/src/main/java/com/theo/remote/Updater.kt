@@ -33,7 +33,8 @@ object Updater {
     private var lastCheck = 0L
 
     /** Numéro de cette version (1.N → N). */
-    fun current(): Int = number(BuildConfig.VERSION_NAME)
+    /** Numéro de build (le même que dans le tag GitHub v6.<build>). */
+    fun current(): Int = BuildConfig.VERSION_CODE - 100
 
     /** "v1.23" ou "1.23" → 23. */
     fun number(tag: String): Int = tag.trim().removePrefix("v").substringAfter('.', "0").toIntOrNull() ?: 0
@@ -60,7 +61,7 @@ object Updater {
             val apk = (0 until (assets?.length() ?: 0)).mapNotNull { assets?.optJSONObject(it) }
                 .firstOrNull { it.optString("name").endsWith(".apk") }
             if (apk != null && n > current()) {
-                val rel = Release(n, j.optString("name", "Hush 1.$n"), apk.optString("browser_download_url"), apk.optLong("size"))
+                val rel = Release(n, j.optString("name", "Hush 6.${n - 143}"), apk.optString("browser_download_url"), apk.optLong("size"))
                 _available.value = rel
                 // en Wi-Fi : on télécharge déjà en fond, « Installer » sera immédiat
                 Player.appContext?.let { prefetch(it, rel) }
@@ -176,7 +177,7 @@ object WhatsNew {
                 val n = Updater.number(r.optString("tag_name")).takeIf { it > 0 } ?: return@mapNotNull null
                 if (n <= seen || n > cur) return@mapNotNull null
                 val lines = notesLines(r.optString("body"))
-                if (lines.isEmpty()) null else n to Notes("1.$n", lines)
+                if (lines.isEmpty()) null else n to Notes(r.optString("name").removePrefix("Hush ").ifBlank { "6.${n - 145}" }, lines)
             }.sortedByDescending { it.first }.map { it.second }
             _notes.value = out
         }
@@ -208,7 +209,7 @@ object EarlyCutAlert {
             ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
         val n = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_notif)
-            .setContentTitle("« $title » coupé ${remainingMs / 1000} s avant la fin")
+            .setContentTitle("$title coupé ${remainingMs / 1000} s avant la fin")
             .setContentText("Passé par : $cause")
             .setStyle(NotificationCompat.BigTextStyle().bigText("Passé par : $cause\nDétails dans Réglages › Diagnostic."))
             .setAutoCancel(true)

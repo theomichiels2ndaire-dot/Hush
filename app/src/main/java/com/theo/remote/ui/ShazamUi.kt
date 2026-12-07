@@ -241,7 +241,7 @@ private fun FoundCard(f: Recognizer.Found) {
         }
         if (r == null) {
             Spacer(Modifier.height(Space.s))
-            Text("Pas trouvé tel quel dans Spotify : « Lire » lance une recherche.", color = Txt3, fontSize = 12.sp, textAlign = TextAlign.Center)
+            Text("Pas trouvé tel quel dans Spotify : Lire lance une recherche.", color = Txt3, fontSize = 12.sp, textAlign = TextAlign.Center)
         }
     }
 }

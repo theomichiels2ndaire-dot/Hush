@@ -151,7 +151,6 @@ fun StatsScreen() {
         }
 
         // mur de pochettes (option) : tout ce que tu as écouté, en grille
-        if (wrapYear.coverWall) WallEntryCard(acc) { Panels.show(Panels.Kind.CoverWall) }
 
         val st = statsState
         if (st == null) {
@@ -564,7 +563,7 @@ private fun LastFmCard() {
                 LfField(user, { user = it }, "Ton pseudo Last.fm")
                 LfField(key, { key = it }, "Clé API Last.fm")
                 Text(
-                    "Clé gratuite : crée-la sur last.fm/api/account/create (nom d'appli au choix), puis colle « API key » ici.",
+                    "Clé gratuite : crée-la sur last.fm/api/account/create (nom d'appli au choix), puis colle API key ici.",
                     color = Txt3, fontSize = 12.sp, lineHeight = 16.sp,
                     modifier = Modifier.clip(RoundedCornerShape(6.dp)).bounceClick(pressedScale = 0.98f) {
                         ctx.startActivity(

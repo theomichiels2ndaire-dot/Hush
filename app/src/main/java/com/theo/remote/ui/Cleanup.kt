@@ -157,7 +157,7 @@ object PlaylistCleanup {
         forgetSkips(c.playlistId, songs)
         cachedTracks.remove(c.playlistId)
         PlaylistEdit.refreshLater(c.playlistId)
-        Player.offerUndo("${found.size} son${if (found.size > 1) "s" else ""} retiré${if (found.size > 1) "s" else ""} de « ${c.name} »") {
+        Player.offerUndo("${found.size} son${if (found.size > 1) "s" else ""} retiré${if (found.size > 1) "s" else ""} de ${c.name}") {
             kotlinx.coroutines.MainScope().launch {
                 runCatching { MusicApi.addToPlaylist(c.playlistId, found.map { it.id }) }
                 PlaylistEdit.refreshLater(c.playlistId)
@@ -189,7 +189,7 @@ fun CleanupCard(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text("Nettoyage du mois", color = Txt2, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        Text("${c.songs.size} sons que tu passes toujours dans « ${c.name} »", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text("${c.songs.size} sons que tu passes toujours dans ${c.name}", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PillButton("Voir") { PlaylistCleanup.show(c) }
             PillButton("Pas maintenant", filled = false) { PlaylistCleanup.snooze() }
@@ -213,7 +213,7 @@ fun CleanupHost() {
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(10.dp).fillMaxWidth().heightIn(max = 640.dp),
         ) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Nettoyer « ${cand.name} »", color = Txt, fontSize = 26.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text("Nettoyer ${cand.name}", color = Txt, fontSize = 26.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text("Tu passes souvent ces sons au bout de quelques secondes. Ceux qui sont cochés seront retirés.", color = Txt2, fontSize = 15.sp, lineHeight = 19.sp)
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     cand.songs.forEachIndexed { i, s ->

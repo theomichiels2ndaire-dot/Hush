@@ -379,10 +379,8 @@ fun ToolsPanel() {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val I = androidx.compose.material.icons.Icons.Rounded
     val tools = buildList {
-        if (f.discover) add(ToolItem(I.Style, "Découverte", "Des sons jamais écoutés, à glisser") { Panels.show(Panels.Kind.Discover) })
         add(ToolItem(I.GraphicEq, "Quel est ce son ?", "Reconnaître un son autour de toi") { Panels.show(Panels.Kind.Shazam) })
         if (f.rewards) add(ToolItem(I.EmojiEvents, "Récompenses", "Ton niveau et ce que tu as débloqué") { Panels.show(Panels.Kind.Rewards) })
-        if (f.lyricsQuiz) add(ToolItem(I.FormatQuote, "Quiz paroles", "Trouve la suite ou le titre de tes sons") { Panels.show(Panels.Kind.LyricsQuiz) })
         add(ToolItem(I.DirectionsCar, "Voiture", "Gros boutons pour la route") { CarMode.open() })
         add(ToolItem(I.Alarm, "Réveil", "Te réveiller en musique") { Panels.show(Panels.Kind.Alarm) })
         if (f.trip) add(ToolItem(I.Timer, "Trajet", "Une file pile à la bonne durée") { Panels.show(Panels.Kind.Trip) })
@@ -392,7 +390,6 @@ fun ToolsPanel() {
         if (f.idCard) add(ToolItem(I.Badge, "Profil d'écoute", "À partager en story") { Panels.show(Panels.Kind.IdCard) })
         if (f.feats) add(ToolItem(I.Hub, "Featurings", "Les collabs de tes artistes") { Panels.show(Panels.Kind.Feats) })
         if (f.lyricWords) add(ToolItem(I.Forum, "Tes mots", "Les mots de tes sons") { Panels.show(Panels.Kind.Words) })
-        if (f.oneSong) add(ToolItem(I.LibraryMusic, "Un son par artiste", "Ton best of perso") { Panels.show(Panels.Kind.OneSong) })
         if (f.setlists) add(ToolItem(I.QueueMusic, "Setlists", "Les sons joués aux derniers concerts de tes artistes") { Panels.show(Panels.Kind.Setlists) })
         if (f.skipDetect) add(ToolItem(I.SkipNext, "Sons souvent passés", "Ceux que tu zappes au bout de quelques secondes") { Panels.show(Panels.Kind.Skips) })
         if (f.albums) add(ToolItem(I.Album, "Tes albums", "Classement et albums écoutés en entier") { Panels.show(Panels.Kind.Albums) })
