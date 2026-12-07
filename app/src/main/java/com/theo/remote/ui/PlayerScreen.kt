@@ -3,6 +3,7 @@ package com.theo.remote.ui
 import com.theo.remote.toggleShuffle
 import com.theo.remote.spCycleRepeat
 import com.theo.remote.spSyncRepeat
+import androidx.compose.material.icons.outlined.MicExternalOn
 
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.animation.core.animateFloat
@@ -504,7 +505,7 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    if (refonte) HI.Mic else HI.Lyrics, contentDescription = if (lyricsOpen) "Masquer les paroles" else "Paroles",
+                    if (refonte) LyricsMic else HI.Lyrics, contentDescription = if (lyricsOpen) "Masquer les paroles" else "Paroles",
                     tint = if (inlineLyrics && lyricsOpen) Ink else Txt.copy(alpha = 0.75f), modifier = Modifier.size(25.dp),
                 )
             }
@@ -624,7 +625,7 @@ fun LyricsPill(active: Boolean, onClick: () -> Unit) {
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(if (com.theo.remote.Features.flags.collectAsState().value.refonte) HI.Mic else HI.Lyrics, contentDescription = null, tint = if (active) Ink else Txt, modifier = Modifier.size(20.dp))
+        Icon(if (com.theo.remote.Features.flags.collectAsState().value.refonte) LyricsMic else HI.Lyrics, contentDescription = null, tint = if (active) Ink else Txt, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
         Text("Paroles", color = if (active) Ink else Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
     }
@@ -752,6 +753,10 @@ fun PlayPauseButton(playing: Boolean, size: Dp) {
         }
     }
 }
+
+/** Icône des paroles dans la refonte : un micro à main penché, en trait. */
+val LyricsMic: androidx.compose.ui.graphics.vector.ImageVector
+    get() = androidx.compose.material.icons.Icons.Outlined.MicExternalOn
 
 /** En boucle : touche = coupé → toute la liste → ce son (un « 1 » s'affiche). */
 @Composable
@@ -1016,7 +1021,9 @@ private fun SwipeableCover(s: Player.State, onTap: () -> Unit = {}) {
                         } else Modifier,
                     )
                     .then(
-                        if (halo) Modifier.shadow((40f * coverScale).dp, RoundedCornerShape(radius), ambientColor = accent, spotColor = accent)
+                        // refonte : plus aucune lueur derrière la pochette
+                        if (flags.refonte) Modifier
+                        else if (halo) Modifier.shadow((40f * coverScale).dp, RoundedCornerShape(radius), ambientColor = accent, spotColor = accent)
                         // ombre teintée de la couleur de la pochette (au lieu d'une ombre noire)
                         else Modifier.shadow((32f * coverScale).dp, RoundedCornerShape(radius), ambientColor = accent, spotColor = accent),
                     )

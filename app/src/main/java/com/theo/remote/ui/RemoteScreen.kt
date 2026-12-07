@@ -408,14 +408,8 @@ fun RemoteApp() {
                     Box(Modifier.fillMaxSize().backdropSource(sheetGlass)) {
                         Box(Modifier.fillMaxSize().backdropSource(playerGlass)) {
                             // 2.0 : la pochette en grand et floutée derrière le lecteur
-                            if (refonteSheet) {
-                                // refonte : le fond prend la couleur de la pochette, en aplat sombre
-                                val sheetTint by animateColorAsState(
-                                    if (s.track?.art != null) androidx.compose.ui.graphics.lerp(colors.b, Color(0xFF0A0A0C), 0.45f) else Color(0xFF15161C),
-                                    tween(600), label = "sheetTint",
-                                )
-                                Box(Modifier.fillMaxSize().background(sheetTint))
-                            }
+                            // refonte : la pochette en cours, floutée, en fond
+                            if (refonteSheet) BlurredCover(s.track?.art)
                             else if (com.theo.remote.Features.flags.collectAsState().value.coverBackground) BlurredCover(s.track?.art)
                             else Ambient(colors, strength = 1f, animated = true)
                         }
