@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -123,7 +124,10 @@ object RoundPill : Shape {
 }
 
 fun Modifier.glass(shape: Shape, fill: Float = 0.08f, edge: Float = 0.12f): Modifier =
-    if (com.theo.remote.Features.flags.value.look == "neon")
+    // refonte : surfaces grises unies (comme des listes groupées), un peu plus claires quand c'est actif
+    if (com.theo.remote.Features.flags.value.refonte && com.theo.remote.Features.flags.value.look != "neon")
+        this.clip(shape).background(if (fill >= 0.5f) Color.White.copy(alpha = fill) else if (fill > 0.1f) Color(0xFF222228) else Color(0xFF17171B))
+    else if (com.theo.remote.Features.flags.value.look == "neon")
         // look Néon : fond presque noir, liseré lumineux de la couleur d'accent
         this.clip(shape).background(Ok.copy(alpha = 0.06f)).border(1.2.dp, Ok.copy(alpha = 0.75f), shape)
     else if (com.theo.remote.Features.flags.value.flatStyle)
@@ -423,11 +427,26 @@ fun fmt(ms: Long): String {
  * Le flou marche sur tous les téléphones (pochette réduite puis agrandie), plus doux encore sur Android 12+.
  */
 @Composable
-fun BlurredCover(art: android.graphics.Bitmap?, modifier: Modifier = Modifier) {
+fun BlurredCover(art: android.graphics.Bitmap?, modifier: Modifier = Modifier, animated: Boolean = false) {
     // look Noir : pas de pochette floutée, juste du noir
     if (com.theo.remote.Features.flags.collectAsState().value.look == "noir") { Box(modifier.fillMaxSize().background(Color.Black)); return }
-    Box(modifier.fillMaxSize().background(Color.Black)) {
-        androidx.compose.animation.Crossfade(targetState = art, animationSpec = SongChange.spec(), label = "blurCover") { a ->
+    // refonte : la pochette floutée dérive très lentement (le flou n'est pas recalculé, seule l'image bouge)
+    val drift = if (animated) {
+        val tr = androidx.compose.animation.core.rememberInfiniteTransition(label = "drift")
+        tr.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(24_000, easing = androidx.compose.animation.core.LinearEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "driftT")
+    } else null
+    Box(modifier.fillMaxSize().background(Color.Black).clipToBounds()) {
+        androidx.compose.animation.Crossfade(
+            targetState = art, animationSpec = SongChange.spec(), label = "blurCover",
+            modifier = Modifier.fillMaxSize().graphicsLayer {
+                val d = drift?.value ?: return@graphicsLayer
+                val k = (d - 0.5f) * 2f
+                scaleX = 1.12f + 0.10f * d; scaleY = scaleX
+                translationX = size.width * 0.06f * k
+                translationY = -size.height * 0.04f * k
+                rotationZ = 4f * k
+            },
+        ) { a ->
             if (a != null) {
                 // une toute petite version de la pochette, agrandie : déjà floue, et légère à dessiner
                 val tiny = remember(a) {

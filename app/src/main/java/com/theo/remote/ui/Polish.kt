@@ -227,12 +227,16 @@ fun FoldSection(title: String, content: @Composable () -> Unit) {
         ) {
             Box(
                 Modifier.size(34.dp).clip(RoundedCornerShape(12.dp))
-                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(tint, androidx.compose.ui.graphics.lerp(tint, androidx.compose.ui.graphics.Color.Black, 0.25f)))),
+                    .background(
+                        if (com.theo.remote.Features.flags.collectAsState().value.refonte) androidx.compose.ui.graphics.SolidColor(tint)
+                        else androidx.compose.ui.graphics.Brush.verticalGradient(listOf(tint, androidx.compose.ui.graphics.lerp(tint, androidx.compose.ui.graphics.Color.Black, 0.25f))),
+                    ),
                 contentAlignment = Alignment.Center,
             ) { Icon(icon, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(20.dp)) }
             Spacer(Modifier.width(12.dp))
             Text(
-                title, color = Txt, fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                title, color = Txt, fontSize = if (com.theo.remote.Features.flags.collectAsState().value.refonte) 16.sp else 17.sp,
+                fontWeight = if (com.theo.remote.Features.flags.collectAsState().value.refonte) FontWeight.Medium else FontWeight.Bold,
                 modifier = Modifier.weight(1f),
             )
             Icon(

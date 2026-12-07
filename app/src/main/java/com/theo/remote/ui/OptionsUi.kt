@@ -55,9 +55,13 @@ val LocalSettingsAnchors = androidx.compose.runtime.staticCompositionLocalOf<Mut
 @Composable
 fun SettingsHeader(title: String) {
     val anchors = LocalSettingsAnchors.current
+    val refonte = Features.flags.collectAsState().value.refonte
     Text(
-        title, color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
-        modifier = Modifier.padding(top = Space.m, start = 4.dp)
+        // refonte : petit intitulé de section en capitales grises, comme une liste groupée
+        if (refonte) title.uppercase() else title,
+        color = if (refonte) R6.Txt3 else Txt, fontSize = if (refonte) 13.sp else 17.sp,
+        fontWeight = if (refonte) FontWeight.SemiBold else FontWeight.ExtraBold, letterSpacing = if (refonte) 0.5.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
+        modifier = Modifier.padding(top = Space.m, start = if (refonte) 16.dp else 4.dp)
             .then(if (anchors != null) Modifier.onGloballyPositioned { anchors[title] = it.positionInParent().y.toInt() } else Modifier),
     )
 }
@@ -695,7 +699,8 @@ fun BlockedCard() {
 
 @Composable
 private fun OptionRow(title: String, sub: String, on: Boolean, onChange: (Boolean) -> Unit) {
-    val flat = Features.flags.collectAsState().value.flatStyle
+    val flat = Features.flags.collectAsState().value.let { it.flatStyle || it.refonte }
+    val refonteRow = Features.flags.collectAsState().value.refonte
     val fold = LocalCardFold.current
     val showAll by SettingsFold.showAll.collectAsState()
     val secondary = fold != null && !showAll && title !in ESSENTIAL && !SettingsFold.used(title)
@@ -708,8 +713,8 @@ private fun OptionRow(title: String, sub: String, on: Boolean, onChange: (Boolea
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(title, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text(sub, color = Txt2, fontSize = 13.sp, lineHeight = 17.sp)
+                Text(title, color = Txt, fontSize = if (refonteRow) 16.sp else 15.sp, fontWeight = if (refonteRow) FontWeight.Medium else FontWeight.Bold)
+                Text(sub, color = if (refonteRow) R6.Txt2 else Txt2, fontSize = 13.sp, lineHeight = 17.sp)
             }
             Spacer(Modifier.width(Space.s))
             GlassSwitch(on) { v -> SettingsFold.bump(title); onChange(v) }

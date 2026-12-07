@@ -287,7 +287,9 @@ private fun SyncedLyrics(
                 else -> Color.White.copy(alpha = (0.52f - 0.07f * dist).coerceAtLeast(0.22f))
             }
             val color by animateColorAsState(target, tween(350), label = "line")
-            val scale by animateFloatAsState(if (d == 0) 1.04f else 0.94f, spring(dampingRatio = 0.65f, stiffness = 260f), label = "lineScale")
+            // refonte : la ligne chantée grossit un peu plus, les autres restent en retrait
+            val refonteL = com.theo.remote.Features.flags.collectAsState().value.refonte
+            val scale by animateFloatAsState(if (d == 0) (if (refonteL) 1.07f else 1.04f) else (if (refonteL) 0.92f else 0.94f), spring(dampingRatio = 0.65f, stiffness = 260f), label = "lineScale")
             val blurPx by animateFloatAsState(if (d == 0 || current < 0) 0f else (dist.coerceAtMost(4) * 0.9f), tween(450), label = "lineBlur")
             val blur = blurPx.dp
             Column(
@@ -303,7 +305,7 @@ private fun SyncedLyrics(
                     .bounceClick(pressedScale = 0.96f, onLongClick = onSave?.let { f -> { if (line.text.isNotBlank()) f(line) } }) { Player.seekTo(line.timeMs) },
             ) {
                 Text(
-                    line.text.ifBlank { "♪" }, color = color, fontSize = fontSize.sp, lineHeight = (fontSize * 1.15f).sp, fontWeight = FontWeight.Black,
+                    line.text.ifBlank { "♪" }, color = color, fontSize = fontSize.sp, lineHeight = (fontSize * 1.15f).sp, fontWeight = if (refonteL) FontWeight.ExtraBold else FontWeight.Black,
                     textAlign = if (centered) androidx.compose.ui.text.style.TextAlign.Center else null,
                     modifier = if (centered) Modifier.fillMaxWidth() else Modifier,
                 )

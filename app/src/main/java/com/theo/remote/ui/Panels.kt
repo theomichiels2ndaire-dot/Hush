@@ -117,7 +117,8 @@ fun PanelHost() {
             Box(
                 if (glassy) Modifier.fillMaxSize() else Modifier.fillMaxSize().background(Ink),
             ) {
-                if (!glassy) Ambient(rememberCoverColors(com.theo.remote.Player.state.collectAsState().value.track?.art), strength = 0.8f, themeable = true)
+                // refonte : fond uni
+                if (!glassy && !flags.refonte) Ambient(rememberCoverColors(com.theo.remote.Player.state.collectAsState().value.track?.art), strength = 0.8f, themeable = true)
                 androidx.compose.runtime.CompositionLocalProvider(LocalPanelPage provides page) {
                 PanelFrame(glassy) {
                 when (last[0]) {
@@ -195,7 +196,8 @@ fun PageTitleRow(title: String) {
     Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         BackButton()
         Spacer(Modifier.width(14.dp))
-        Text(title, color = Txt, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val refonte = com.theo.remote.Features.flags.collectAsState().value.refonte
+        Text(title, color = Txt, fontSize = 30.sp, fontWeight = if (refonte) FontWeight.ExtraBold else FontWeight.Black, letterSpacing = (-0.5).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -214,7 +216,8 @@ fun PanelTitle(title: String) {
         }
     }
     Spacer(Modifier.height(Space.s))
-    Text(title, color = Txt, fontSize = 34.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.6).sp)
+    val refonte = com.theo.remote.Features.flags.collectAsState().value.refonte
+    Text(title, color = Txt, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = if (refonte) FontWeight.ExtraBold else FontWeight.Black, letterSpacing = if (refonte) (-0.7).sp else (-0.6).sp)
 }
 
 // ---------------------------------------------------------------- mode soirée
@@ -476,7 +479,7 @@ fun GlassSwitch(on: Boolean, onChange: (Boolean) -> Unit) {
     val target = if (on) 22.dp else 2.dp
     val x by animateDpAsState(target, spring(dampingRatio = 0.7f, stiffness = 600f), label = "switch")
     val track by animateColorAsState(if (on) Ok else Color.White.copy(alpha = 0.14f), label = "switchBg")
-    val liquid = liquidOn()
+    val liquid = liquidOn() && !com.theo.remote.Features.flags.collectAsState().value.refonte
     // verre liquide : quand on appuie (et pendant qu'elle glisse), la pastille devient une loupe en verre
     // qui grossit l'interrupteur dessous, un peu plus grosse ; puis elle redevient blanche en se posant
     var pressed by remember { mutableStateOf(false) }

@@ -230,6 +230,11 @@ object Features {
             runCatching { copyF(p, context.applicationContext.getSharedPreferences("hush_before5", Context.MODE_PRIVATE), clear = true) }
             runCatching { setProfile(Profile.Quotidien) }
         }
+        // 6.1 : widget en verre dépoli, une seule fois
+        if (!p.getBoolean("migRefonte7", false)) {
+            p.edit().putBoolean("migRefonte7", true).apply()
+            runCatching { set(_flags.value.copy(widgetStyle = "givre")) }
+        }
         // 6.0 : la refonte, une seule fois : mini-lecteur et barre en verre dépoli, 3 onglets
         if (!p.getBoolean("migRefonte6", false)) {
             p.edit().putBoolean("migRefonte6", true).apply()

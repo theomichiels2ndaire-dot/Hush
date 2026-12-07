@@ -63,7 +63,8 @@ class HushWidget : GlanceAppWidget() {
         val cover = art?.let { scaled(it, 260) }
         // 3.0 : Noir ou Clair (uni), ou Pochette (les lumières de la pochette, comme avant)
         val style = Features.flags.value.widgetStyle
-        val blurred = if (style == "pochette") glowBitmap(art, 560, 260) else null
+        // refonte : « verre dépoli » = la pochette floutée, assombrie, avec un voile clair
+        val blurred = if (style == "pochette") glowBitmap(art, 560, 260) else if (style == "givre") frostBitmap(art) else null
         val liked = s.track?.let { s.appLiked ?: History.isLiked(it.title, it.artist) } ?: false
         provideContent { Content(s.track?.title, s.track?.artist, s.isPlaying, liked, cover, blurred, style == "clair") }
     }
@@ -74,7 +75,7 @@ class HushWidget : GlanceAppWidget() {
         val ink = if (light) Color(0xFF0B0C10) else Color(0xFFF5F6F8)
         val sub = if (light) Color(0xFF0B0C10).copy(alpha = 0.6f) else Color.White.copy(alpha = 0.7f)
         val bg = if (light) Color(0xFFF2F3F5) else Color(0xFF0B0C10)
-        val btn = if (light) Color.Black.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.10f)
+        val btn = if (light) Color.Black.copy(alpha = 0.07f) else Color.White.copy(alpha = if (blurred != null) 0.14f else 0.10f)
         Box(GlanceModifier.fillMaxSize().cornerRadius(26.dp).background(bg)) {
             if (blurred != null) Image(ImageProvider(blurred), null, GlanceModifier.fillMaxSize(), contentScale = ContentScale.Crop)
             Row(
@@ -146,6 +147,19 @@ class HushWidget : GlanceAppWidget() {
         private fun scaled(b: Bitmap, max: Int): Bitmap {
             val r = max.toFloat() / maxOf(b.width, b.height)
             return if (r >= 1f) b else Bitmap.createScaledBitmap(b, (b.width * r).toInt().coerceAtLeast(1), (b.height * r).toInt().coerceAtLeast(1), true)
+        }
+
+        /** Verre dépoli pour le widget : pochette très floutée, assombrie, puis un voile clair. */
+        private fun frostBitmap(art: Bitmap?): Bitmap? {
+            art ?: return null
+            return runCatching {
+                val tiny = Bitmap.createScaledBitmap(art, 10, 10, true)
+                val out = Bitmap.createScaledBitmap(tiny, 280, 140, true).copy(Bitmap.Config.ARGB_8888, true)
+                val c = android.graphics.Canvas(out)
+                c.drawColor(android.graphics.Color.argb(105, 0, 0, 0))
+                c.drawColor(android.graphics.Color.argb(26, 255, 255, 255))
+                out
+            }.getOrNull()
         }
 
         /** Flou bon marché : on réduit à quelques pixels puis on agrandit en lissant. */

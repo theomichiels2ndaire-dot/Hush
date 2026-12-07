@@ -95,12 +95,15 @@ private fun StarPicker(stars: Float, color: Color, onChange: (Float) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         for (i in 1..5) {
             val fill = (stars - (i - 1)).coerceIn(0f, 1f)
+            // les étoiles s'allument une par une, avec un petit rebond
+            val af by androidx.compose.animation.core.animateFloatAsState(fill, androidx.compose.animation.core.tween(170, delayMillis = (i - 1) * 45), label = "starFill$i")
+            val sc by androidx.compose.animation.core.animateFloatAsState(if (fill > 0f) 1f else 0.88f, androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 420f), label = "starScale$i")
             Box(
                 Modifier.size(44.dp).pointerInput(i) {
                     detectTapGestures { o -> onChange(if (o.x < size.width / 2f) i - 0.5f else i.toFloat()) }
-                },
+                }.graphicsLayer { scaleX = sc; scaleY = sc },
                 contentAlignment = Alignment.Center,
-            ) { StarIcon(fill, 38.dp, color) }
+            ) { StarIcon(af, 38.dp, color) }
         }
     }
 }

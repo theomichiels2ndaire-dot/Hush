@@ -3,6 +3,7 @@ package com.theo.remote.ui
 import com.theo.remote.playTitle
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -81,6 +82,11 @@ object BgColors {
         return Color(presets.firstOrNull { it.first == id }?.second?.second ?: 0xFF0A0A0CL)
     }
 }
+
+/** Titre trop long : il défile doucement au lieu d'être coupé (refonte). */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+fun Modifier.marqueeIf(on: Boolean): Modifier =
+    if (on) this.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1800) else this
 
 /** Grand titre d'écran (Accueil, Recherche, Bibliothèque…), avec un bouton à droite si besoin. */
 @Composable
@@ -238,6 +244,20 @@ fun HomeRefonte(
                 Text("Pour retrouver tes playlists et tes titres likés ici.", color = R6.Txt2, fontSize = 14.sp, lineHeight = 20.sp)
                 Spacer(Modifier.height(8.dp))
                 PillButton("Se connecter à Spotify") { SpotifyAuth.login(ctx) }
+            }
+        }
+
+        // pendant le chargement : des formes grises qui pulsent à la place des cartes
+        if (loggedIn && playlists == null) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SectionHeader("À reprendre")
+            val brush = shimmerBrush()
+            Row(Modifier.padding(horizontal = Space.gutter), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                repeat(2) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(Modifier.size(270.dp).clip(RoundedCornerShape(14.dp)).background(brush))
+                        Box(Modifier.size(width = 160.dp, height = 14.dp).clip(RoundedCornerShape(7.dp)).background(brush))
+                    }
+                }
             }
         }
 

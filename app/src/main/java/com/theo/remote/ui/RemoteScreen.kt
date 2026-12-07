@@ -416,7 +416,7 @@ fun RemoteApp() {
                             // refonte : la pochette en cours, floutée, en fond
                             if (refonteSheet) {
                                 if (com.theo.remote.Features.flags.collectAsState().value.playerBg == "couleur") Box(Modifier.fillMaxSize().background(Ink))
-                                else BlurredCover(s.track?.art)
+                                else BlurredCover(s.track?.art, animated = !com.theo.remote.Features.flags.collectAsState().value.eco)
                             }
                             else if (com.theo.remote.Features.flags.collectAsState().value.coverBackground) BlurredCover(s.track?.art)
                             else Ambient(colors, strength = 1f, animated = true)
@@ -652,7 +652,7 @@ private fun MiniPlayer(s: Player.State, backdrop: Backdrop, onOpen: () -> Unit) 
                     transitionSpec = { (slideInVertically(tween(140)) { it / 2 } + fadeIn(tween(140))) togetherWith (slideOutVertically(tween(110)) { -it / 2 } + fadeOut(tween(110))) },
                     label = "miniTitle",
                 ) { title ->
-                    Text(title, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(title, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.marqueeIf(givre))
                 }
                 Text(
                     subtitle, color = subColor, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,

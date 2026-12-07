@@ -279,7 +279,7 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             title ?: "—", color = Txt, fontSize = if (refonte) 24.sp else 26.sp, fontWeight = if (refonte) FontWeight.Bold else FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, letterSpacing = if (refonte) (-0.2).sp else androidx.compose.ui.unit.TextUnit.Unspecified,
-                            modifier = Modifier.weight(1f, fill = false).clip(RoundedCornerShape(6.dp)).bounceClick(pressedScale = 0.97f, onLongClick = { t?.let { TrackMenu.open(TrackMenu.Target(it.title, it.artist, it.art, album = it.album)) } }) {
+                            modifier = Modifier.weight(1f, fill = false).clip(RoundedCornerShape(6.dp)).marqueeIf(refonte).bounceClick(pressedScale = 0.97f, onLongClick = { t?.let { TrackMenu.open(TrackMenu.Target(it.title, it.artist, it.art, album = it.album)) } }) {
                                 val ar = t?.artist.orEmpty()
                                 val al = t?.album.orEmpty()
                                 when {
@@ -321,6 +321,18 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
                 Spacer(Modifier.width(12.dp))
                 if (refonte) {
                     val on = s.appLiked ?: liked
+                    // le cœur fait « pop » quand on aime le son
+                    val popS = remember { androidx.compose.animation.core.Animatable(1f) }
+                    var prevOn by remember { mutableStateOf(on) }
+                    LaunchedEffect(on) {
+                        if (on != prevOn) {
+                            prevOn = on
+                            if (on) {
+                                popS.animateTo(1.35f, tween(110))
+                                popS.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 500f))
+                            }
+                        }
+                    }
                     Box(
                         Modifier.size(44.dp).clip(RoundPill).background(Color.White.copy(alpha = 0.10f))
                             .bounceClick(pressedScale = 0.85f) { t?.let { toggleHeart(s, it) } },
@@ -329,7 +341,7 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
                         Icon(
                             if (on) HI.Heart else HI.HeartOutline,
                             contentDescription = if (on) "Retirer des titres likés" else "Ajouter aux titres likés",
-                            tint = if (on) Ok else Txt, modifier = Modifier.size(22.dp),
+                            tint = if (on) Ok else Txt, modifier = Modifier.size(22.dp).graphicsLayer { scaleX = popS.value; scaleY = popS.value },
                         )
                     }
                 } else {
