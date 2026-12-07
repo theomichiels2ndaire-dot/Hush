@@ -325,7 +325,7 @@ object SpotifyApi {
             if (code in 200..299) return true
             if (code == 403) throw MusicApi.ApiException(errorText(code, j))
             // pas d'appareil : on réveille Spotify et on attend qu'il apparaisse
-            Player.appContext?.let { withContext(Dispatchers.Main) { Player.wakeInBackground(it) } }
+            Player.appContext?.let { withContext(Dispatchers.Main) { if (attempt == 0) Player.wakeInBackground(it) else if (attempt == 1) Player.launchBehind(it) } }
             delay(800L + attempt * 700L)
         }
         throw MusicApi.ApiException("Spotify ne répond pas : ouvre l'appli Spotify une fois")

@@ -164,7 +164,11 @@ class MainActivity : ComponentActivity() {
             val st = Player.state.value
             if (!st.hasPermission || st.connected || isFinishing) return@postDelayed
             Player.wakeInBackground(this)
-        }, 600)
+            // Spotify ne s'est pas réveillé par son service : on l'ouvre derrière Hush
+            android.os.Handler(mainLooper).postDelayed({
+                if (!Player.state.value.connected && !isFinishing && hasWindowFocus()) Player.launchBehind(this)
+            }, 900)
+        }, 300)
     }
 
     override fun onPause() {

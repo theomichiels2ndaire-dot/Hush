@@ -1023,6 +1023,18 @@ object Player {
         return runCatching { b.connect(); true }.getOrDefault(false)
     }
 
+    /**
+     * Ouvre Spotify en arrière-plan, sans l'afficher : sa fenêtre part directement derrière Hush.
+     * Ça démarre Spotify (lecteur prêt, appareil visible pour l'API) sans quitter Hush.
+     */
+    fun launchBehind(context: Context): Boolean = runCatching {
+        val i = context.packageManager.getLaunchIntentForPackage(MUSIC_PACKAGE) ?: return false
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+        context.startActivity(i, android.app.ActivityOptions.makeTaskLaunchBehind().toBundle())
+        log("Spotify ouvert en arrière-plan")
+        true
+    }.getOrDefault(false)
+
     fun openSpotify(context: Context) {
         val intent = context.packageManager.getLaunchIntentForPackage(MUSIC_PACKAGE)
         if (intent == null) {
