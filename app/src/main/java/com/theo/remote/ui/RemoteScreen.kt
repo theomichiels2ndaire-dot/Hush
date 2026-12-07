@@ -833,7 +833,7 @@ private fun BubbleNav(
             .navigationBarsPadding()
             .padding(start = 18.dp, end = 18.dp, top = 2.dp, bottom = 6.dp),
     ) {
-        BoxWithConstraints(Modifier.fillMaxWidth().height(76.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().height(60.dp)) {
             val pad = 6.dp
             val itemW = (maxWidth - pad * 2) / tabs.size
             val itemPx = with(density) { itemW.toPx() }
@@ -854,18 +854,18 @@ private fun BubbleNav(
                 Modifier
                     .align(Alignment.Center)
                     .fillMaxWidth()
-                    .height(62.dp)
+                    .height(50.dp)
                     .shadow(18.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
                     .clip(shape),
             ) {
-                BackdropBlur(backdrop, shape, cornerRadius = 31.dp, modifier = Modifier.matchParentSize())
+                BackdropBlur(backdrop, shape, cornerRadius = 25.dp, modifier = Modifier.matchParentSize())
                 Box(Modifier.matchParentSize().background(Ink.copy(alpha = 0.26f)).glass(shape, fill = 0.10f, edge = 0.22f))
             }
 
             // la loupe : plus large et plus haute que l'onglet, elle déborde de la barre
             val baseW = itemW * 1.12f
             val w = baseW * (1f + 0.38f * stretch + 0.10f * pressed)
-            val h = 76.dp * (1f - 0.12f * stretch + 0.04f * pressed)
+            val h = 60.dp * (1f - 0.12f * stretch + 0.04f * pressed)
             val xDp = with(density) { (lensX.value + padPx).toDp() }
             Box(
                 Modifier
@@ -894,7 +894,7 @@ private fun BubbleNav(
                 Modifier
                     .align(Alignment.Center)
                     .fillMaxWidth()
-                    .height(62.dp)
+                    .height(50.dp)
                     .padding(horizontal = pad)
                     .pointerInput(tabs.size, itemPx) {
                         detectHorizontalDragGestures(
@@ -926,14 +926,8 @@ private fun BubbleNav(
                             .bounceClick(pressedScale = 0.9f, onLongClick = { onLong(t) }) { if (t != tab) haptic(); onTab(t) },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.graphicsLayer { scaleX = sc; scaleY = sc },
-                        ) {
-                            Icon(iconLabel.first, contentDescription = iconLabel.second, tint = c, modifier = Modifier.size(24.dp))
-                            Spacer(Modifier.height(2.dp))
-                            Text(iconLabel.second, color = c, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                        }
+                        // icône seule, sans texte
+                        Icon(iconLabel.first, contentDescription = iconLabel.second, tint = c, modifier = Modifier.size(25.dp).graphicsLayer { scaleX = sc; scaleY = sc })
                     }
                 }
             }
