@@ -1,6 +1,8 @@
 package com.theo.remote.ui
 
 import com.theo.remote.toggleShuffle
+import com.theo.remote.spCycleRepeat
+import com.theo.remote.spSyncRepeat
 
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.animation.core.animateFloat
@@ -453,13 +455,16 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
         // commandes
         Spacer(Modifier.height(16.dp))
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+            Modifier.fillMaxWidth().padding(horizontal = if (refonte) 0.dp else 20.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BigButton(if (refonte) HI.Prev else Icons.Rounded.FastRewind, "Précédent", 52.dp) { Player.previous() }
-            PlayPauseButton(s.isPlaying, 76.dp)
-            BigButton(if (refonte) HI.Next else Icons.Rounded.FastForward, "Suivant", 52.dp) { Player.next() }
+            // refonte : aléatoire à gauche, en boucle à droite
+            if (refonte) ShuffleButton(s.shuffle)
+            BigButton(if (refonte) HI.Prev else Icons.Rounded.FastRewind, "Précédent", if (refonte) 46.dp else 52.dp) { Player.previous() }
+            PlayPauseButton(s.isPlaying, if (refonte) 68.dp else 76.dp)
+            BigButton(if (refonte) HI.Next else Icons.Rounded.FastForward, "Suivant", if (refonte) 46.dp else 52.dp) { Player.next() }
+            if (refonte) RepeatButton()
         }
 
         // volume (caché quand les paroles sont ouvertes : plus de place pour elles)
@@ -748,11 +753,35 @@ fun PlayPauseButton(playing: Boolean, size: Dp) {
     }
 }
 
+/** En boucle : touche = coupé → toute la liste → ce son (un « 1 » s'affiche). */
+@Composable
+fun RepeatButton() {
+    val mode by com.theo.remote.RepeatState.mode.collectAsState()
+    val haptic = rememberHaptic()
+    LaunchedEffect(Unit) { Player.spSyncRepeat() }
+    Box(
+        Modifier.size(48.dp).clip(RoundPill).bounceClick(pressedScale = 0.9f) { haptic(); Player.spCycleRepeat() },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            HI.Repeat,
+            contentDescription = when (mode) { "context" -> "En boucle : toute la liste"; "track" -> "En boucle : ce son"; else -> "En boucle : coupé" },
+            tint = if (mode == "off") Txt.copy(alpha = 0.75f) else Ok, modifier = Modifier.size(24.dp),
+        )
+        if (mode == "track") Box(
+            Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 7.dp).size(13.dp).clip(RoundPill).background(Ok),
+            contentAlignment = Alignment.Center,
+        ) { Text("1", color = Color(0xFF0A0A0C), fontSize = 9.sp, fontWeight = FontWeight.Black, lineHeight = 9.sp) }
+    }
+}
+
 @Composable
 fun ShuffleButton(on: Boolean) {
     val haptic = rememberHaptic()
-    val bg by animateColorAsState(if (on) Txt else Color.Transparent, tween(220), label = "shuffleBg")
-    val fg by animateColorAsState(if (on) Ink else Txt.copy(alpha = 0.75f), tween(220), label = "shuffleFg")
+    // refonte : pas de rond blanc, l'icône prend la couleur d'accent (comme « en boucle »)
+    val refonte = com.theo.remote.Features.flags.collectAsState().value.refonte
+    val bg by animateColorAsState(if (on && !refonte) Txt else Color.Transparent, tween(220), label = "shuffleBg")
+    val fg by animateColorAsState(if (on) (if (refonte) Ok else Ink) else Txt.copy(alpha = 0.75f), tween(220), label = "shuffleFg")
     Box(
         Modifier.size(44.dp).clip(RoundPill).background(bg).bounceClick(pressedScale = 0.85f) { haptic(); Player.toggleShuffle() },
         contentAlignment = Alignment.Center,

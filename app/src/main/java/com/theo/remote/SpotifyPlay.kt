@@ -90,6 +90,26 @@ fun Player.spQueue(list: List<MusicApi.Result>) {
     }
 }
 
+/** En boucle : off → toute la liste → le son → off. Mémorisé ici car Android ne le donne pas. */
+object RepeatState {
+    val mode = kotlinx.coroutines.flow.MutableStateFlow("off")
+}
+
+fun Player.spCycleRepeat() {
+    val next = when (RepeatState.mode.value) { "off" -> "context"; "context" -> "track"; else -> "off" }
+    val before = RepeatState.mode.value
+    RepeatState.mode.value = next
+    showToast(when (next) { "context" -> "En boucle : toute la liste"; "track" -> "En boucle : ce son"; else -> "En boucle : coupé" })
+    spScope.launch {
+        runCatching { SpotifyApi.repeat(next) }.onFailure { RepeatState.mode.value = before; showToast(it.message ?: "Spotify ne répond pas") }
+    }
+}
+
+/** Relit l'état en boucle de Spotify (à l'ouverture du lecteur). */
+fun Player.spSyncRepeat() {
+    spScope.launch { SpotifyApi.repeatState()?.let { RepeatState.mode.value = it } }
+}
+
 fun Player.spShuffle(on: Boolean) {
     spScope.launch { runCatching { SpotifyApi.shuffle(on) }.onFailure { showToast(it.message ?: "Spotify ne répond pas") } }
 }

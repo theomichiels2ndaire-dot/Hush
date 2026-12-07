@@ -348,6 +348,12 @@ object SpotifyApi {
 
     suspend fun shuffle(on: Boolean) { send("PUT", "/me/player/shuffle?state=$on") }
 
+    /** Lecture en boucle : "off", "context" (toute la playlist / l'album) ou "track" (le son). */
+    suspend fun repeat(state: String) { send("PUT", "/me/player/repeat?state=$state") }
+
+    /** État en boucle actuel de Spotify (null si inconnu). */
+    suspend fun repeatState(): String? = runCatching { get("/me/player").optString("repeat_state").ifBlank { null } }.getOrNull()
+
     suspend fun like(trackId: String, on: Boolean) {
         send(if (on) "PUT" else "DELETE", "/me/tracks", JSONObject().put("ids", JSONArray(listOf(trackId))))
     }
