@@ -62,6 +62,8 @@ val Ink: Color get() {
         "bg:stars" -> if (f.flatStyle) return Color(0xFF0E0F24)
         "bg:sunset" -> if (f.flatStyle) return Color(0xFF231218)
     }
+    // refonte : la couleur de fond choisie dans Personnaliser
+    if (f.refonte && !f.amoled && f.look != "noir") return BgColors.of(f.bgColor)
     return if (f.amoled || f.look == "noir") Color.Black else Color(0xFF07080C)
 }
 

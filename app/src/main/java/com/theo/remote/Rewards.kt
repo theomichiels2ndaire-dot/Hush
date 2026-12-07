@@ -143,7 +143,7 @@ object Rewards {
     }
 
     /** Change l'icône de l'écran d'accueil (alias du lanceur). */
-    val ICONS = listOf(null to "LauncherOnde", "icon:unie" to "LauncherUnie", "icon:givree" to "LauncherGivree", "icon:aurore" to "LauncherAurore", "icon:champagne" to "LauncherChampagne", "icon:cerclee" to "LauncherCerclee", "icon:brique" to "LauncherBrique", "icon:sapin" to "LauncherSapin", "icon:encre" to "LauncherEncre", "icon:or" to "LauncherOr")
+    val ICONS = listOf(null to "LauncherOnde", "icon:unie" to "LauncherUnie", "icon:givree" to "LauncherGivree", "icon:aurore" to "LauncherAurore", "icon:champagne" to "LauncherChampagne", "icon:cerclee" to "LauncherCerclee", "icon:brique" to "LauncherBrique", "icon:sapin" to "LauncherSapin", "icon:encre" to "LauncherEncre", "icon:or" to "LauncherOr", "icon:lilas" to "LauncherLilas", "icon:rouge" to "LauncherRouge", "icon:bleu" to "LauncherBleu", "icon:vert" to "LauncherVert", "icon:rose" to "LauncherRose", "icon:orange" to "LauncherOrange", "icon:jaune" to "LauncherJaune", "icon:noir" to "LauncherNoir")
 
     fun applyIcon(context: Context, id: String?) {
         val pm = context.packageManager

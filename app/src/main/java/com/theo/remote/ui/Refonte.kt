@@ -60,6 +60,28 @@ object R6 {
     val Txt3 = Color(0xFF8E8E96)
 }
 
+/** Couleurs de fond au choix (toujours très sombres, pour que le texte reste lisible). */
+object BgColors {
+    val presets = listOf(
+        "noir" to ("Noir" to 0xFF0A0A0CL),
+        "pur" to ("Noir pur" to 0xFF000000L),
+        "ardoise" to ("Ardoise" to 0xFF12151CL),
+        "nuit" to ("Bleu nuit" to 0xFF0E1226L),
+        "prune" to ("Prune" to 0xFF1A1020L),
+        "foret" to ("Forêt" to 0xFF0D1A14L),
+        "bordeaux" to ("Bordeaux" to 0xFF1E0E12L),
+        "sable" to ("Sable" to 0xFF1C1810L),
+    )
+
+    /** Teinte libre : la couleur choisie au curseur, gardée très sombre. */
+    fun fromHue(h: Int): Color = Color(android.graphics.Color.HSVToColor(floatArrayOf(h.toFloat(), 0.5f, 0.15f)))
+
+    fun of(id: String): Color {
+        if (id.startsWith("hue:")) return fromHue(id.removePrefix("hue:").toIntOrNull() ?: 230)
+        return Color(presets.firstOrNull { it.first == id }?.second?.second ?: 0xFF0A0A0CL)
+    }
+}
+
 /** Grand titre d'écran (Accueil, Recherche, Bibliothèque…), avec un bouton à droite si besoin. */
 @Composable
 fun LargeTitle(text: String, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null) {

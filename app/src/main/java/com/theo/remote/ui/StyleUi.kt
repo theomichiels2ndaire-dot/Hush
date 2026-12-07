@@ -121,6 +121,7 @@ private val AccentNames = mapOf(
 private val IconNames = mapOf(
     null to "Onde", "icon:unie" to "Unie", "icon:givree" to "Givrée", "icon:aurore" to "Aurore", "icon:champagne" to "Champagne",
     "icon:cerclee" to "Cerclée", "icon:brique" to "Brique", "icon:sapin" to "Sapin", "icon:encre" to "Encre", "icon:or" to "Or",
+    "icon:lilas" to "Lilas", "icon:rouge" to "Rouge", "icon:bleu" to "Bleu", "icon:vert" to "Vert", "icon:rose" to "Rose", "icon:orange" to "Orange", "icon:jaune" to "Jaune", "icon:noir" to "Noir",
 )
 
 /** Personnaliser : look, couleur, police et icône de l'appli. */
@@ -158,6 +159,31 @@ fun StylePanel() {
 
         StyleLabel("Design")
         StyleToggle("Nouveau design", "Épuré, fond uni, barre et mini-lecteur en verre dépoli. Coupé : l'ancien design", f.refonte) { Features.set(f.copy(refonte = it)) }
+
+        if (f.refonte) {
+            StyleLabel("Couleur du fond")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                BgColors.presets.forEach { (id, nc) ->
+                    val on = f.bgColor == id
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(
+                            Modifier.size(52.dp).clip(PillShape).background(Color(nc.second))
+                                .border(if (on) 3.dp else 1.dp, if (on) Color.White else Color.White.copy(alpha = 0.18f), PillShape)
+                                .bounceClick { Features.set(Features.flags.value.copy(bgColor = id)) },
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(nc.first, color = if (on) Txt else Txt2, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            Text("Fond libre", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            HueBar(
+                hue = f.bgColor.removePrefix("hue:").toIntOrNull()?.takeIf { f.bgColor.startsWith("hue:") },
+                onHue = { h -> Features.set(Features.flags.value.copy(bgColor = "hue:$h")) },
+            )
+            StyleLabel("Fond du lecteur")
+            StyleChips(listOf("pochette" to "Pochette floutée", "couleur" to "Couleur du fond"), f.playerBg) { Features.set(f.copy(playerBg = it)) }
+        }
 
         StyleLabel("Couleur")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -252,7 +278,7 @@ fun StylePanel() {
         }
 
         StyleLabel("Icône de l'appli")
-        Text("Elle change sur ton écran d'accueil après quelques secondes.", color = Txt3, fontSize = 13.sp)
+        Text("Choisis le style et la couleur du logo. Il change sur ton écran d'accueil après quelques secondes.", color = Txt3, fontSize = 13.sp)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Rewards.ICONS.forEach { (id, alias) ->
                 val key = id ?: "classique"

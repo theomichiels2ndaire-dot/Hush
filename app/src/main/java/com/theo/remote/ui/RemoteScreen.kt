@@ -409,7 +409,10 @@ fun RemoteApp() {
                         Box(Modifier.fillMaxSize().backdropSource(playerGlass)) {
                             // 2.0 : la pochette en grand et floutée derrière le lecteur
                             // refonte : la pochette en cours, floutée, en fond
-                            if (refonteSheet) BlurredCover(s.track?.art)
+                            if (refonteSheet) {
+                                if (com.theo.remote.Features.flags.collectAsState().value.playerBg == "couleur") Box(Modifier.fillMaxSize().background(Ink))
+                                else BlurredCover(s.track?.art)
+                            }
                             else if (com.theo.remote.Features.flags.collectAsState().value.coverBackground) BlurredCover(s.track?.art)
                             else Ambient(colors, strength = 1f, animated = true)
                         }
