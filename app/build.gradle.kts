@@ -72,6 +72,9 @@ android {
 }
 
 dependencies {
+    // kit officiel Spotify « App Remote » (Apache 2.0) : réveille et pilote l'appli Spotify en fond
+    implementation(files("libs/spotify-app-remote-release-0.8.0.aar"))
+    implementation("com.google.code.gson:gson:2.10.1")
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-compose:1.9.3")
 

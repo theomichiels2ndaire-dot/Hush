@@ -330,6 +330,7 @@ fun buildReport(ctx: Context): String {
         }
         sb.appendLine("Aperçu du suivant : juste ${com.theo.remote.NextPreview.hit} · faux ${com.theo.remote.NextPreview.miss} · pas deviné ${com.theo.remote.NextPreview.noGuess} · sans pochette ${com.theo.remote.NextPreview.noCover}")
         sb.appendLine("Effets : ${com.theo.remote.AudioFx.describe()}")
+        sb.appendLine("Lien direct Spotify : ${com.theo.remote.SpotifyLink.status}")
         sb.appendLine("Lecture : enchaîner par Hush=${f.hushChain} · aléatoire malin=${f.smartShuffle} · retour direct=${f.nativeResume} · Ma musique par Spotify=${f.favNative} · sauts fantômes=${f.undoGhost}")
         sb.appendLine("Qui enchaîne : file Hush=${com.theo.remote.MixQueue.active} (reste ${com.theo.remote.MixQueue.remaining()}) · suite gardée=${Player.context.value.size} · À suivre=${Player.upNext.value.size} · DJ=${com.theo.remote.DjHush.state.value.on}")
         sb.appendLine()

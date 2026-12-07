@@ -6,3 +6,9 @@
 -keep class * extends androidx.glance.appwidget.action.ActionCallback { *; }
 -keep class * extends androidx.glance.appwidget.GlanceAppWidgetReceiver { *; }
 -dontwarn org.jetbrains.annotations.**
+
+# Kit Spotify App Remote : ses modèles passent par Gson (noms de champs à garder)
+-keep class com.spotify.** { *; }
+-dontwarn com.spotify.**
+-keep class com.google.gson.** { *; }
+-keepattributes Signature, *Annotation*
