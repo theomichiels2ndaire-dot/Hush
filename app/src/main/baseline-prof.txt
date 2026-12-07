@@ -1,0 +1,12 @@
+# Profil de démarrage : les classes de Hush et de Compose sont compilées à l'installation,
+# pour que l'appli s'ouvre et défile sans à-coups dès le premier lancement.
+HSPLcom/theo/remote/**->**(**)**
+Lcom/theo/remote/**;
+HSPLandroidx/compose/runtime/**->**(**)**
+HSPLandroidx/compose/ui/**->**(**)**
+HSPLandroidx/compose/foundation/**->**(**)**
+HSPLandroidx/compose/animation/**->**(**)**
+HSPLandroidx/compose/material3/**->**(**)**
+HSPLcoil/**->**(**)**
+Landroidx/compose/**;
+Lcoil/**;

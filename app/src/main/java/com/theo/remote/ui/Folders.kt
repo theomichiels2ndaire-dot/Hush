@@ -1,6 +1,7 @@
 package com.theo.remote.ui
 
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 
 import android.content.Context
 import androidx.compose.foundation.background
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -114,9 +116,23 @@ fun FolderDialog() {
             Modifier.fillMaxWidth().clip(shape).background(Surface2).padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text("Ranger « ${pl.name} »", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val pins by com.theo.remote.PlaylistPins.ids.collectAsState()
+            val pinned = pl.id in pins
+            val foldersOn = com.theo.remote.Features.flags.collectAsState().value.folders
+            Text(if (foldersOn) "Ranger « ${pl.name} »" else pl.name, color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
-            PlaylistFolders.folders().forEach { f ->
+            // épingler : toujours en haut de l'Accueil et de la Bibliothèque
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (pinned) Ok.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.06f))
+                    .bounceClick(pressedScale = 0.98f) { com.theo.remote.PlaylistPins.toggle(pl.id); done() }
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.PushPin, contentDescription = null, tint = if (pinned) Ok else Txt, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(if (pinned) "Désépingler" else "Épingler en haut", color = if (pinned) Ok else Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            }
+            if (foldersOn) PlaylistFolders.folders().forEach { f ->
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
                         .background(if (f == current) Color.White.copy(alpha = 0.10f) else Color.Transparent)
@@ -129,7 +145,7 @@ fun FolderDialog() {
                 }
             }
             Spacer(Modifier.height(4.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (foldersOn) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(
                     Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.07f)).padding(horizontal = 12.dp),
                     contentAlignment = Alignment.CenterStart,

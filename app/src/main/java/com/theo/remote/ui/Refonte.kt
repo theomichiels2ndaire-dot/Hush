@@ -237,7 +237,9 @@ fun HomeRefonte(
             base.take(1) + FavoritesPlaylist + base.drop(1)
         }
     }
-    val rest = remember(all, resume) { all.filter { p -> resume.none { it.id == p.id } }.take(12) }
+    val pinIds by com.theo.remote.PlaylistPins.ids.collectAsState()
+    val pinned = remember(all, pinIds) { pinIds.mapNotNull { id -> all.firstOrNull { it.id == id } } }
+    val rest = remember(all, resume, pinIds) { all.filter { p -> resume.none { it.id == p.id } && p.id !in pinIds }.take(12) }
     val recents = remember(visible) { visible.take(16) }
 
     val scroll = rememberSteadyScrollState()
@@ -274,6 +276,13 @@ fun HomeRefonte(
                 Text("Pour retrouver tes playlists et tes titres likés ici.", color = R6.Txt2, fontSize = 14.sp, lineHeight = 20.sp)
                 Spacer(Modifier.height(8.dp))
                 PillButton("Se connecter à Spotify") { SpotifyAuth.login(ctx) }
+            }
+        }
+
+        if (pinned.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SectionHeader("Épinglées")
+            LazyRow(contentPadding = PaddingValues(horizontal = Space.gutter), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                items(pinned, key = { "pin-" + it.id }) { p -> SmallPlaylistTile(p) { onOpenPlaylist(p) } }
             }
         }
 

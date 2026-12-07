@@ -89,6 +89,8 @@ dependencies {
     implementation("androidx.palette:palette-ktx:1.0.0")
     implementation("androidx.media:media:1.7.0")
     implementation("androidx.core:core-splashscreen:1.0.1")
+    // démarrage plus rapide : le profil de démarrage est installé avec l'appli
+    implementation("androidx.profileinstaller:profileinstaller:1.3.1")
     implementation("androidx.glance:glance-appwidget:1.1.1")
     implementation("com.google.zxing:core:3.5.3")
     // traduction des paroles, sur le téléphone

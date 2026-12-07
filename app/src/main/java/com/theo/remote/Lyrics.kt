@@ -25,6 +25,8 @@ object Lyrics {
         withContext(Dispatchers.IO) {
             val key = "$title|$artist"
             cache[key]?.let { return@withContext it }
+            // hors ligne : paroles déjà gardées sur le téléphone
+            readDisk(key)?.let { cache[key] = it; return@withContext it }
 
             val cleanTitle = title.replace(Regex("""\s*[(\[].*?[)\]]"""), "").trim().ifBlank { title }
             val mainArtist = artist.split(",", "&", " feat", " ft.").first().trim()
@@ -50,8 +52,32 @@ object Lyrics {
 
             val r = result ?: Result(null, null)
             cache[key] = r
+            if (!r.isEmpty) writeDisk(key, r)
             r
         }
+
+    private fun diskFile(key: String): java.io.File? {
+        val dir = Player.appContext?.let { java.io.File(it.filesDir, "lyrics") } ?: return null
+        dir.mkdirs()
+        return java.io.File(dir, Integer.toHexString(key.lowercase().hashCode()) + ".json")
+    }
+
+    private fun readDisk(key: String): Result? = runCatching {
+        val f = diskFile(key)?.takeIf { it.exists() } ?: return null
+        val o = JSONObject(f.readText())
+        if (o.optString("k") != key) return null
+        val arr = o.optJSONArray("s")
+        val synced = arr?.let { a -> (0 until a.length()).map { i -> a.getJSONArray(i).let { Line(it.getLong(0), it.getString(1)) } } }
+        Result(synced?.ifEmpty { null }, o.optString("p").ifBlank { null })
+    }.getOrNull()
+
+    private fun writeDisk(key: String, r: Result) {
+        runCatching {
+            val o = JSONObject().put("k", key).put("p", r.plain ?: "")
+            r.synced?.let { ls -> o.put("s", JSONArray().apply { ls.forEach { put(JSONArray().put(it.timeMs).put(it.text)) } }) }
+            diskFile(key)?.writeText(o.toString())
+        }
+    }
 
 
     /** Un son retrouvé grâce à un bout de ses paroles. */

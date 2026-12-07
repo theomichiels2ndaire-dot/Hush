@@ -230,6 +230,7 @@ fun LibraryScreen(s: Player.State, onOpen: (MusicApi.Playlist) -> Unit) {
     val libList = rememberLazyListState()
     // nouvelle playlist (le « + » est en haut dans la refonte, à côté des dossiers sinon)
     var creating by remember { mutableStateOf(false) }
+    val pinIds by com.theo.remote.PlaylistPins.ids.collectAsState()
     LaunchedEffect(Unit) { NavEvents.reselect.collect { if (it == "Library") libList.animateScrollToItem(0) } }
     val libScrolled by remember { androidx.compose.runtime.derivedStateOf { libList.firstVisibleItemIndex > 0 || libList.firstVisibleItemScrollOffset > 140 } }
     if (libFlags.refonte) CollapsingTitle("Bibliothèque", "Library", libScrolled)
@@ -402,11 +403,12 @@ fun LibraryScreen(s: Player.State, onOpen: (MusicApi.Playlist) -> Unit) {
             }
             // grille 2 colonnes
             // refonte : « Titres likés » est la première tuile de la grille
-            val grid = if (libFlags.refonte && (folderSel == null || !libFlags.folders)) listOf(FavoritesPlaylist) + list.distinctBy { it.id } else list.distinctBy { it.id }
+            val sorted = list.distinctBy { it.id }.let { l -> l.filter { it.id in pinIds }.sortedBy { pinIds.indexOf(it.id) } + l.filter { it.id !in pinIds } }
+            val grid = if (libFlags.refonte && (folderSel == null || !libFlags.folders)) listOf(FavoritesPlaylist) + sorted else sorted
             itemsIndexed(grid.chunked(2), key = { _, row -> row.first().id }) { ri, row ->
                 Row(Modifier.animateItem().cascadeIn(ri + 2, "plrow" + row.first().id), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     row.forEach { p ->
-                        PlaylistCard(p, Modifier.weight(1f), onLong = if (libFlags.folders && p.id != FAVORITES_ID) ({ PlaylistFolders.editing.value = p }) else null) { onOpen(p) }
+                        PlaylistCard(p, Modifier.weight(1f), onLong = if ((libFlags.folders || libFlags.refonte) && p.id != FAVORITES_ID) ({ PlaylistFolders.editing.value = p }) else null) { onOpen(p) }
                     }
                     if (row.size == 1) Spacer(Modifier.weight(1f))
                 }

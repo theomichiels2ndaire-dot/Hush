@@ -178,6 +178,9 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         HandWave.start(this)
         AutoResume.foreground = true
+        // en Wi-Fi : paroles et pochettes gardées pour le hors ligne (au plus toutes les 12 h)
+        PlaylistPins.load()
+        OfflineCache.maybeRun(this)
         // Revient des réglages ? On re-vérifie la permission et on se rebranche.
         Player.start(this)
         // Spotify endormi : on le réveille en fond tout de suite, pour que le premier son parte sans attente
