@@ -71,7 +71,7 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.theo.remote.Features
 import com.theo.remote.PlaylistCovers
 import com.theo.remote.PlaylistPlays
-import com.theo.remote.TidalRemote
+import com.theo.remote.Player
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -228,7 +228,7 @@ object EdgePanel {
 
     @Composable
     private fun Panel() {
-        val s by TidalRemote.state.collectAsState()
+        val s by Player.state.collectAsState()
         val plays by PlaylistPlays.list.collectAsState()
         val store by PlaylistStore.list.collectAsState()
         val covers by PlaylistCovers.map.collectAsState()
@@ -266,9 +266,9 @@ object EdgePanel {
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            EdgeButton(HI.Prev, "Précédent", Color.White.copy(alpha = 0.10f), Txt, Modifier.weight(1f)) { TidalRemote.previous() }
-                            EdgeButton(if (s.isPlaying) HI.Pause else HI.Play, "Lecture", Txt, Ink, Modifier.weight(1f)) { TidalRemote.playPause() }
-                            EdgeButton(HI.Next, "Suivant", Color.White.copy(alpha = 0.10f), Txt, Modifier.weight(1f)) { TidalRemote.next() }
+                            EdgeButton(HI.Prev, "Précédent", Color.White.copy(alpha = 0.10f), Txt, Modifier.weight(1f)) { Player.previous() }
+                            EdgeButton(if (s.isPlaying) HI.Pause else HI.Play, "Lecture", Txt, Ink, Modifier.weight(1f)) { Player.playPause() }
+                            EdgeButton(HI.Next, "Suivant", Color.White.copy(alpha = 0.10f), Txt, Modifier.weight(1f)) { Player.next() }
                         }
                     }
                     // tes playlists les plus jouées
@@ -278,7 +278,7 @@ object EdgePanel {
                             val art = remember(covers, id, cover) { PlaylistCovers.art(id, cover) }
                             Row(
                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).bounceClick(pressedScale = 0.97f) {
-                                    TidalRemote.setShuffle(false); NowPlaylist.set(id); TidalRemote.playPlaylist(name, id); close()
+                                    Player.setShuffle(false); NowPlaylist.set(id); Player.playPlaylist(name, id); close()
                                 }.padding(4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {

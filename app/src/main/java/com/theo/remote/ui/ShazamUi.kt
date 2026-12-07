@@ -70,8 +70,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.theo.remote.Recognizer
-import com.theo.remote.TidalApi
-import com.theo.remote.TidalRemote
+import com.theo.remote.MusicApi
+import com.theo.remote.Player
 
 @Composable
 fun ShazamPanel() {
@@ -89,7 +89,7 @@ fun ShazamPanel() {
     }
 
     val mic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) Recognizer.listen(ctx) else TidalRemote.showToast("Hush a besoin du micro pour reconnaître un son")
+        if (ok) Recognizer.listen(ctx) else Player.showToast("Hush a besoin du micro pour reconnaître un son")
     }
     fun go() {
         haptic()
@@ -156,17 +156,17 @@ fun ShazamPanel() {
             history.forEach { f ->
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).bounceClick(pressedScale = 0.97f) {
-                        f.tidal?.let { TidalRemote.play(it) } ?: TidalRemote.playTitle(f.title, f.artist)
+                        f.spotify?.let { Player.play(it) } ?: Player.playTitle(f.title, f.artist)
                     }.padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Cover(model = f.tidal?.coverUrl, radius = 6.dp, modifier = Modifier.size(46.dp))
+                    Cover(model = f.spotify?.coverUrl, radius = 6.dp, modifier = Modifier.size(46.dp))
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(f.title, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(f.artist, color = Txt2, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    f.tidal?.let { AddToQueueButton(it) }
+                    f.spotify?.let { AddToQueueButton(it) }
                 }
             }
         }
@@ -226,22 +226,22 @@ private fun FoundCard(f: Recognizer.Found) {
         Modifier.fillMaxWidth().glass(shape, fill = 0.09f, edge = 0.16f).padding(Space.m),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Cover(model = f.tidal?.coverUrl, radius = 16.dp, modifier = Modifier.size(170.dp).shadow(24.dp, Rounded(16)))
+        Cover(model = f.spotify?.coverUrl, radius = 16.dp, modifier = Modifier.size(170.dp).shadow(24.dp, Rounded(16)))
         Spacer(Modifier.height(Space.m))
         Text(f.title, color = Txt, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(listOf(f.artist, f.album).filter { it.isNotBlank() }.joinToString(" · "), color = Txt2, fontSize = 15.sp, textAlign = TextAlign.Center, maxLines = 2)
         Spacer(Modifier.height(Space.m))
-        val r: TidalApi.Result? = f.tidal
+        val r: MusicApi.Result? = f.spotify
         Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-            FoundAction(HI.Play, "Lire", filled = true) { r?.let { TidalRemote.play(it) } ?: TidalRemote.playTitle(f.title, f.artist) }
+            FoundAction(HI.Play, "Lire", filled = true) { r?.let { Player.play(it) } ?: Player.playTitle(f.title, f.artist) }
             if (r != null) {
-                FoundAction(HI.Queue, "À suivre", filled = false) { TidalRemote.addToQueue(r) }
+                FoundAction(HI.Queue, "À suivre", filled = false) { Player.addToQueue(r) }
                 FoundAction(HI.PlaylistAdd, "Playlist", filled = false) { PlaylistEdit.pick(listOf(r)) }
             }
         }
         if (r == null) {
             Spacer(Modifier.height(Space.s))
-            Text("Pas trouvé tel quel dans Tidal : « Lire » lance une recherche.", color = Txt3, fontSize = 12.sp, textAlign = TextAlign.Center)
+            Text("Pas trouvé tel quel dans Spotify : « Lire » lance une recherche.", color = Txt3, fontSize = 12.sp, textAlign = TextAlign.Center)
         }
     }
 }

@@ -68,7 +68,7 @@ import com.theo.remote.BlindTest
 import com.theo.remote.History
 import com.theo.remote.LastFm
 import com.theo.remote.PartyServer
-import com.theo.remote.TidalApi
+import com.theo.remote.MusicApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -129,7 +129,7 @@ private fun Setup(ctx: Context) {
     val playlists by PlaylistStore.list.collectAsState()
     val party by PartyServer.status.collectAsState()
     var source by remember { mutableStateOf(SRC_TOP) }
-    var playlist by remember { mutableStateOf<TidalApi.Playlist?>(null) }
+    var playlist by remember { mutableStateOf<MusicApi.Playlist?>(null) }
     var rounds by remember { mutableStateOf(10) }
     var level by remember { mutableStateOf(BlindTest.Level.Easy) }
     var withFriends by remember { mutableStateOf(party.running) }
@@ -197,7 +197,7 @@ private fun Setup(ctx: Context) {
                 loading = false
                 val need = maxOf(4, level.choices)
                 if (pool.size < need) {
-                    com.theo.remote.TidalRemote.showToast("Pas assez de sons ici pour jouer (il en faut $need)")
+                    com.theo.remote.Player.showToast("Pas assez de sons ici pour jouer (il en faut $need)")
                 } else {
                     BlindTest.start(pool, rounds, withFriends && party.running, level)
                 }
@@ -206,16 +206,16 @@ private fun Setup(ctx: Context) {
     }
 }
 
-private suspend fun buildPool(source: String, playlist: TidalApi.Playlist?): List<BlindTest.Song> =
+private suspend fun buildPool(source: String, playlist: MusicApi.Playlist?): List<BlindTest.Song> =
     buildPoolRaw(source, playlist).filterNot { com.theo.remote.Blocked.isBlocked(it.title, it.artist) }
 
-private suspend fun buildPoolRaw(source: String, playlist: TidalApi.Playlist?): List<BlindTest.Song> = when {
+private suspend fun buildPoolRaw(source: String, playlist: MusicApi.Playlist?): List<BlindTest.Song> = when {
     playlist != null -> {
-        val out = ArrayList<TidalApi.Result>()
+        val out = ArrayList<MusicApi.Result>()
         var next: String? = null
         var pages = 0
         do {
-            val page = TidalApi.playlistPage(playlist.id, next)
+            val page = MusicApi.playlistPage(playlist.id, next)
             out += page.tracks
             next = page.next
             pages++
@@ -225,11 +225,11 @@ private suspend fun buildPoolRaw(source: String, playlist: TidalApi.Playlist?): 
     source == SRC_FAV -> {
         val cached = cachedTracks[FAVORITES_ID]
         val list = if (!cached.isNullOrEmpty()) cached else {
-            val out = ArrayList<TidalApi.Result>()
+            val out = ArrayList<MusicApi.Result>()
             var next: String? = null
             var pages = 0
             do {
-                val page = TidalApi.favoritesPage(next)
+                val page = MusicApi.favoritesPage(next)
                 out += page.tracks
                 next = page.next
                 pages++

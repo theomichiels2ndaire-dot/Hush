@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.theo.remote.History
 import com.theo.remote.LastFm
-import com.theo.remote.TidalApi
+import com.theo.remote.MusicApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,8 +37,8 @@ import java.time.temporal.ChronoUnit
 
 /** Sorties récentes des artistes que tu écoutes le plus (mises en cache 12 h). */
 object NewReleases {
-    private val _list = MutableStateFlow<List<TidalApi.Album>>(emptyList())
-    val list: StateFlow<List<TidalApi.Album>> = _list
+    private val _list = MutableStateFlow<List<MusicApi.Album>>(emptyList())
+    val list: StateFlow<List<MusicApi.Album>> = _list
     private val mutex = Mutex()
     private var loadedFromDisk = false
 
@@ -53,9 +53,9 @@ object NewReleases {
 
         val artists = withContext(Dispatchers.Default) { topArtists() }
         if (artists.isEmpty()) return@withLock
-        val found = ArrayList<TidalApi.Album>()
+        val found = ArrayList<MusicApi.Album>()
         for (a in artists) {
-            runCatching { TidalApi.recentReleases(a) }.getOrNull()?.let { found += it }
+            runCatching { MusicApi.recentReleases(a) }.getOrNull()?.let { found += it }
             delay(250)
         }
         val sorted = found.distinctBy { it.id }.sortedByDescending { it.releaseDate ?: "" }.take(20)
@@ -74,7 +74,7 @@ object NewReleases {
         return counts.filterKeys { it.isNotBlank() }.entries.sortedByDescending { it.value }.take(8).map { it.key }
     }
 
-    internal fun encode(list: List<TidalApi.Album>) = JSONArray().apply {
+    internal fun encode(list: List<MusicApi.Album>) = JSONArray().apply {
         list.forEach {
             put(
                 JSONObject().put("id", it.id).put("t", it.title).put("a", it.artist).put("c", it.coverUrl)
@@ -83,12 +83,12 @@ object NewReleases {
         }
     }.toString()
 
-    internal fun decode(s: String?): List<TidalApi.Album> = runCatching {
+    internal fun decode(s: String?): List<MusicApi.Album> = runCatching {
         val arr = JSONArray(s ?: return emptyList())
         (0 until arr.length()).map { i ->
             val o = arr.getJSONObject(i)
             fun str(k: String) = o.optString(k).takeIf { it.isNotBlank() && it != "null" }
-            TidalApi.Album(o.getString("id"), o.optString("t"), str("a"), str("c"), str("y"), o.optInt("n"), str("k"), str("d"))
+            MusicApi.Album(o.getString("id"), o.optString("t"), str("a"), str("c"), str("y"), o.optInt("n"), str("k"), str("d"))
         }
     }.getOrDefault(emptyList())
 }
@@ -107,7 +107,7 @@ fun releasedAgo(date: String?): String {
 }
 
 @Composable
-fun ReleaseTile(a: TidalApi.Album, onClick: () -> Unit) {
+fun ReleaseTile(a: MusicApi.Album, onClick: () -> Unit) {
     val fresh = runCatching { ChronoUnit.DAYS.between(LocalDate.parse(a.releaseDate), LocalDate.now()) <= 14 }.getOrDefault(false)
     Column(Modifier.width(150.dp).clip(RoundedCornerShape(12.dp)).bounceClick(pressedScale = 0.96f, onClick = onClick)) {
         Box {
@@ -130,12 +130,12 @@ fun ReleaseTile(a: TidalApi.Album, onClick: () -> Unit) {
 }
 
 /**
- * Sorties à venir : les albums déjà annoncés sur Tidal par tes artistes les plus écoutés et ceux que tu suis
+ * Sorties à venir : les albums déjà annoncés sur Spotify par tes artistes les plus écoutés et ceux que tu suis
  * (mis à jour toutes les 12 h). Le jour de la sortie, une notification prévient.
  */
 object Upcoming {
-    private val _list = MutableStateFlow<List<TidalApi.Album>>(emptyList())
-    val list: StateFlow<List<TidalApi.Album>> = _list
+    private val _list = MutableStateFlow<List<MusicApi.Album>>(emptyList())
+    val list: StateFlow<List<MusicApi.Album>> = _list
     private val mutex = Mutex()
     private var loadedFromDisk = false
 
@@ -147,7 +147,7 @@ object Upcoming {
         _list.value = NewReleases.decode(prefs(context).getString("upcoming", null)).filter { !isOut(it) }
     }
 
-    private fun isOut(a: TidalApi.Album) = (a.releaseDate ?: "") < LocalDate.now().toString()
+    private fun isOut(a: MusicApi.Album) = (a.releaseDate ?: "") < LocalDate.now().toString()
 
     suspend fun refresh(context: Context, force: Boolean = false) = mutex.withLock {
         load(context)
@@ -159,9 +159,9 @@ object Upcoming {
             (NewReleases.topArtists() + com.theo.remote.Follow.artists.value).distinctBy { it.lowercase() }.take(16)
         }
         if (artists.isEmpty()) return@withLock
-        val found = ArrayList<TidalApi.Album>()
+        val found = ArrayList<MusicApi.Album>()
         for (a in artists) {
-            runCatching { TidalApi.upcomingReleases(a) }.getOrNull()?.let { found += it }
+            runCatching { MusicApi.upcomingReleases(a) }.getOrNull()?.let { found += it }
             delay(250)
         }
         val sorted = found.distinctBy { it.id }.sortedBy { it.releaseDate ?: "" }
@@ -170,7 +170,7 @@ object Upcoming {
     }
 
     /** Les sorties d'aujourd'hui qu'on n'a pas encore annoncées (pour la notification du jour J). */
-    fun dueToday(context: Context): List<TidalApi.Album> {
+    fun dueToday(context: Context): List<MusicApi.Album> {
         load(context)
         val today = LocalDate.now().toString()
         val p = prefs(context)
@@ -196,7 +196,7 @@ fun releaseCountdown(date: String?): String {
 
 /** Une sortie à venir : pochette avec le compte à rebours dessus. */
 @Composable
-fun UpcomingTile(a: TidalApi.Album, onClick: () -> Unit) {
+fun UpcomingTile(a: MusicApi.Album, onClick: () -> Unit) {
     val soon = runCatching { ChronoUnit.DAYS.between(LocalDate.now(), LocalDate.parse(a.releaseDate)) <= 7 }.getOrDefault(false)
     val glow = rememberUrlCoverColors(a.coverUrl).a
     Column(Modifier.width(150.dp).clip(RoundedCornerShape(12.dp)).bounceClick(pressedScale = 0.96f, onClick = onClick)) {

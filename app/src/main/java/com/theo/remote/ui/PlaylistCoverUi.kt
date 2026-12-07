@@ -37,13 +37,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.theo.remote.PlaylistCovers
-import com.theo.remote.TidalApi
-import com.theo.remote.TidalRemote
+import com.theo.remote.MusicApi
+import com.theo.remote.Player
 import kotlinx.coroutines.launch
 
-/** Pochette à afficher pour une playlist : ta photo, null (= mosaïque) ou la pochette Tidal. */
+/** Pochette à afficher pour une playlist : ta photo, null (= mosaïque) ou la pochette Spotify. */
 @Composable
-fun rememberPlaylistArt(p: TidalApi.Playlist): Any? {
+fun rememberPlaylistArt(p: MusicApi.Playlist): Any? {
     val map by PlaylistCovers.map.collectAsState()
     val flags by com.theo.remote.Features.flags.collectAsState()
     return remember(map, flags.playlistCovers, p.id, p.coverUrl) { PlaylistCovers.art(p.id, p.coverUrl) }
@@ -61,7 +61,7 @@ fun PlaylistCoverDialog() {
         pendingId = null
         if (uri != null) scope.launch {
             val ok = PlaylistCovers.setPhoto(ctx, id, uri)
-            TidalRemote.showToast(if (ok) "Pochette changée" else "Impossible de lire cette image")
+            Player.showToast(if (ok) "Pochette changée" else "Impossible de lire cette image")
         }
     }
     val (id, name) = e ?: return
@@ -96,9 +96,9 @@ private fun CoverOption(icon: ImageVector, label: String, onClick: () -> Unit) {
     }
 }
 
-/** Petite pochette d'une playlist, la même que dans la Biblio (pochette choisie dans Hush, sinon Tidal, sinon mosaïque). */
+/** Petite pochette d'une playlist, la même que dans la Biblio (pochette choisie dans Hush, sinon Spotify, sinon mosaïque). */
 @Composable
-fun PlaylistThumb(p: TidalApi.Playlist, size: androidx.compose.ui.unit.Dp = 48.dp, radius: androidx.compose.ui.unit.Dp = 8.dp) {
+fun PlaylistThumb(p: MusicApi.Playlist, size: androidx.compose.ui.unit.Dp = 48.dp, radius: androidx.compose.ui.unit.Dp = 8.dp) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val art = rememberPlaylistArt(p)
     if (art != null) {

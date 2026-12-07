@@ -43,7 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.theo.remote.History
-import com.theo.remote.TidalRemote
+import com.theo.remote.Player
 
 /** Une grande carte de « Pour toi ce soir ». */
 private data class ForYouCard(
@@ -69,14 +69,14 @@ fun ForYouRow() {
     LaunchedEffect(entries.isNotEmpty()) { if (entries.isNotEmpty()) runCatching { DailyMix.ensure(ctx) } }
     val plays by com.theo.remote.PlaylistPlays.list.collectAsState()
     val store by PlaylistStore.list.collectAsState()
-    val open = { p: com.theo.remote.TidalApi.Playlist -> NavEvents.openPlaylist(p) }
+    val open = { p: com.theo.remote.MusicApi.Playlist -> NavEvents.openPlaylist(p) }
 
     val cards = remember(mix, plays, store, flags.discover) {
         buildList {
             if (mix.isNotEmpty()) add(
                 ForYouCard(
                     "mix", "Mix du jour", "${mix.size} sons pour toi", DailyMix.coverModel(mix.first().cover), Color(0xFF3B2A6B),
-                    onPlay = { TidalRemote.playSequence(mix.map { it.title to it.artist }) },
+                    onPlay = { Player.playSequence(mix.map { it.title to it.artist }) },
                     onOpen = { Panels.show(Panels.Kind.Mix) },
                 ),
             )
@@ -86,8 +86,8 @@ fun ForYouRow() {
                 add(
                     ForYouCard(
                         "pl${e.id}", "Playlist du moment", e.name, com.theo.remote.PlaylistCovers.art(e.id, e.cover), Color(0xFF243B63),
-                        onPlay = { TidalRemote.setShuffle(false); NowPlaylist.set(e.id); TidalRemote.playPlaylist(e.name, e.id) },
-                        onOpen = { if (p != null) open(p) else { TidalRemote.setShuffle(false); NowPlaylist.set(e.id); TidalRemote.playPlaylist(e.name, e.id) } },
+                        onPlay = { Player.setShuffle(false); NowPlaylist.set(e.id); Player.playPlaylist(e.name, e.id) },
+                        onOpen = { if (p != null) open(p) else { Player.setShuffle(false); NowPlaylist.set(e.id); Player.playPlaylist(e.name, e.id) } },
                     ),
                 )
             }

@@ -1,5 +1,7 @@
 package com.theo.remote.ui
 
+import androidx.compose.animation.togetherWith
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -36,6 +38,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -61,8 +68,8 @@ import com.theo.remote.CrashLog
 import com.theo.remote.Diag
 import com.theo.remote.Features
 import com.theo.remote.HushService
-import com.theo.remote.TidalAuth
-import com.theo.remote.TidalRemote
+import com.theo.remote.SpotifyAuth
+import com.theo.remote.Player
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -117,109 +124,180 @@ fun HintBubble(id: String, text: String, modifier: Modifier = Modifier, delayMs:
 
 // ================================================================ vérification au premier lancement
 
-private data class SetupItem(val ok: Boolean, val required: Boolean, val title: String, val detail: String, val fix: String? = null, val action: ((Context) -> Unit)? = null)
-
 private fun openSafe(ctx: Context, i: Intent) {
     runCatching { ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure {
         runCatching { ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 }
 
-private fun setupItems(ctx: Context): List<SetupItem> {
-    val st = TidalRemote.state.value
-    val tidal = ctx.packageManager.getLaunchIntentForPackage(TidalRemote.TIDAL_PACKAGE) != null
-    val listener = TidalRemote.hasPermission(ctx)
-    val notifs = NotificationManagerCompat.from(ctx).areNotificationsEnabled()
-    val battery = ctx.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(ctx.packageName) == true
-    return listOf(
-        SetupItem(tidal, true, "L'appli Tidal", if (tidal) "Installée" else "Hush pilote l'appli Tidal : installe-la d'abord", if (tidal) null else "Installer") {
-            openSafe(it, Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${TidalRemote.TIDAL_PACKAGE}")))
-        },
-        SetupItem(listener, true, "Accès aux notifications", if (listener) "Hush voit ce que joue Tidal" else "Indispensable : c'est comme ça que Hush voit et pilote Tidal. Active Hush dans la liste.", if (listener) null else "Autoriser") {
-            openSafe(it, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-        },
-        SetupItem(st.connected, false, "Un son lancé dans Tidal", if (st.connected) "Hush est branché sur le lecteur" else "Lance un son une fois dans Tidal (même en pause ensuite)", if (st.connected || !tidal) null else "Ouvrir Tidal") {
-            TidalRemote.openTidal(it)
-        },
-        SetupItem(TidalAuth.loggedIn.value, false, "Compte Tidal", if (TidalAuth.loggedIn.value) "Connecté : playlists et favoris" else "Pour voir tes playlists et favoris : connecte-toi dans la Biblio"),
-        SetupItem(notifs, false, "Notifications de Hush", if (notifs) "Autorisées" else "Pour la notif de lecture et les mises à jour", if (notifs) null else "Autoriser") {
-            openSafe(it, Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, it.packageName))
-        },
-        SetupItem(battery, false, "Batterie", if (battery) "Android ne met pas Hush en veille" else "Sinon Android peut couper ta file quand l'appli est fermée. Choisis « Non restreinte ».", if (battery) null else "Réglages") {
-            openSafe(it, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + it.packageName)))
-        },
-    )
-}
 
-/** Faut-il montrer la vérification ? Au tout premier lancement, et tant que l'indispensable manque. */
+/** Faut-il montrer le premier lancement ? La toute première fois, et tant que l'indispensable manque. */
 object SetupGate {
     private val _open = MutableStateFlow(false)
     val open: StateFlow<Boolean> = _open
     private fun prefs(ctx: Context) = ctx.applicationContext.getSharedPreferences("hush_setup", Context.MODE_PRIVATE)
 
     fun evaluate(ctx: Context) {
-        if (!Features.flags.value.setupCheck) return
-        val done = prefs(ctx).getBoolean("done", false)
-        val missing = !TidalRemote.hasPermission(ctx)
+        val done = prefs(ctx).getBoolean("onboarded", false)
+        val spotify = ctx.packageManager.getLaunchIntentForPackage(Player.MUSIC_PACKAGE) != null
+        val missing = !Player.hasPermission(ctx) || !spotify
         if (!done || missing) _open.value = true
     }
 
     fun show() { _open.value = true }
-    fun close(ctx: Context) { prefs(ctx).edit().putBoolean("done", true).apply(); _open.value = false }
+    fun close(ctx: Context) { prefs(ctx).edit().putBoolean("onboarded", true).putBoolean("done", true).apply(); _open.value = false }
 }
 
-/** L'écran de vérification : chaque point avec ✓ ou un bouton pour le régler. */
+/** Les étapes du premier lancement (celles déjà faites sont sautées). */
+private enum class Step { Welcome, App, Account, Access, Notifs, Ready }
+
+/**
+ * Le premier lancement : une étape à la fois, en plein écran.
+ * Bienvenue → l'appli Spotify → ton compte → l'accès aux notifications → les notifications de Hush → prêt.
+ */
 @Composable
 fun SetupScreen() {
     val ctx = LocalContext.current
     val open by SetupGate.open.collectAsState()
     LaunchedEffect(Unit) { SetupGate.evaluate(ctx) }
     if (!open) return
-    BackHandler { SetupGate.close(ctx) }
+
+    // l'état réel du téléphone, relu régulièrement (on revient des Réglages d'Android, de Spotify…)
     var tick by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) { while (true) { delay(1500); tick++ } } // se met à jour quand on revient des réglages
-    val items = remember(tick) { setupItems(ctx) }
-    val ready = items.filter { it.required }.all { it.ok }
+    LaunchedEffect(Unit) { while (true) { delay(800); tick++ } }
+    val loggedIn by SpotifyAuth.loggedIn.collectAsState()
+    val authError by SpotifyAuth.error.collectAsState()
+    val hasApp = remember(tick) { ctx.packageManager.getLaunchIntentForPackage(Player.MUSIC_PACKAGE) != null }
+    val hasAccess = remember(tick) { Player.hasPermission(ctx) }
+    val notifsOk = remember(tick) { NotificationManagerCompat.from(ctx).areNotificationsEnabled() }
+    val notifAsk = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { tick++ }
+
+    var step by remember { mutableStateOf(Step.Welcome) }
+    var skippedAccount by remember { mutableStateOf(false) }
+    var skippedNotifs by remember { mutableStateOf(false) }
+    fun done(s: Step) = when (s) {
+        Step.Welcome -> false
+        Step.App -> hasApp
+        Step.Account -> loggedIn || skippedAccount
+        Step.Access -> hasAccess
+        Step.Notifs -> notifsOk || skippedNotifs
+        Step.Ready -> false
+    }
+    fun next() {
+        var n = Step.entries.getOrNull(step.ordinal + 1) ?: return SetupGate.close(ctx)
+        while (n != Step.Ready && done(n)) n = Step.entries[n.ordinal + 1]
+        step = n
+    }
+    // l'étape en cours vient d'être réglée (installation, connexion, autorisation) : on avance tout seul
+    LaunchedEffect(step, hasApp, loggedIn, hasAccess, notifsOk) {
+        if (step != Step.Welcome && step != Step.Ready && done(step)) { delay(450); next() }
+    }
+    BackHandler {
+        val prev = Step.entries.getOrNull(step.ordinal - 1)
+        if (prev != null && step != Step.Ready) step = prev else SetupGate.close(ctx)
+    }
+
+    val I = androidx.compose.material.icons.Icons.Rounded
     Box(Modifier.fillMaxSize().background(Ink).clickable(enabled = false) {}) {
         Column(
-            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 26.dp, vertical = 20.dp),
         ) {
-            Text("Bienvenue sur Hush", color = Txt, fontSize = 30.sp, fontWeight = FontWeight.Black)
-            Text("Hush pilote l'appli Tidal avec son propre design. On vérifie que tout est prêt :", color = Txt2, fontSize = 15.sp, lineHeight = 21.sp)
-            Spacer(Modifier.height(4.dp))
-            items.forEach { it ->
-                Row(
-                    Modifier.fillMaxWidth().clip(Rounded(16)).background(Color.White.copy(alpha = 0.06f)).padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        Modifier.size(28.dp).clip(PillShape).background(
-                            when {
-                                it.ok -> Color(0xFF3DDC84)
-                                it.required -> Color(0xFFFF6B57)
-                                else -> Color.White.copy(alpha = 0.18f)
-                            },
-                        ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (it.ok) Icon(HI.Check, contentDescription = "OK", tint = Ink, modifier = Modifier.size(18.dp))
-                        else Text(if (it.required) "!" else "–", color = if (it.required) Ink else Txt, fontWeight = FontWeight.Black, fontSize = 15.sp)
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(it.title + if (it.required && !it.ok) " · indispensable" else "", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                        Text(it.detail, color = Txt2, fontSize = 13.sp, lineHeight = 18.sp)
-                    }
-                    val action = it.action
-                    if (it.fix != null && action != null) {
-                        Spacer(Modifier.width(8.dp))
-                        PillButton(it.fix) { action(ctx) }
-                    }
+            // avancement : un point par étape
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
+                Step.entries.forEach { s ->
+                    val on = s.ordinal <= step.ordinal
+                    Box(Modifier.height(4.dp).width(if (s == step) 22.dp else 10.dp).clip(RoundPill).background(if (on) Txt else Color.White.copy(alpha = 0.18f)))
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            PillButton(if (ready) "C'est parti" else "Continuer quand même", filled = ready) { SetupGate.close(ctx) }
+            androidx.compose.animation.AnimatedContent(
+                targetState = step,
+                transitionSpec = {
+                    (fadeIn(androidx.compose.animation.core.tween(220)) + androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(260)) { it / 6 }) togetherWith
+                        fadeOut(androidx.compose.animation.core.tween(160))
+                },
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                label = "onboarding",
+            ) { s ->
+                when (s) {
+                    Step.Welcome -> OnboardPage(
+                        icon = I.GraphicEq, title = "Hush",
+                        text = "Ta télécommande pour Spotify, avec ton propre design : lecteur, playlists, recherche, paroles, mode voiture, basses et étoiles.\n\nOn règle tout en une minute.",
+                        primary = "Commencer", onPrimary = { next() },
+                    )
+                    Step.App -> OnboardPage(
+                        icon = I.MusicNote, title = "L'appli Spotify",
+                        text = "Spotify joue la musique en fond, Hush le pilote. Installe Spotify et connecte-toi avec ton compte Premium.",
+                        primary = if (hasApp) "C'est fait" else "Installer Spotify",
+                        onPrimary = { if (hasApp) next() else openSafe(ctx, Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${Player.MUSIC_PACKAGE}"))) },
+                    )
+                    Step.Account -> OnboardPage(
+                        icon = I.AccountCircle, title = "Ton compte Spotify",
+                        text = "Pour retrouver tes playlists, tes titres likés et lancer la musique au bon son. Tu te connectes sur la page officielle de Spotify : Hush ne voit jamais ton mot de passe.",
+                        primary = "Se connecter à Spotify", onPrimary = { SpotifyAuth.login(ctx) },
+                        secondary = "Plus tard", onSecondary = { skippedAccount = true; next() },
+                        error = authError,
+                    )
+                    Step.Access -> OnboardPage(
+                        icon = I.NotificationsActive, title = "Accès aux notifications",
+                        text = "C'est comme ça que Hush voit ce que joue Spotify et le pilote (pochette, titre, suivant…). Dans la liste qui s'ouvre, active Hush, puis reviens ici.",
+                        primary = "Autoriser", onPrimary = { openSafe(ctx, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
+                    )
+                    Step.Notifs -> OnboardPage(
+                        icon = I.Notifications, title = "Les notifications de Hush",
+                        text = "Pour la carte de lecture sur l'écran verrouillé et te prévenir des mises à jour.",
+                        primary = "Autoriser",
+                        onPrimary = {
+                            if (Build.VERSION.SDK_INT >= 33) notifAsk.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                            else openSafe(ctx, Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName))
+                        },
+                        secondary = "Plus tard", onSecondary = { skippedNotifs = true; next() },
+                    )
+                    Step.Ready -> OnboardPage(
+                        icon = I.Check, title = "C'est prêt",
+                        text = "Lance un son dans Hush ou dans Spotify.\n\n• Glisse le mini-lecteur pour passer au suivant\n• Touche le bouton basses pour monter d'un cran\n• Maintiens les étoiles et glisse pour noter",
+                        primary = "C'est parti", onPrimary = { SetupGate.close(ctx) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OnboardPage(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    text: String,
+    primary: String,
+    onPrimary: () -> Unit,
+    secondary: String? = null,
+    onSecondary: () -> Unit = {},
+    error: String? = null,
+) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+        Box(
+            Modifier.size(84.dp).clip(RoundPill).background(Color.White.copy(alpha = 0.08f)),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, contentDescription = null, tint = Txt, modifier = Modifier.size(42.dp)) }
+        Spacer(Modifier.height(26.dp))
+        Text(title, color = Txt, fontSize = 32.sp, fontWeight = FontWeight.Black, lineHeight = 36.sp)
+        Spacer(Modifier.height(12.dp))
+        Text(text, color = Txt2, fontSize = 16.sp, lineHeight = 23.sp)
+        if (error != null) {
+            Spacer(Modifier.height(12.dp))
+            Text(error, color = Ko, fontSize = 14.sp, lineHeight = 19.sp)
+        }
+        Spacer(Modifier.height(30.dp))
+        Box(
+            Modifier.fillMaxWidth().height(54.dp).clip(RoundPill).background(Txt).bounceClick(onClick = onPrimary),
+            contentAlignment = Alignment.Center,
+        ) { Text(primary, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold) }
+        if (secondary != null) {
+            Spacer(Modifier.height(10.dp))
+            Box(
+                Modifier.fillMaxWidth().height(48.dp).clip(RoundPill).bounceClick(pressedScale = 0.97f, onClick = onSecondary),
+                contentAlignment = Alignment.Center,
+            ) { Text(secondary, color = Txt2, fontSize = 15.sp, fontWeight = FontWeight.Bold) }
         }
     }
 }
@@ -228,37 +306,32 @@ fun SetupScreen() {
 
 /** Le rapport à copier / envoyer : version, téléphone, état, derniers événements et plantages. */
 fun buildReport(ctx: Context): String {
-    val st = TidalRemote.state.value
+    val st = Player.state.value
     val f = Features.flags.value
     val fmt = java.text.SimpleDateFormat("dd/MM HH:mm:ss", java.util.Locale.FRANCE)
     val sb = StringBuilder()
     sb.appendLine("=== Rapport Hush ===")
     sb.appendLine("Version : ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
     sb.appendLine("Téléphone : ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE}")
-    sb.appendLine("Accès notifs : ${TidalRemote.hasPermission(ctx)} · Tidal branché : ${st.connected} · Compte : ${TidalAuth.loggedIn.value}")
+    sb.appendLine("Accès notifs : ${Player.hasPermission(ctx)} · Spotify branché : ${st.connected} · Compte : ${SpotifyAuth.loggedIn.value}")
     sb.appendLine("Service : ${HushService.running} · Internet : ${Net.online.value}")
     sb.appendLine("Options : simple=${f.simpleMode} verre=${f.glassPlayer} formesNettes=${f.crispShapes} 3onglets=${f.threeTabs}")
     sb.appendLine("3.0 : moteur=${f.dbEngine} (${com.theo.remote.HushDb.playCount()} écoutes en base) dj=${f.djHush} unifiée=${f.unifiedLibrary} look=${f.look} police=${f.font} icône=${f.appIcon}")
     sb.appendLine()
-    // combien Tidal met à réagir à chaque bouton (du plus lent au plus rapide)
+    // combien Spotify met à réagir à chaque bouton (du plus lent au plus rapide)
     val speed = com.theo.remote.Speed.report()
     if (speed.isNotEmpty()) {
-        sb.appendLine("--- Vitesse de Tidal ---")
+        sb.appendLine("--- Vitesse ---")
         speed.forEach { sb.appendLine(it) }
-        val gap = when (val g = TidalRemote.gapFormat) { -1 -> "pas encore testé"; -2 -> "refusé par Tidal"; else -> "accepté (format $g)" }
-        val link = when (TidalRemote.trackLinkMode) { -1 -> "pas encore testé"; 0 -> "ignorés par Tidal"; else -> "acceptés" }
-        sb.appendLine("Sons glissés dans la file de Tidal : $gap · Liens exacts : $link")
         run {
-            val ts = TidalRemote.state.value
+            val ts = Player.state.value
             val i = ts.queue.indexOfFirst { it.id == ts.activeQueueId }
-            sb.appendLine("File de Tidal : ${ts.queue.size} sons visibles" + (if (i >= 0) " · en cours n°${i + 1}" else "") + " · profil ${com.theo.remote.Features.profile.value.label}")
+            sb.appendLine("File de Spotify : ${ts.queue.size} sons visibles" + (if (i >= 0) " · en cours n°${i + 1}" else "") + " · profil ${com.theo.remote.Features.profile.value.label}")
         }
         sb.appendLine("Aperçu du suivant : juste ${com.theo.remote.NextPreview.hit} · faux ${com.theo.remote.NextPreview.miss} · pas deviné ${com.theo.remote.NextPreview.noGuess} · sans pochette ${com.theo.remote.NextPreview.noCover}")
         sb.appendLine("Effets : ${com.theo.remote.AudioFx.describe()}")
-        sb.appendLine("Lecture : enchaîner par Hush=${f.hushChain} · aléatoire malin=${f.smartShuffle} · retour direct=${f.nativeResume} · Ma musique par Tidal=${f.favNative} · sauts fantômes=${f.undoGhost}")
-        sb.appendLine("Qui enchaîne : file Hush=${com.theo.remote.MixQueue.active} (reste ${com.theo.remote.MixQueue.remaining()}) · suite gardée=${TidalRemote.context.value.size} · À suivre=${TidalRemote.upNext.value.size} · DJ=${com.theo.remote.DjHush.state.value.on}")
-        sb.appendLine("Ma musique par Tidal : ${com.theo.remote.TidalBrowse.status} · utilisée ${com.theo.remote.TidalBrowse.used} fois")
-        com.theo.remote.TidalBrowse.tree.take(14).forEach { sb.appendLine("  $it") }
+        sb.appendLine("Lecture : enchaîner par Hush=${f.hushChain} · aléatoire malin=${f.smartShuffle} · retour direct=${f.nativeResume} · Ma musique par Spotify=${f.favNative} · sauts fantômes=${f.undoGhost}")
+        sb.appendLine("Qui enchaîne : file Hush=${com.theo.remote.MixQueue.active} (reste ${com.theo.remote.MixQueue.remaining()}) · suite gardée=${Player.context.value.size} · À suivre=${Player.upNext.value.size} · DJ=${com.theo.remote.DjHush.state.value.on}")
         sb.appendLine()
     }
     // ce que Hush a fait juste avant (lancements, retours dans la playlist, rattrapages…)
@@ -289,7 +362,7 @@ fun ReportCard() {
             PillButton("Copier") {
                 val cm = ctx.getSystemService(ClipboardManager::class.java)
                 cm?.setPrimaryClip(ClipData.newPlainText("Rapport Hush", buildReport(ctx)))
-                TidalRemote.showToast("Rapport copié")
+                Player.showToast("Rapport copié")
             }
             PillButton("Envoyer", filled = false) {
                 val i = Intent(Intent.ACTION_SEND).setType("text/plain")
@@ -376,7 +449,7 @@ fun CrashPromptHost() {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PillButton("Copier le rapport") {
                         ctx.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Rapport Hush", buildReport(ctx)))
-                        TidalRemote.showToast("Rapport copié")
+                        Player.showToast("Rapport copié")
                         done()
                     }
                     PillButton("Envoyer", filled = false) {
@@ -394,31 +467,3 @@ fun CrashPromptHost() {
     }
 }
 
-/** Hush 2.0 : une fois, à la première ouverture, on présente la nouveauté et on choisit son profil. */
-@Composable
-fun V2WelcomeHost() {
-    val ctx = LocalContext.current
-    val notes by com.theo.remote.WhatsNew.notes.collectAsState()
-    val p = remember { ctx.getSharedPreferences("hush_v2", Context.MODE_PRIVATE) }
-    var show by remember { mutableStateOf(!p.getBoolean("seen", false)) }
-    if (!show || notes.isNotEmpty()) return
-    val prof by Features.profile.collectAsState()
-    fun done() { p.edit().putBoolean("seen", true).apply(); show = false }
-    BackHandler { done() }
-    Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)).clickable { done() })
-        GlassPlate(
-            Rounded(30), 30.dp,
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(10.dp).fillMaxWidth(),
-        ) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Hush 2.0", color = Txt, fontSize = 30.sp, fontWeight = FontWeight.Black)
-                Text("Glisse la pochette vers le haut pour la file, et passe aux paroles d'un tap. Les réglages sont rangés autrement, avec une section Labo pour les options rares. Et Android Auto est arrivé.", color = Txt2, fontSize = 15.sp, lineHeight = 21.sp)
-                Text("Choisis ton Hush", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                ProfilePicker(prof) { Features.setProfile(it) }
-                Text(prof.desc, color = Txt2, fontSize = 13.sp, lineHeight = 18.sp)
-                PillButton("C'est parti") { done() }
-            }
-        }
-    }
-}

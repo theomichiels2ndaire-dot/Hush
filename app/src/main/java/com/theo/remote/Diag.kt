@@ -16,13 +16,13 @@ object Diag {
         SkipHeadset("Sauts par le casque ou la notification", "Un appui sur tes écouteurs, la notification ou l'écran verrouillé. Ce n'est pas Hush qui a décidé."),
         SkipGesture("Sauts par un geste", "Secousse, glissé sur le mini-lecteur, widget ou horloge de nuit."),
         AutoEnd("Fins de son enchaînées", "Le son était fini, Hush a lancé le suivant de ta playlist. Normal."),
-        CatchUp("Rattrapages", "Tidal a enchaîné un autre son tout seul, Hush a remis le bon."),
-        Gapless("Enchaînés sans blanc", "Le son suivant était déjà dans la file de Tidal : aucune coupure."),
-        OtherVersion("Mauvaises versions", "Tidal a lancé une autre version que celle demandée (slowed, live, remix…)."),
+        CatchUp("Rattrapages", "Spotify a enchaîné un autre son tout seul, Hush a remis le bon."),
+        Gapless("Enchaînés sans blanc", "Le son suivant était déjà dans la file de Spotify : aucune coupure."),
+        OtherVersion("Mauvaises versions", "Spotify a lancé une autre version que celle demandée (slowed, live, remix…)."),
         Fixed("Versions corrigées", "Hush a relancé la bonne version tout seul."),
-        NotFound("Sons non trouvés sur Tidal", "Tidal n'a rien lancé pour ce son (recherche sans résultat)."),
+        NotFound("Sons non trouvés sur Spotify", "Spotify n'a rien lancé pour ce son (recherche sans résultat)."),
         LocalError("Erreurs de fichiers locaux", "Un fichier n'a pas pu être lu ; Hush a réessayé ou est passé au suivant."),
-        Retry("Commandes renvoyées", "Tidal n'avait pas réagi à un bouton : Hush a renvoyé la commande une fois."),
+        Retry("Commandes renvoyées", "Spotify n'avait pas réagi à un bouton : Hush a renvoyé la commande une fois."),
         GhostSkip("Sauts automatiques bloqués", "Des « suivant » arrivaient en rafale, écran éteint, sans que tu touches à rien : Hush les a ignorés."),
     }
 

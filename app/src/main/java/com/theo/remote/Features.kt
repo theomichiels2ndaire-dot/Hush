@@ -27,7 +27,7 @@ object Features {
         val richNotif: Boolean = true,
         val mediaCard: Boolean = true,
         val resumeLast: Boolean = true,
-        val autoOpenTidal: Boolean = true,
+        val autoOpenSpotify: Boolean = true,
         val playlistRecs: Boolean = true,
         val localFiles: Boolean = true,
         val haptics: Boolean = true,
@@ -94,7 +94,7 @@ object Features {
         val shareImage: Boolean = true,
         val adaptiveColor: Boolean = true,
         val qsTile: Boolean = true,
-        val hideTidalNotif: Boolean = true,
+        val hideSpotifyNotif: Boolean = true,
         val gapless: Boolean = true,
         val fixVersions: Boolean = true,
         val timeCapsule: Boolean = true,
@@ -188,7 +188,7 @@ object Features {
         val handWave: Boolean = true,
         val artistGuide: Boolean = true,
         val musicMap: Boolean = true,
-        val tidalQueuePlaylist: Boolean = false,
+        val spotifyQueuePlaylist: Boolean = false,
         val nativeResume: Boolean = true,
         val favNative: Boolean = false,
         val tabLabels: Boolean = false,
@@ -214,7 +214,7 @@ object Features {
         val fresh = !p.contains("fTranslate")
         _flags.value = read(p)
         applyingProfile = true
-        if (fresh) set(simplified(_flags.value))
+        if (fresh) set(daily(_flags.value))
         applyingProfile = false
         loadProfile()
         // 5.0 : la version fiable, une seule fois. Tes réglages d'avant sont gardés dans le profil « Perso ».
@@ -249,7 +249,125 @@ object Features {
 
     private var applyingProfile = false
 
-    private fun read(p: android.content.SharedPreferences): Flags =
+    private fun read(p: android.content.SharedPreferences): Flags = fixed(readRaw(p))
+
+    /**
+     * Les options qui ne sont plus réglables : leur valeur est fixée ici (fonctions rangées ou retirées,
+     * ou comportements qui doivent toujours être actifs). Les Réglages ne montrent que l'utile.
+     */
+    private fun fixed(f: Flags) = f.copy(
+        timeTheme = false,
+        feats = false,
+        autoBackup = true,
+        reminder = false,
+        richNotif = true,
+        playlistRecs = false,
+        localFiles = true,
+        antiRepeat = true,
+        smartLists = false,
+        follow = false,
+        quotes = false,
+        challenges = false,
+        eras = false,
+        yearAgo = false,
+        idCard = false,
+        notes = false,
+        hiddenGem = false,
+        discography = true,
+        lyricWords = false,
+        trip = false,
+        whatsNew = true,
+        weeklyRecap = false,
+        ambient = false,
+        credits = false,
+        clip = false,
+        concerts = false,
+        chartsAgo = false,
+        statsWidget = true,
+        oneSong = false,
+        seasonal = false,
+        setlists = false,
+        skipDetect = true,
+        smartShuffle = false,
+        lyricsQuiz = false,
+        rewards = false,
+        localFade = true,
+        localNormalize = true,
+        resumePlaylist = true,
+        dupWarn = true,
+        autoLocalArt = true,
+        playlistSort = true,
+        shareImage = true,
+        gapless = false,
+        fixVersions = true,
+        timeCapsule = false,
+        playlistCovers = true,
+        focusAlbum = false,
+        edgePanel = false,
+        iconShortcuts = true,
+        whereIsIt = false,
+        ratePrompt = true,
+        discover = false,
+        videoCovers = false,
+        silentHandoff = true,
+        coverWall = false,
+        upcoming = false,
+        playlistDoctor = false,
+        growing = false,
+        smartHome = false,
+        coverMorph = true,
+        deviceChip = false,
+        songCards = false,
+        cardPromo = false,
+        cardHolo = false,
+        cardSpecial = false,
+        cardDanger = false,
+        cardBadges = false,
+        statusPill = true,
+        instantPlaylist = false,
+        searchReset = true,
+        simpleMode = false,
+        crispShapes = true,
+        undoBar = true,
+        earlyCutAlert = false,
+        instantUi = true,
+        gestureHints = true,
+        homeCache = true,
+        clearStates = true,
+        setupCheck = true,
+        playlistCleanup = false,
+        exactLaunch = true,
+        freshQueue = true,
+        smartSearch = true,
+        dataSaver = true,
+        safeBack = true,
+        preloadPlaylists = true,
+        lightUi = true,
+        hushChain = false,
+        ghostGuard = true,
+        nightDim = true,
+        ignoreOrbite = true,
+        autoRetry = true,
+        prefetchUpdate = true,
+        batterySaver = true,
+        modernIcons = true,
+        softButtons = true,
+        pageSheets = true,
+        djHush = false,
+        unifiedLibrary = false,
+        dbEngine = true,
+        handsFree = false,
+        orbiteBridge = true,
+        handWave = false,
+        artistGuide = false,
+        musicMap = false,
+        spotifyQueuePlaylist = false,
+        nativeResume = false,
+        favNative = false,
+        undoGhost = false,
+    )
+
+    private fun readRaw(p: android.content.SharedPreferences): Flags =
             Flags(
                 translate = p.getBoolean("fTranslate", true),
                 squareWidget = p.getBoolean("fSquare", true),
@@ -264,7 +382,7 @@ object Features {
                 richNotif = p.getBoolean("fRichNotif", true),
                 mediaCard = p.getBoolean("fMediaCard", true),
                 resumeLast = p.getBoolean("fResume", true),
-                autoOpenTidal = p.getBoolean("fAutoTidal", true),
+                autoOpenSpotify = p.getBoolean("fAutoSpotify", true),
                 playlistRecs = p.getBoolean("fPlRecs", true),
                 localFiles = p.getBoolean("fLocal", true),
                 haptics = p.getBoolean("fHaptics", true),
@@ -326,7 +444,7 @@ object Features {
                 season = p.getString("fSeason", "auto") ?: "auto",
                 setlists = p.getBoolean("fSetlists", true),
                 skipDetect = p.getBoolean("fSkips", true),
-                smartShuffle = p.getBoolean("fSmartShuffle3", false), // coupé par défaut : l'aléatoire de Tidal est instantané
+                smartShuffle = p.getBoolean("fSmartShuffle3", false), // coupé par défaut : l'aléatoire de Spotify est instantané
                 lyricsQuiz = p.getBoolean("fLyricsQuiz", true),
                 rewards = p.getBoolean("fRewards", true),
                 textScale = p.getInt("fTextScale", 100),
@@ -340,7 +458,7 @@ object Features {
                 shareImage = p.getBoolean("fShareImg", true),
                 adaptiveColor = p.getBoolean("fAdaptive", true),
                 qsTile = p.getBoolean("fQsTile", true),
-                hideTidalNotif = p.getBoolean("fHideTidalNotif", true),
+                hideSpotifyNotif = p.getBoolean("fHideSpotifyNotif", true),
                 gapless = p.getBoolean("fGapless", true),
                 fixVersions = p.getBoolean("fFixVersions", true),
                 timeCapsule = p.getBoolean("fCapsule", true),
@@ -432,7 +550,7 @@ object Features {
                 handWave = p.getBoolean("fHandWave", true),
                 artistGuide = p.getBoolean("fArtistGuide", true),
                 musicMap = p.getBoolean("fMusicMap", true),
-                tidalQueuePlaylist = false, // coupé par défaut tant que ce n'est pas fiable
+                spotifyQueuePlaylist = false, // coupé par défaut tant que ce n'est pas fiable
                 nativeResume = p.getBoolean("fNativeResume", true),
                 favNative = p.getBoolean("fFavNative2", false),
                 tabLabels = p.getBoolean("fTabLabels", false),
@@ -456,14 +574,14 @@ object Features {
 
     /**
      * Profil Quotidien (5.0) : la version fiable. Tout ce qui fait enchaîner les sons par Hush lui-même
-     * (lent, parfois le mauvais son) est coupé ; c'est Tidal qui lit. Les extras sont rangés.
+     * (lent, parfois le mauvais son) est coupé ; c'est Spotify qui lit. Les extras sont rangés.
      * On garde ce que tu utilises tous les jours : playlists, recherche, basses, étoiles, paroles, mode voiture.
      * Le design (look, couleur, police, icône) n'est pas touché.
      */
     fun daily(f: Flags) = f.copy(
         simpleMode = false,
-        // la lecture reste à Tidal
-        hushChain = false, smartShuffle = false, favNative = false, undoGhost = false, tidalQueuePlaylist = false,
+        // la lecture reste à Spotify
+        hushChain = false, smartShuffle = false, favNative = false, undoGhost = false, spotifyQueuePlaylist = false,
         djHush = false, unifiedLibrary = false, instantPlaylist = false, nativeResume = true, instantNext = true,
         // plus de gestes ou d'alertes qui agissent tout seuls
         handWave = false, earlyCutAlert = false,
@@ -519,7 +637,7 @@ object Features {
     // ---------- Profils (2.0) ----------
     /** Simple : l'essentiel. Complet : tout Hush, réglé par défaut. Perso : tes propres réglages. */
     enum class Profile(val label: String, val desc: String) {
-        Quotidien("Quotidien", "Ce que tu utilises tous les jours, en fiable : c'est toujours Tidal qui lit et enchaîne, Hush lance et affiche. Playlists, recherche, basses, étoiles, paroles et mode voiture. Le reste est rangé, pas supprimé."),
+        Quotidien("Quotidien", "Ce que tu utilises tous les jours, en fiable : c'est toujours Spotify qui lit et enchaîne, Hush lance et affiche. Playlists, recherche, basses, étoiles, paroles et mode voiture. Le reste est rangé, pas supprimé."),
         Simple("Simple", "Juste l'essentiel : accueil, recherche, biblio et lecteur. Idéal pour démarrer."),
         Complet("Complet", "Tout Hush, avec les réglages conseillés."),
         Perso("Perso", "Tes réglages à toi, gardés tels quels."),
@@ -576,7 +694,8 @@ object Features {
         ctx.getSharedPreferences("hush_profile", Context.MODE_PRIVATE).edit().putString("p", to.name).apply()
     }
 
-    fun set(f: Flags) {
+    fun set(f0: Flags) {
+        val f = fixed(f0)
         val old = _flags.value
         _flags.value = f
         // tu changes une option à la main : tes réglages deviennent « Perso »
@@ -590,14 +709,14 @@ object Features {
             ?.putBoolean("fCover", f.animatedCover)?.putBoolean("fEco", f.eco)
             ?.putBoolean("fReminder", f.reminder)?.putInt("fReminderHour", f.reminderHour)
             ?.putStringSet("fHidden", f.hidden)
-            ?.putBoolean("fRichNotif", f.richNotif)?.putBoolean("fMediaCard", f.mediaCard)?.putBoolean("fResume", f.resumeLast)?.putBoolean("fAutoTidal", f.autoOpenTidal)?.putBoolean("fPlRecs", f.playlistRecs)?.putBoolean("fLocal", f.localFiles)?.putBoolean("fHaptics", f.haptics)?.putBoolean("fFlat", f.flatStyle)?.putBoolean("fAntiRepeat", f.antiRepeat)
+            ?.putBoolean("fRichNotif", f.richNotif)?.putBoolean("fMediaCard", f.mediaCard)?.putBoolean("fResume", f.resumeLast)?.putBoolean("fAutoSpotify", f.autoOpenSpotify)?.putBoolean("fPlRecs", f.playlistRecs)?.putBoolean("fLocal", f.localFiles)?.putBoolean("fHaptics", f.haptics)?.putBoolean("fFlat", f.flatStyle)?.putBoolean("fAntiRepeat", f.antiRepeat)
             ?.putString("fAccent", f.accent)?.putBoolean("fFullCover", f.fullCover)?.putBoolean("fCompact", f.compactHome)
             ?.putInt("fGoal", f.goalMin)?.putBoolean("fCompare", f.compareMonths)?.putBoolean("fHeatmap", f.heatmap)?.putBoolean("fSmart2", f.smartLists)
             ?.putBoolean("fFollow", f.follow)?.putBoolean("fQuotes", f.quotes)?.putBoolean("fChallenges", f.challenges)?.putBoolean("fEras", f.eras)
             ?.putBoolean("fYearAgo", f.yearAgo)?.putBoolean("fFirst", f.firstListen)?.putBoolean("fRecords", f.records)?.putBoolean("fIdCard", f.idCard)?.putBoolean("fNotes", f.notes)
             ?.putBoolean("fGem", f.hiddenGem)?.putBoolean("fDisco", f.discography)?.putBoolean("fFeats", f.feats)?.putBoolean("fWords", f.lyricWords)
             ?.putBoolean("fBass", f.bass)?.putBoolean("fSpatial", f.spatial)?.putBoolean("fTrip", f.trip)?.putString("fHomeOrder", f.homeOrder.joinToString(","))
-            ?.putBoolean("fWhatsNew", f.whatsNew)?.putBoolean("fWrappedYear", f.wrappedYear)?.putBoolean("fWeekly", f.weeklyRecap)?.putBoolean("fAlbums", f.albums)?.putBoolean("fExclude", f.statsExclude)?.putBoolean("fAmbient", f.ambient)?.putBoolean("fCredits", f.credits)?.putBoolean("fClip", f.clip)?.putBoolean("fConcerts", f.concerts)?.putBoolean("fCharts", f.chartsAgo)?.putBoolean("fAmoled", f.amoled)?.putBoolean("fLeft", f.leftHanded)?.putBoolean("fStatsWidget", f.statsWidget)?.putBoolean("fOneSong", f.oneSong)?.putBoolean("fSeasonal", f.seasonal)?.putString("fSeason", f.season)?.putBoolean("fSetlists", f.setlists)?.putBoolean("fSkips", f.skipDetect)?.putBoolean("fSmartShuffle3", f.smartShuffle)?.putBoolean("fLyricsQuiz", f.lyricsQuiz)?.putBoolean("fRewards", f.rewards)?.putInt("fTextScale", f.textScale)?.putBoolean("fLocalFade", f.localFade)?.putBoolean("fLocalNorm", f.localNormalize)?.putBoolean("fResumePl", f.resumePlaylist)?.putBoolean("fDupWarn", f.dupWarn)?.putBoolean("fLocalArt", f.autoLocalArt)?.putBoolean("fFolders", f.folders)?.putBoolean("fPlSort", f.playlistSort)?.putBoolean("fShareImg", f.shareImage)?.putBoolean("fAdaptive", f.adaptiveColor)?.putBoolean("fQsTile", f.qsTile)?.putBoolean("fHideTidalNotif", f.hideTidalNotif)?.putBoolean("fGapless", f.gapless)?.putBoolean("fFixVersions", f.fixVersions)?.putBoolean("fCapsule", f.timeCapsule)?.putBoolean("fRatings", f.ratings)?.putBoolean("fPlCovers", f.playlistCovers)?.putBoolean("fFocusAlbum", f.focusAlbum)?.putBoolean("fEdgePanel", f.edgePanel)?.putBoolean("fPlWidget", f.playlistWidget)?.putBoolean("fIconShortcuts", f.iconShortcuts)?.putBoolean("fWhereIsIt", f.whereIsIt)?.putBoolean("fDevProfiles", f.deviceProfiles)?.putBoolean("fRatingsAll", f.ratingsEverywhere)?.putBoolean("fRatePrompt", f.ratePrompt)?.putBoolean("fDiscover", f.discover)?.putBoolean("fVideoCovers", f.videoCovers)?.putBoolean("fSilentHandoff", f.silentHandoff)?.putBoolean("fLiveSearch", f.liveSearch)?.putBoolean("fCoverWall", f.coverWall)?.putBoolean("fSmoothChange", f.smoothChange)?.putBoolean("fDoubleTapLike", f.doubleTapLike)?.putBoolean("fUpcoming", f.upcoming)?.putBoolean("fPlDoctor", f.playlistDoctor)?.putBoolean("fGrowing", f.growing)?.putBoolean("fLiquidGlass", f.liquidGlass)?.putBoolean("fPlayerGestures", f.playerGestures)?.putBoolean("fSmartHome", f.smartHome)?.putBoolean("fGlassPanels", f.glassPanels)?.putBoolean("fCoverMorph", f.coverMorph)?.putBoolean("fDeviceChip", f.deviceChip)?.putBoolean("fSongCards", f.songCards)?.putBoolean("fCardPromo", f.cardPromo)?.putBoolean("fCardHolo", f.cardHolo)?.putBoolean("fCardSpecial", f.cardSpecial)?.putBoolean("fCardDanger", f.cardDanger)?.putBoolean("fCardBadges", f.cardBadges)?.putBoolean("fStatusPill", f.statusPill)?.putBoolean("fWavyBar", f.wavyBar)?.putBoolean("fQueueCovers", f.queueCovers)?.putBoolean("fInstantPl", f.instantPlaylist)?.putBoolean("fGlassPlayer", f.glassPlayer)?.putBoolean("fGlassTube", f.glassTube)?.putBoolean("fSearchReset", f.searchReset)?.putBoolean("fSimple", f.simpleMode)?.putBoolean("fCrisp", f.crispShapes)?.putBoolean("fThreeTabs", f.threeTabs)?.putBoolean("fUndo", f.undoBar)?.putBoolean("fEarlyCut", f.earlyCutAlert)?.putBoolean("fAutoUpdate", f.autoUpdate)?.putBoolean("fNoDup", f.noDuplicates)?.putBoolean("fInstantUi", f.instantUi)?.putBoolean("fHints", f.gestureHints)?.putBoolean("fHomeCache", f.homeCache)?.putBoolean("fClearStates", f.clearStates)?.putBoolean("fSetupCheck", f.setupCheck)?.putBoolean("fCleanup", f.playlistCleanup)?.putBoolean("fExactLaunch", f.exactLaunch)?.putBoolean("fFreshQueue", f.freshQueue)?.putBoolean("fSmartSearch", f.smartSearch)?.putBoolean("fCrashPrompt", f.crashPrompt)?.putBoolean("fDataSaver", f.dataSaver)?.putBoolean("fSafeBack", f.safeBack)?.putBoolean("fPreload", f.preloadPlaylists)?.putBoolean("fLightUi", f.lightUi)?.putBoolean("fHushChain3", f.hushChain)?.putBoolean("fGhostGuard", f.ghostGuard)?.putBoolean("fInlineLyrics", f.inlineLyrics)?.putBoolean("fCoverBg", f.coverBackground)?.putBoolean("fNightDim", f.nightDim)?.putBoolean("fIgnoreOrbite", f.ignoreOrbite)?.putBoolean("fAutoRetry", f.autoRetry)?.putBoolean("fPrefetchUpd", f.prefetchUpdate)?.putBoolean("fBatterySaver", f.batterySaver)?.putBoolean("fIconsB", f.modernIcons)?.putBoolean("fSoftBtn", f.softButtons)?.putBoolean("fPages", f.pageSheets)?.putBoolean("fDj", f.djHush)?.putBoolean("fUnified", f.unifiedLibrary)?.putBoolean("fDb", f.dbEngine)?.putString("fLook", f.look)?.putString("fFont", f.font)?.putString("fAppIcon", f.appIcon)?.putString("fWidget", f.widgetStyle)?.putBoolean("fLockPlayer", f.lockPlayer)?.putBoolean("fVoice", f.voiceControl)?.putBoolean("fHandsFree", f.handsFree)?.putBoolean("fOrbiteBridge", f.orbiteBridge)?.putBoolean("fLandscape", f.landscape)?.putBoolean("fInstantNext", f.instantNext)?.putBoolean("fHandWave", f.handWave)?.putBoolean("fArtistGuide", f.artistGuide)?.putBoolean("fMusicMap", f.musicMap)?.putBoolean("fTidalQueuePl2", f.tidalQueuePlaylist)?.putBoolean("fNativeResume", f.nativeResume)?.putBoolean("fFavNative2", f.favNative)?.putBoolean("fTabLabels", f.tabLabels)?.putString("fNavStyle", f.navStyle)?.putString("fService", f.service)?.putString("fMiniStyle", f.miniStyle)?.putBoolean("fUndoGhost2", f.undoGhost)
+            ?.putBoolean("fWhatsNew", f.whatsNew)?.putBoolean("fWrappedYear", f.wrappedYear)?.putBoolean("fWeekly", f.weeklyRecap)?.putBoolean("fAlbums", f.albums)?.putBoolean("fExclude", f.statsExclude)?.putBoolean("fAmbient", f.ambient)?.putBoolean("fCredits", f.credits)?.putBoolean("fClip", f.clip)?.putBoolean("fConcerts", f.concerts)?.putBoolean("fCharts", f.chartsAgo)?.putBoolean("fAmoled", f.amoled)?.putBoolean("fLeft", f.leftHanded)?.putBoolean("fStatsWidget", f.statsWidget)?.putBoolean("fOneSong", f.oneSong)?.putBoolean("fSeasonal", f.seasonal)?.putString("fSeason", f.season)?.putBoolean("fSetlists", f.setlists)?.putBoolean("fSkips", f.skipDetect)?.putBoolean("fSmartShuffle3", f.smartShuffle)?.putBoolean("fLyricsQuiz", f.lyricsQuiz)?.putBoolean("fRewards", f.rewards)?.putInt("fTextScale", f.textScale)?.putBoolean("fLocalFade", f.localFade)?.putBoolean("fLocalNorm", f.localNormalize)?.putBoolean("fResumePl", f.resumePlaylist)?.putBoolean("fDupWarn", f.dupWarn)?.putBoolean("fLocalArt", f.autoLocalArt)?.putBoolean("fFolders", f.folders)?.putBoolean("fPlSort", f.playlistSort)?.putBoolean("fShareImg", f.shareImage)?.putBoolean("fAdaptive", f.adaptiveColor)?.putBoolean("fQsTile", f.qsTile)?.putBoolean("fHideSpotifyNotif", f.hideSpotifyNotif)?.putBoolean("fGapless", f.gapless)?.putBoolean("fFixVersions", f.fixVersions)?.putBoolean("fCapsule", f.timeCapsule)?.putBoolean("fRatings", f.ratings)?.putBoolean("fPlCovers", f.playlistCovers)?.putBoolean("fFocusAlbum", f.focusAlbum)?.putBoolean("fEdgePanel", f.edgePanel)?.putBoolean("fPlWidget", f.playlistWidget)?.putBoolean("fIconShortcuts", f.iconShortcuts)?.putBoolean("fWhereIsIt", f.whereIsIt)?.putBoolean("fDevProfiles", f.deviceProfiles)?.putBoolean("fRatingsAll", f.ratingsEverywhere)?.putBoolean("fRatePrompt", f.ratePrompt)?.putBoolean("fDiscover", f.discover)?.putBoolean("fVideoCovers", f.videoCovers)?.putBoolean("fSilentHandoff", f.silentHandoff)?.putBoolean("fLiveSearch", f.liveSearch)?.putBoolean("fCoverWall", f.coverWall)?.putBoolean("fSmoothChange", f.smoothChange)?.putBoolean("fDoubleTapLike", f.doubleTapLike)?.putBoolean("fUpcoming", f.upcoming)?.putBoolean("fPlDoctor", f.playlistDoctor)?.putBoolean("fGrowing", f.growing)?.putBoolean("fLiquidGlass", f.liquidGlass)?.putBoolean("fPlayerGestures", f.playerGestures)?.putBoolean("fSmartHome", f.smartHome)?.putBoolean("fGlassPanels", f.glassPanels)?.putBoolean("fCoverMorph", f.coverMorph)?.putBoolean("fDeviceChip", f.deviceChip)?.putBoolean("fSongCards", f.songCards)?.putBoolean("fCardPromo", f.cardPromo)?.putBoolean("fCardHolo", f.cardHolo)?.putBoolean("fCardSpecial", f.cardSpecial)?.putBoolean("fCardDanger", f.cardDanger)?.putBoolean("fCardBadges", f.cardBadges)?.putBoolean("fStatusPill", f.statusPill)?.putBoolean("fWavyBar", f.wavyBar)?.putBoolean("fQueueCovers", f.queueCovers)?.putBoolean("fInstantPl", f.instantPlaylist)?.putBoolean("fGlassPlayer", f.glassPlayer)?.putBoolean("fGlassTube", f.glassTube)?.putBoolean("fSearchReset", f.searchReset)?.putBoolean("fSimple", f.simpleMode)?.putBoolean("fCrisp", f.crispShapes)?.putBoolean("fThreeTabs", f.threeTabs)?.putBoolean("fUndo", f.undoBar)?.putBoolean("fEarlyCut", f.earlyCutAlert)?.putBoolean("fAutoUpdate", f.autoUpdate)?.putBoolean("fNoDup", f.noDuplicates)?.putBoolean("fInstantUi", f.instantUi)?.putBoolean("fHints", f.gestureHints)?.putBoolean("fHomeCache", f.homeCache)?.putBoolean("fClearStates", f.clearStates)?.putBoolean("fSetupCheck", f.setupCheck)?.putBoolean("fCleanup", f.playlistCleanup)?.putBoolean("fExactLaunch", f.exactLaunch)?.putBoolean("fFreshQueue", f.freshQueue)?.putBoolean("fSmartSearch", f.smartSearch)?.putBoolean("fCrashPrompt", f.crashPrompt)?.putBoolean("fDataSaver", f.dataSaver)?.putBoolean("fSafeBack", f.safeBack)?.putBoolean("fPreload", f.preloadPlaylists)?.putBoolean("fLightUi", f.lightUi)?.putBoolean("fHushChain3", f.hushChain)?.putBoolean("fGhostGuard", f.ghostGuard)?.putBoolean("fInlineLyrics", f.inlineLyrics)?.putBoolean("fCoverBg", f.coverBackground)?.putBoolean("fNightDim", f.nightDim)?.putBoolean("fIgnoreOrbite", f.ignoreOrbite)?.putBoolean("fAutoRetry", f.autoRetry)?.putBoolean("fPrefetchUpd", f.prefetchUpdate)?.putBoolean("fBatterySaver", f.batterySaver)?.putBoolean("fIconsB", f.modernIcons)?.putBoolean("fSoftBtn", f.softButtons)?.putBoolean("fPages", f.pageSheets)?.putBoolean("fDj", f.djHush)?.putBoolean("fUnified", f.unifiedLibrary)?.putBoolean("fDb", f.dbEngine)?.putString("fLook", f.look)?.putString("fFont", f.font)?.putString("fAppIcon", f.appIcon)?.putString("fWidget", f.widgetStyle)?.putBoolean("fLockPlayer", f.lockPlayer)?.putBoolean("fVoice", f.voiceControl)?.putBoolean("fHandsFree", f.handsFree)?.putBoolean("fOrbiteBridge", f.orbiteBridge)?.putBoolean("fLandscape", f.landscape)?.putBoolean("fInstantNext", f.instantNext)?.putBoolean("fHandWave", f.handWave)?.putBoolean("fArtistGuide", f.artistGuide)?.putBoolean("fMusicMap", f.musicMap)?.putBoolean("fSpotifyQueuePl2", f.spotifyQueuePlaylist)?.putBoolean("fNativeResume", f.nativeResume)?.putBoolean("fFavNative2", f.favNative)?.putBoolean("fTabLabels", f.tabLabels)?.putString("fNavStyle", f.navStyle)?.putString("fService", f.service)?.putString("fMiniStyle", f.miniStyle)?.putBoolean("fUndoGhost2", f.undoGhost)
             ?.apply()
         if (old.squareWidget != f.squareWidget) appContext?.let { setSquareWidget(it, f.squareWidget) }
         if (old.playlistWidget != f.playlistWidget) appContext?.let { ctx ->
@@ -624,7 +743,7 @@ object Features {
                 )
             }
         }
-        if (!old.hideTidalNotif && f.hideTidalNotif || !old.richNotif && f.richNotif) MediaListenerService.refresh()
+        if (!old.hideSpotifyNotif && f.hideSpotifyNotif || !old.richNotif && f.richNotif) MediaListenerService.refresh()
         if (old.localNormalize != f.localNormalize || old.localFade != f.localFade) LocalPlayer.refreshFx()
     }
 
@@ -750,7 +869,7 @@ object LastPlay {
     }
 
     /** Appelé souvent pendant la lecture : on n'écrit que toutes les 10 s. */
-    fun track(st: TidalRemote.State) {
+    fun track(st: Player.State) {
         val p = prefs ?: return
         val t = st.track ?: return
         if (!st.isPlaying || t.durationMs <= 0) return
@@ -774,21 +893,21 @@ object LastPlay {
     /** Relance le son et saute à l'endroit où tu t'étais arrêté. */
     suspend fun resume(context: Context, spot: Spot) {
         fun k(t: String, a: String) = Transitions.keyOf(t, a)
-        val st = TidalRemote.state.value
+        val st = Player.state.value
         val same = st.track?.let { k(it.title, it.artist) == k(spot.title, spot.artist) } == true
         if (!same) {
-            TidalRemote.playTitle(spot.title, spot.artist)
+            Player.playTitle(spot.title, spot.artist)
             var waited = 0
             while (waited < 8000) {
                 kotlinx.coroutines.delay(250); waited += 250
-                val t = TidalRemote.state.value.track
+                val t = Player.state.value.track
                 if (t != null && k(t.title, t.artist) == k(spot.title, spot.artist)) break
             }
             kotlinx.coroutines.delay(400)
         } else if (!st.isPlaying) {
-            TidalRemote.resume(context)
+            Player.resume(context)
         }
-        TidalRemote.seekTo((spot.posMs - 3000).coerceAtLeast(0))
+        Player.seekTo((spot.posMs - 3000).coerceAtLeast(0))
         dismiss()
     }
 }

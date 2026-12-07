@@ -38,21 +38,21 @@ import androidx.compose.ui.unit.sp
 import com.theo.remote.FlowOrder
 import com.theo.remote.LocalMusic
 import com.theo.remote.MixQueue
-import com.theo.remote.TidalApi
-import com.theo.remote.TidalRemote
+import com.theo.remote.MusicApi
+import com.theo.remote.Player
 import kotlinx.coroutines.launch
 
 /** « Ordre parfait » : la fenêtre ouverte depuis une playlist. */
 object FlowUi {
-    data class Target(val name: String, val tracks: List<TidalApi.Result>, val canWrite: Boolean)
+    data class Target(val name: String, val tracks: List<MusicApi.Result>, val canWrite: Boolean)
     var target by mutableStateOf<Target?>(null)
-    fun open(name: String, tracks: List<TidalApi.Result>, canWrite: Boolean) {
-        if (tracks.size < 3) { TidalRemote.showToast("Il faut au moins 3 sons"); return }
+    fun open(name: String, tracks: List<MusicApi.Result>, canWrite: Boolean) {
+        if (tracks.size < 3) { Player.showToast("Il faut au moins 3 sons"); return }
         target = Target(name, tracks, canWrite)
     }
 }
 
-private fun items(l: List<TidalApi.Result>) = l.map { FlowOrder.Item(it.id, it.artistLine, it.bpm, it.key, it.keyScale) }
+private fun items(l: List<MusicApi.Result>) = l.map { FlowOrder.Item(it.id, it.artistLine, it.bpm, it.key, it.keyScale) }
 
 @Composable
 fun FlowHost() {
@@ -85,12 +85,12 @@ fun FlowHost() {
                 Legend(Txt3, "Avant"); Legend(Ok, "Après")
             }
             if (keyed > 0) Text("Tonalités qui s'enchaînent bien : ${goodPairs(before)} → ${goodPairs(after)} sur ${before.size - 1}", color = Txt2, fontSize = 13.sp)
-            if (known < t.tracks.size) Text("Tidal ne donne pas le tempo de ${t.tracks.size - known} son${if (t.tracks.size - known > 1) "s" else ""} : ils sont placés au milieu.", color = Txt3, fontSize = 12.sp, lineHeight = 16.sp)
+            if (known < t.tracks.size) Text("Spotify ne donne pas le tempo de ${t.tracks.size - known} son${if (t.tracks.size - known > 1) "s" else ""} : ils sont placés au milieu.", color = Txt3, fontSize = 12.sp, lineHeight = 16.sp)
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 FlowButton(HI.Play, "Lire dans cet ordre", Modifier.weight(1f), strong = true) {
                     MixQueue.play(ctx, after.mapNotNull { byId[it.id] }.map { LocalMusic.Entry.T(it) })
-                    TidalRemote.showToast("Lecture dans l'ordre parfait")
+                    Player.showToast("Lecture dans l'ordre parfait")
                     FlowUi.target = null
                 }
                 if (t.canWrite) FlowButton(HI.Add, if (saving) "…" else "Créer une copie", Modifier.weight(1f)) {
@@ -98,11 +98,11 @@ fun FlowHost() {
                     saving = true
                     scope.launch {
                         runCatching {
-                            val pl = TidalApi.createPlaylist("${t.name} · ordre parfait")
-                            TidalApi.addToPlaylist(pl.id, after.map { it.id })
+                            val pl = MusicApi.createPlaylist("${t.name} · ordre parfait")
+                            MusicApi.addToPlaylist(pl.id, after.map { it.id })
                             PlaylistStore.load()
-                        }.onSuccess { TidalRemote.showToast("Playlist « ${t.name} · ordre parfait » créée") }
-                            .onFailure { TidalRemote.showToast(netError(it)) }
+                        }.onSuccess { Player.showToast("Playlist « ${t.name} · ordre parfait » créée") }
+                            .onFailure { Player.showToast(netError(it)) }
                         saving = false
                         FlowUi.target = null
                     }

@@ -5,7 +5,7 @@ import android.os.SystemClock
 import org.json.JSONObject
 
 /**
- * Mesure de vitesse : combien Tidal met à réagir à chaque bouton (pause, lecture, suivant, précédent, lancement).
+ * Mesure de vitesse : combien Spotify met à réagir à chaque bouton (pause, lecture, suivant, précédent, lancement).
  * Les dernières mesures sont gardées et affichées dans le rapport, pour savoir ce qui traîne.
  */
 object Speed {
@@ -28,7 +28,7 @@ object Speed {
     /** Tu viens d'appuyer. */
     fun start(kind: String) { started[kind] = SystemClock.elapsedRealtime() }
 
-    /** Tidal a réagi (on ignore ce qui arrive plus de 15 s après : ce n'est plus la réponse à ton appui). */
+    /** Spotify a réagi (on ignore ce qui arrive plus de 15 s après : ce n'est plus la réponse à ton appui). */
     fun end(kind: String) {
         val t0 = started.remove(kind) ?: return
         val dt = SystemClock.elapsedRealtime() - t0

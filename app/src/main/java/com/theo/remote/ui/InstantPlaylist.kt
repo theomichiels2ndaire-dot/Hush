@@ -52,9 +52,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.theo.remote.LastFm
-import com.theo.remote.TidalApi
-import com.theo.remote.TidalAuth
-import com.theo.remote.TidalRemote
+import com.theo.remote.MusicApi
+import com.theo.remote.SpotifyAuth
+import com.theo.remote.Player
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -68,7 +68,7 @@ import java.util.Locale
 object InstantPlaylist {
     var open by mutableStateOf(false)
 
-    data class Built(val title: String, val tracks: List<TidalApi.Result>, val understood: List<String>, val note: String?)
+    data class Built(val title: String, val tracks: List<MusicApi.Result>, val understood: List<String>, val note: String?)
 
     private fun n(x: String) = Normalizer.normalize(x.lowercase(Locale.ROOT), Normalizer.Form.NFD).replace(Regex("\\p{M}"), "")
 
@@ -129,11 +129,11 @@ object InstantPlaylist {
             }
         }
 
-        fun tagsOf(r: TidalApi.Result) = tags[mainArtist(r.artistLine).lowercase()].orEmpty()
+        fun tagsOf(r: MusicApi.Result) = tags[mainArtist(r.artistLine).lowercase()].orEmpty()
         val calmTags = listOf("chill", "lo-fi", "lofi", "r&b", "rnb", "soul", "acoustic", "ambient", "mellow", "downtempo", "cloud rap")
         val hypeTags = listOf("trap", "drill", "rage", "phonk", "hardcore", "edm", "club", "grime", "workout")
 
-        fun score(r: TidalApi.Result, strict: Boolean): Double? {
+        fun score(r: MusicApi.Result, strict: Boolean): Double? {
             val tg = tagsOf(r)
             if (namedArtists.isNotEmpty() && r.artists.none { n(it) in namedArtists }) return null
             if (gWanted.isNotEmpty() && tags.isNotEmpty() && gWanted.none { (_, v) -> tg.any { tag -> v.second.any { tag.contains(it) } } }) return null
@@ -184,14 +184,14 @@ object InstantPlaylist {
         Built(title, out, understood, note)
     }
 
-    @Volatile private var favCache: List<TidalApi.Result>? = null
+    @Volatile private var favCache: List<MusicApi.Result>? = null
 
-    internal suspend fun favorites(progress: (String) -> Unit = {}): List<TidalApi.Result> = favCache ?: run {
-        val all = ArrayList<TidalApi.Result>()
+    internal suspend fun favorites(progress: (String) -> Unit = {}): List<MusicApi.Result> = favCache ?: run {
+        val all = ArrayList<MusicApi.Result>()
         var next: String? = null
         var guard = 0
         do {
-            val pg = TidalApi.favoritesPage(next)
+            val pg = MusicApi.favoritesPage(next)
             all += pg.tracks
             next = pg.next
             guard++
@@ -201,18 +201,18 @@ object InstantPlaylist {
     }
 
     /**
-     * +10 rapide : deux appels seulement (retrouver le son, puis ses sons similaires dans le catalogue Tidal),
+     * +10 rapide : deux appels seulement (retrouver le son, puis ses sons similaires dans le catalogue Spotify),
      * au lieu de parcourir tous tes favoris. Ceux qui sont dans tes favoris passent devant.
      */
-    suspend fun quickSimilar(title: String, artist: String, exclude: Set<String>, count: Int = 10): List<TidalApi.Result> = withContext(Dispatchers.IO) {
+    suspend fun quickSimilar(title: String, artist: String, exclude: Set<String>, count: Int = 10): List<MusicApi.Result> = withContext(Dispatchers.IO) {
         val known = (com.theo.remote.MixQueue.current() as? com.theo.remote.LocalMusic.Entry.T)?.r
             ?.takeIf { com.theo.remote.QueueLogic.isRightSong(it.title, it.artistLine, title, artist) }
-        val id = known?.id ?: TidalApi.search("$title ${mainArtist(artist)}")
+        val id = known?.id ?: MusicApi.search("$title ${mainArtist(artist)}")
             .firstOrNull { com.theo.remote.QueueLogic.isRightSong(it.title, it.artistLine, title, artist) }?.id
             ?: return@withContext emptyList()
         val favIds = favCache?.map { it.id }?.toSet().orEmpty()
         val per = HashMap<String, Int>()
-        TidalApi.similarTracks(id)
+        MusicApi.similarTracks(id)
             .filter { it.id != id && it.id !in exclude }
             .sortedByDescending { it.id in favIds }
             .filter { r -> val a = n(mainArtist(r.artistLine)); val c = (per[a] ?: 0) + 1; per[a] = c; c <= 2 }
@@ -223,7 +223,7 @@ object InstantPlaylist {
      * « + 10 sons comme ça » : tes favoris les plus proches du son en cours
      * (même artiste ou styles en commun, tempo et tonalité proches), 2 par artiste au plus.
      */
-    suspend fun similar(ctx: Context, title: String, artist: String, exclude: Set<String>, count: Int = 10): List<TidalApi.Result> = withContext(Dispatchers.IO) {
+    suspend fun similar(ctx: Context, title: String, artist: String, exclude: Set<String>, count: Int = 10): List<MusicApi.Result> = withContext(Dispatchers.IO) {
         val favs = favorites()
         val nt = n(title).substringBefore(" (")
         val me = favs.firstOrNull { n(it.title) == nt && n(mainArtist(it.artistLine)) == n(mainArtist(artist)) }
@@ -274,7 +274,7 @@ fun InstantPlaylistHost() {
             busy = "…"
             val r = runCatching { InstantPlaylist.build(ctx, q) { p -> busy = p } }
             busy = null
-            r.onSuccess { built = it }.onFailure { TidalRemote.showToast(netError(it)) }
+            r.onSuccess { built = it }.onFailure { Player.showToast(netError(it)) }
         }
     }
     val ideas = listOf("rap FR calme pour la nuit", "sport énervé", "R&B pour la route", "sons tristes", "soirée afro", "rap US énergique")
@@ -345,22 +345,22 @@ fun InstantPlaylistHost() {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Box(Modifier.weight(1f)) { PillButton("Lire") {
                                 val entries = b.tracks.map { com.theo.remote.LocalMusic.Entry.T(it) as com.theo.remote.LocalMusic.Entry }
-                                TidalRemote.setShuffle(false)
+                                Player.setShuffle(false)
                                 com.theo.remote.MixQueue.play(ctx, entries, 0)
-                                TidalRemote.markShuffle(false)
+                                Player.markShuffle(false)
                                 close()
                             } }
-                            Box(Modifier.weight(1f)) { PillButton(if (saving) "Création…" else "Garder sur Tidal", filled = false) {
+                            Box(Modifier.weight(1f)) { PillButton(if (saving) "Création…" else "Garder sur Spotify", filled = false) {
                                 if (saving) return@PillButton
-                                if (!TidalAuth.canWrite.value) { TidalRemote.showToast("Reconnecte Tidal pour que Hush puisse créer des playlists"); return@PillButton }
+                                if (!SpotifyAuth.canWrite.value) { Player.showToast("Reconnecte Spotify pour que Hush puisse créer des playlists"); return@PillButton }
                                 saving = true
                                 scope.launch {
                                     runCatching {
-                                        val p = TidalApi.createPlaylist(b.title, "Faite par Hush : « ${text.trim()} »")
-                                        b.tracks.chunked(20).forEach { TidalApi.addToPlaylist(p.id, it.map { r -> r.id }) }
+                                        val p = MusicApi.createPlaylist(b.title, "Faite par Hush : « ${text.trim()} »")
+                                        b.tracks.chunked(20).forEach { MusicApi.addToPlaylist(p.id, it.map { r -> r.id }) }
                                         runCatching { PlaylistStore.load(force = true) }
-                                    }.onSuccess { TidalRemote.showToast("Playlist « ${b.title} » créée") ; close() }
-                                        .onFailure { TidalRemote.showToast(it.message ?: "Échec de la création") }
+                                    }.onSuccess { Player.showToast("Playlist « ${b.title} » créée") ; close() }
+                                        .onFailure { Player.showToast(it.message ?: "Échec de la création") }
                                     saving = false
                                 }
                             } }

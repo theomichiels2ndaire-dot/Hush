@@ -155,9 +155,9 @@ object AlarmRinger {
         val ctx = context.applicationContext
         _ringing.value = true
         History.init(ctx)
-        TidalAuth.init(ctx)
+        SpotifyAuth.init(ctx)
         Alarm.init(ctx)
-        TidalRemote.start(ctx)
+        Player.start(ctx)
         val c = Alarm.config.value
         val am = ctx.getSystemService(AudioManager::class.java)
         val max = am?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 15
@@ -167,21 +167,21 @@ object AlarmRinger {
 
         job = scope.launch {
             // 1) on lance la musique
-            if (!TidalRemote.state.value.connected) {
-                TidalRemote.resume(ctx) // réveille Tidal avec la touche « lecture »
+            if (!Player.state.value.connected) {
+                Player.resume(ctx) // réveille Spotify avec la touche « lecture »
                 var waited = 0
-                while (!TidalRemote.state.value.connected && waited < 8000) { delay(250); waited += 250 }
+                while (!Player.state.value.connected && waited < 8000) { delay(250); waited += 250 }
             }
             when (c.source) {
-                "playlist" -> c.playlist?.let { TidalRemote.playPlaylist(it) } ?: TidalRemote.resume(ctx)
+                "playlist" -> c.playlist?.let { Player.playPlaylist(it) } ?: Player.resume(ctx)
                 "favorites" -> {
-                    val favs = runCatching { TidalApi.favoritesPage().tracks }.getOrDefault(emptyList()).shuffled()
+                    val favs = runCatching { MusicApi.favoritesPage().tracks }.getOrDefault(emptyList()).shuffled()
                     if (favs.isNotEmpty()) {
-                        TidalRemote.play(favs.first())
-                        TidalRemote.replaceQueue(favs.drop(1).take(40))
-                    } else TidalRemote.resume(ctx)
+                        Player.play(favs.first())
+                        Player.replaceQueue(favs.drop(1).take(40))
+                    } else Player.resume(ctx)
                 }
-                else -> TidalRemote.resume(ctx)
+                else -> Player.resume(ctx)
             }
 
             // 2) le volume monte doucement
@@ -195,12 +195,12 @@ object AlarmRinger {
                 v++
                 runCatching { am?.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0) }
                 // 3) si rien ne joue au bout de 25 s : sonnerie de secours (un réveil doit sonner !)
-                if (elapsed >= 25_000 && fallback == null && !TidalRemote.state.value.isPlaying) startFallback(ctx)
+                if (elapsed >= 25_000 && fallback == null && !Player.state.value.isPlaying) startFallback(ctx)
             }
             var extra = 0L
             while (fallback == null && extra < 25_000) {
                 delay(1000); extra += 1000
-                if (elapsed + extra >= 25_000 && !TidalRemote.state.value.isPlaying) startFallback(ctx)
+                if (elapsed + extra >= 25_000 && !Player.state.value.isPlaying) startFallback(ctx)
             }
         }
     }
@@ -225,7 +225,7 @@ object AlarmRinger {
         runCatching { fallback?.stop(); fallback?.release() }
         fallback = null
         if (!keepMusic) {
-            if (TidalRemote.state.value.isPlaying) TidalRemote.playPause()
+            if (Player.state.value.isPlaying) Player.playPause()
             val am = context.getSystemService(AudioManager::class.java)
             if (originalVolume >= 0) runCatching { am?.setStreamVolume(AudioManager.STREAM_MUSIC, originalVolume, 0) }
         }

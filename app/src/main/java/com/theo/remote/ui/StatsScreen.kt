@@ -53,7 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.theo.remote.History
-import com.theo.remote.TidalRemote
+import com.theo.remote.Player
 import com.theo.remote.LastFm
 import androidx.compose.runtime.produceState
 import androidx.compose.foundation.horizontalScroll
@@ -162,7 +162,7 @@ fun StatsScreen() {
         val topHour = st.perHour.indices.maxByOrNull { st.perHour[it] }?.takeIf { st.perHour[it] > 0 }
 
         if (st.plays == 0) {
-            EmptyState("Pas encore d'écoutes", "Hush note tout ce que tu écoutes dans Tidal : reviens dans quelques heures.")
+            EmptyState("Pas encore d'écoutes", "Hush note tout ce que tu écoutes dans Spotify : reviens dans quelques heures.")
             LastFmCard()
             return@Column
         }
@@ -219,7 +219,7 @@ fun StatsScreen() {
                             BigTitle("Tes sons", "Top ${st.topTracks.size}")
                             st.topTracks.forEachIndexed { i, (e, c) ->
                                 RankRow(i + 1, e.title, e.artist, c, e.cover) {
-                                    TidalRemote.playTitle(e.title, e.artist)
+                                    Player.playTitle(e.title, e.artist)
                                 }
                             }
                         }
@@ -256,7 +256,7 @@ fun StatsScreen() {
     }
 }
 
-/** Couleurs d'une pochette quelle que soit sa source (lien Tidal ou fichier en cache). */
+/** Couleurs d'une pochette quelle que soit sa source (lien Spotify ou fichier en cache). */
 @Composable
 private fun rememberModelCoverColors(model: Any?): CoverColors {
     val ctx = androidx.compose.ui.platform.LocalContext.current

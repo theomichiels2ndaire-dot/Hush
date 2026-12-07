@@ -40,9 +40,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.theo.remote.History
 import com.theo.remote.Ratings
-import com.theo.remote.TidalApi
-import com.theo.remote.TidalAuth
-import com.theo.remote.TidalRemote
+import com.theo.remote.MusicApi
+import com.theo.remote.SpotifyAuth
+import com.theo.remote.Player
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -55,12 +55,12 @@ import kotlinx.coroutines.sync.withLock
 
 /**
  * La playlist qui grandit toute seule : chaque semaine (dès le lundi), Hush prépare quelques sons
- * proches de tes sons notés 5 étoiles. Tu gardes (ajouté à la playlist Tidal « Hush · Ça grandit ») ou tu jettes.
+ * proches de tes sons notés 5 étoiles. Tu gardes (ajouté à la playlist Spotify « Hush · Ça grandit ») ou tu jettes.
  */
 object Growing {
     const val PLAYLIST = "Hush · Ça grandit"
-    private val _cands = MutableStateFlow<List<TidalApi.Result>>(emptyList())
-    val cands: StateFlow<List<TidalApi.Result>> = _cands
+    private val _cands = MutableStateFlow<List<MusicApi.Result>>(emptyList())
+    val cands: StateFlow<List<MusicApi.Result>> = _cands
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val mutex = Mutex()
     private var ctx: Context? = null
@@ -94,15 +94,15 @@ object Growing {
         val rated = Ratings.items.value.values.filter { it.kind == Ratings.Kind.Track }
         val best = rated.filter { it.stars >= 5f }.ifEmpty { rated.filter { it.stars >= 4.5f } }
         if (best.isEmpty()) return@withLock
-        val seeds = ArrayList<TidalApi.Result>()
+        val seeds = ArrayList<MusicApi.Result>()
         for (e in best.shuffled().take(8)) {
-            runCatching { TidalApi.search("${e.title} ${mainArtist(e.artist)}").firstOrNull() }.getOrNull()?.let { seeds += it }
+            runCatching { MusicApi.search("${e.title} ${mainArtist(e.artist)}").firstOrNull() }.getOrNull()?.let { seeds += it }
             delay(120)
         }
         if (seeds.isEmpty()) return@withLock
         val already = p.getStringSet("growSeen", emptySet()).orEmpty()
         val heard = History.entries.value.map { History.keyOf(it.title, it.artist) }.toHashSet()
-        val picks = runCatching { TidalApi.playlistRecommendations(seeds, 12, exclude = already) }.getOrDefault(emptyList())
+        val picks = runCatching { MusicApi.playlistRecommendations(seeds, 12, exclude = already) }.getOrDefault(emptyList())
             .filter { it.id !in already && History.keyOf(it.title, it.artistLine) !in heard }
             .take(6)
         if (picks.isEmpty()) return@withLock
@@ -111,24 +111,24 @@ object Growing {
         p.edit().putString("growWeek", week()).putStringSet("growSeen", (already + picks.map { it.id }).toList().takeLast(400).toSet()).apply()
     }
 
-    fun keep(r: TidalApi.Result) {
+    fun keep(r: MusicApi.Result) {
         _cands.value = _cands.value.filterNot { it.id == r.id }; save()
-        if (!TidalAuth.canWrite.value) { TidalRemote.showToast("Reconnecte Tidal pour que Hush puisse remplir tes playlists"); return }
+        if (!SpotifyAuth.canWrite.value) { Player.showToast("Reconnecte Spotify pour que Hush puisse remplir tes playlists"); return }
         scope.launch {
             runCatching {
                 val id = playlistId ?: run {
                     PlaylistStore.load()
                     PlaylistStore.list.value?.firstOrNull { it.name.equals(PLAYLIST, true) }?.id
-                } ?: TidalApi.createPlaylist(PLAYLIST, "Elle grandit chaque semaine avec des sons proches de tes 5 étoiles (Hush)").id
+                } ?: MusicApi.createPlaylist(PLAYLIST, "Elle grandit chaque semaine avec des sons proches de tes 5 étoiles (Hush)").id
                 playlistId = id
-                TidalApi.addToPlaylist(id, listOf(r.id))
+                MusicApi.addToPlaylist(id, listOf(r.id))
                 cachedTracks.remove(id); cachedNext.remove(id)
-            }.onSuccess { TidalRemote.showToast("Ajouté à « $PLAYLIST »") }
-                .onFailure { TidalRemote.showToast(it.message ?: "Échec de l'ajout") }
+            }.onSuccess { Player.showToast("Ajouté à « $PLAYLIST »") }
+                .onFailure { Player.showToast(it.message ?: "Échec de l'ajout") }
         }
     }
 
-    fun toss(r: TidalApi.Result) {
+    fun toss(r: MusicApi.Result) {
         _cands.value = _cands.value.filterNot { it.id == r.id }; save()
     }
 }
@@ -175,7 +175,7 @@ fun GrowingPanel() {
             PanelTitle("Ça grandit")
             Spacer(Modifier.height(4.dp))
             Text(
-                "Chaque semaine, quelques sons proches de tes 5 étoiles. Garde ceux qui te plaisent : ils vont dans « ${Growing.PLAYLIST} » sur Tidal. Touche un son pour l'écouter.",
+                "Chaque semaine, quelques sons proches de tes 5 étoiles. Garde ceux qui te plaisent : ils vont dans « ${Growing.PLAYLIST} » sur Spotify. Touche un son pour l'écouter.",
                 color = Txt2, fontSize = 13.sp, lineHeight = 20.sp,
             )
             Spacer(Modifier.height(12.dp))
@@ -186,7 +186,7 @@ fun GrowingPanel() {
         items(cands.distinctBy { it.id }, key = { it.id }) { r ->
             Row(
                 Modifier.animateItem().fillMaxWidth().glass(Rounded(18), fill = 0.08f)
-                    .bounceClick(pressedScale = 0.98f, onLongClick = { TrackMenu.open(r) }) { TidalRemote.play(r) }.padding(10.dp),
+                    .bounceClick(pressedScale = 0.98f, onLongClick = { TrackMenu.open(r) }) { Player.play(r) }.padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Cover(model = r.coverUrl, radius = 10.dp, modifier = Modifier.size(56.dp).shadow(8.dp, RoundedCornerShape(12.dp)))

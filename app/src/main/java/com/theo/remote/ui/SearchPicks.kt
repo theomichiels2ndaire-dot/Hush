@@ -1,7 +1,7 @@
 package com.theo.remote.ui
 
 import android.content.Context
-import com.theo.remote.TidalApi
+import com.theo.remote.MusicApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONArray
@@ -63,15 +63,15 @@ object SearchPicks {
         save()
     }
 
-    fun track(r: TidalApi.Result) = add(Pick(Kind.Track, r.id, r.fullTitle, r.artistLine, r.coverUrl, System.currentTimeMillis()))
-    fun artist(a: TidalApi.Artist) = add(Pick(Kind.Artist, a.id, a.name, "Artiste", a.pictureUrl, System.currentTimeMillis()))
-    fun album(a: TidalApi.Album) = add(Pick(Kind.Album, a.id, a.title, listOfNotNull("Album", a.artist).joinToString(" · "), a.coverUrl, System.currentTimeMillis(), a.count, a.year))
-    fun playlist(p: TidalApi.Playlist) = add(Pick(Kind.Playlist, p.id, p.name, "Playlist", p.coverUrl, System.currentTimeMillis(), p.count))
+    fun track(r: MusicApi.Result) = add(Pick(Kind.Track, r.id, r.fullTitle, r.artistLine, r.coverUrl, System.currentTimeMillis()))
+    fun artist(a: MusicApi.Artist) = add(Pick(Kind.Artist, a.id, a.name, "Artiste", a.pictureUrl, System.currentTimeMillis()))
+    fun album(a: MusicApi.Album) = add(Pick(Kind.Album, a.id, a.title, listOfNotNull("Album", a.artist).joinToString(" · "), a.coverUrl, System.currentTimeMillis(), a.count, a.year))
+    fun playlist(p: MusicApi.Playlist) = add(Pick(Kind.Playlist, p.id, p.name, "Playlist", p.coverUrl, System.currentTimeMillis(), p.count))
 
     fun remove(p: Pick) { _list.value = _list.value.filter { it.key != p.key }; save() }
     fun clear() { _list.value = emptyList(); save() }
 
-    fun asArtist(p: Pick) = TidalApi.Artist(p.id, p.title, p.cover)
-    fun asAlbum(p: Pick) = TidalApi.Album(p.id, p.title, p.sub.removePrefix("Album").removePrefix(" · ").ifBlank { null }, p.cover, p.year, p.count, null)
-    fun asPlaylist(p: Pick) = TidalApi.Playlist(p.id, p.title, p.count, p.cover)
+    fun asArtist(p: Pick) = MusicApi.Artist(p.id, p.title, p.cover)
+    fun asAlbum(p: Pick) = MusicApi.Album(p.id, p.title, p.sub.removePrefix("Album").removePrefix(" · ").ifBlank { null }, p.cover, p.year, p.count, null)
+    fun asPlaylist(p: Pick) = MusicApi.Playlist(p.id, p.title, p.count, p.cover)
 }

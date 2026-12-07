@@ -45,7 +45,7 @@ import androidx.palette.graphics.Palette
 import com.theo.remote.History
 import com.theo.remote.LastFm
 import com.theo.remote.StatsExclude
-import com.theo.remote.TidalRemote
+import com.theo.remote.Player
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -89,14 +89,14 @@ fun OneSongPanel() {
                 }
                 Spacer(Modifier.height(Space.s))
                 Text(
-                    copying ?: "Copier dans Tidal", color = Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    copying ?: "Copier dans Spotify", color = Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(RoundedCornerShape(8.dp)).bounceClick(pressedScale = 0.95f) {
                         if (copying != null) return@bounceClick
-                        copying = "Recherche dans Tidal…"
+                        copying = "Recherche dans Spotify…"
                         scope.launch {
-                            val r = runCatching { SmartLists.copyToTidal("Un son par artiste", l) { i, total -> copying = "Recherche dans Tidal… $i / $total" } }
+                            val r = runCatching { SmartLists.copyToSpotify("Un son par artiste", l) { i, total -> copying = "Recherche dans Spotify… $i / $total" } }
                             copying = null
-                            TidalRemote.showToast(r.fold({ "Playlist « Un son par artiste » créée dans Tidal ($it sons)" }, { "Connecte ton compte Tidal (Biblio) pour copier" }))
+                            Player.showToast(r.fold({ "Playlist « Un son par artiste » créée dans Spotify ($it sons)" }, { "Connecte ton compte Spotify (Biblio) pour copier" }))
                         }
                     }.padding(vertical = 6.dp),
                 )

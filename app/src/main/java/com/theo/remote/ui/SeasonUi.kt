@@ -56,7 +56,7 @@ import com.theo.remote.Features
 import com.theo.remote.History
 import com.theo.remote.LastFm
 import com.theo.remote.SkipTracker
-import com.theo.remote.TidalRemote
+import com.theo.remote.Player
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -165,7 +165,7 @@ fun SkipSuggestionCard() {
         Text("« ${s.title} » · ${s.artist}", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text("Passé ${s.count} fois au bout de quelques secondes. On arrête de te le proposer ?", color = Txt2, fontSize = 13.sp, lineHeight = 18.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-            PillButton("Le masquer") { Blocked.block(s.title, s.artist); SkipTracker.forget(s.key); TidalRemote.showToast("On ne te proposera plus « ${s.title} »") }
+            PillButton("Le masquer") { Blocked.block(s.title, s.artist); SkipTracker.forget(s.key); Player.showToast("On ne te proposera plus « ${s.title} »") }
             PillButton("Je le garde", filled = false) { SkipTracker.ignore(s.key) }
         }
     }
@@ -324,7 +324,7 @@ fun SetlistsPanel() {
                 Text("${Setlists.prettyDate(o.date)} · ${o.venue}, ${o.city}", color = Txt2, fontSize = 13.sp)
                 Spacer(Modifier.height(Space.m))
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                    PillButton("Revivre le concert") { TidalRemote.playSequence(o.songs.map { it to o.artist }) }
+                    PillButton("Revivre le concert") { Player.playSequence(o.songs.map { it to o.artist }) }
                     PillButton("Retour", filled = false) { Setlists.open.value = null }
                 }
                 Spacer(Modifier.height(Space.m))
@@ -332,7 +332,7 @@ fun SetlistsPanel() {
             items(o.songs.withIndex().toList(), key = { "s" + it.index }) { (i, song) ->
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).bounceClick(pressedScale = 0.97f) {
-                        TidalRemote.playSequence(o.songs.drop(i).map { it to o.artist })
+                        Player.playSequence(o.songs.drop(i).map { it to o.artist })
                     }.padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -387,6 +387,6 @@ fun SetlistKeyCard() {
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        PillButton("Enregistrer") { Setlists.setKey(text); TidalRemote.showToast("Clé enregistrée") }
+        PillButton("Enregistrer") { Setlists.setKey(text); Player.showToast("Clé enregistrée") }
     }
 }

@@ -60,14 +60,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.theo.remote.TidalApi
-import com.theo.remote.TidalRemote
+import com.theo.remote.MusicApi
+import com.theo.remote.Player
 
 /** Une page de détail (artiste ou album), connue directement ou à retrouver par son nom. */
 sealed class Detail {
-    data class ArtistRef(val artist: TidalApi.Artist) : Detail()
+    data class ArtistRef(val artist: MusicApi.Artist) : Detail()
     data class ArtistByName(val name: String) : Detail()
-    data class AlbumRef(val album: TidalApi.Album) : Detail()
+    data class AlbumRef(val album: MusicApi.Album) : Detail()
     data class AlbumByName(val title: String, val artist: String) : Detail()
 
     val isArtist get() = this is ArtistRef || this is ArtistByName
@@ -79,27 +79,27 @@ sealed class Detail {
 val LocalOpenDetail = staticCompositionLocalOf<(Detail) -> Unit> { {} }
 
 /** Ouvre la page d'un artiste à partir d'un son (par son id si connu, sinon par son nom). */
-fun Detail.Companion.artistOf(r: TidalApi.Result): Detail? {
+fun Detail.Companion.artistOf(r: MusicApi.Result): Detail? {
     val name = r.artists.firstOrNull() ?: return null
     val id = r.artistIds.firstOrNull()
-    return if (id != null) Detail.ArtistRef(TidalApi.Artist(id, name, null)) else Detail.ArtistByName(name)
+    return if (id != null) Detail.ArtistRef(MusicApi.Artist(id, name, null)) else Detail.ArtistByName(name)
 }
 
 // ---------------------------------------------------------------- page artiste
 
 @Composable
-fun ArtistScreen(d: Detail, s: TidalRemote.State, onBack: () -> Unit) {
+fun ArtistScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
     val open = LocalOpenDetail.current
-    var page by remember(d) { mutableStateOf<TidalApi.ArtistPage?>(null) }
+    var page by remember(d) { mutableStateOf<MusicApi.ArtistPage?>(null) }
     var error by remember(d) { mutableStateOf<String?>(null) }
     LaunchedEffect(d) {
         try {
             val artist = when (d) {
                 is Detail.ArtistRef -> d.artist
-                is Detail.ArtistByName -> TidalApi.findArtist(d.name) ?: throw TidalApi.ApiException("Artiste introuvable sur Tidal")
+                is Detail.ArtistByName -> MusicApi.findArtist(d.name) ?: throw MusicApi.ApiException("Artiste introuvable sur Spotify")
                 else -> return@LaunchedEffect
             }
-            page = TidalApi.artistPage(artist)
+            page = MusicApi.artistPage(artist)
         } catch (e: Exception) {
             error = netError(e)
         }
@@ -110,8 +110,8 @@ fun ArtistScreen(d: Detail, s: TidalRemote.State, onBack: () -> Unit) {
     val colors = rememberUrlCoverColors(picture)
     val accent = androidx.compose.ui.graphics.lerp(colors.b, Color.White, 0.35f)
     val band = androidx.compose.ui.graphics.lerp(colors.b, Color.Black, 0.62f)
-    val similar by produceState(emptyList<TidalApi.Artist>(), page?.artist?.id) {
-        value = page?.artist?.id?.let { runCatching { TidalApi.similarArtistsFull(it) }.getOrNull() } ?: emptyList()
+    val similar by produceState(emptyList<MusicApi.Artist>(), page?.artist?.id) {
+        value = page?.artist?.id?.let { runCatching { MusicApi.similarArtistsFull(it) }.getOrNull() } ?: emptyList()
     }
     val me = rememberArtistMe(name)
     val flags by com.theo.remote.Features.flags.collectAsState()
@@ -136,7 +136,7 @@ fun ArtistScreen(d: Detail, s: TidalRemote.State, onBack: () -> Unit) {
                 Box(Modifier.fillMaxWidth().height(480.dp).clipToBounds().background(band)) {
                     // la photo défile moins vite que la page (effet de profondeur)
                     Cover(
-                        model = TidalApi.bigPicture(picture), radius = 0.dp,
+                        model = MusicApi.bigPicture(picture), radius = 0.dp,
                         modifier = Modifier.fillMaxSize().graphicsLayer {
                             val off = if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else 0f
                             translationY = off * 0.45f
@@ -171,7 +171,7 @@ fun ArtistScreen(d: Detail, s: TidalRemote.State, onBack: () -> Unit) {
                         Box(
                             Modifier.size(58.dp).shadow(16.dp, PillShape, ambientColor = colors.a, spotColor = colors.a)
                                 .clip(PillShape).background(accent)
-                                .bounceClick(pressedScale = 0.88f) { TidalRemote.setShuffle(false); TidalRemote.playArtist(name) },
+                                .bounceClick(pressedScale = 0.88f) { Player.setShuffle(false); Player.playArtist(name) },
                             contentAlignment = Alignment.Center,
                         ) { Icon(HI.Play, contentDescription = "Lire $name", tint = Ink, modifier = Modifier.size(32.dp)) }
                     }
@@ -181,8 +181,8 @@ fun ArtistScreen(d: Detail, s: TidalRemote.State, onBack: () -> Unit) {
             item(key = "actions") {
                 Column(g.padding(top = 18.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        ArtistButton(HI.Play, "Lire", accent, Ink, Modifier.weight(1f)) { TidalRemote.setShuffle(false); TidalRemote.playArtist(name) }
-                        ArtistButton(HI.Shuffle, "Aléatoire", Surface2, Txt, Modifier.weight(1f)) { TidalRemote.setShuffle(true); TidalRemote.playArtist(name) }
+                        ArtistButton(HI.Play, "Lire", accent, Ink, Modifier.weight(1f)) { Player.setShuffle(false); Player.playArtist(name) }
+                        ArtistButton(HI.Shuffle, "Aléatoire", Surface2, Txt, Modifier.weight(1f)) { Player.setShuffle(true); Player.playArtist(name) }
                         if (flags.follow) {
                             val followed by com.theo.remote.Follow.artists.collectAsState()
                             val isF = followed.any { it.equals(name, ignoreCase = true) }
@@ -226,7 +226,7 @@ fun ArtistScreen(d: Detail, s: TidalRemote.State, onBack: () -> Unit) {
                             }
                             Box(
                                 Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(Txt)
-                                    .bounceClick { TidalRemote.playAlbum(latest.title, latest.artist ?: name, latest.id) },
+                                    .bounceClick { Player.playAlbum(latest.title, latest.artist ?: name, latest.id) },
                                 contentAlignment = Alignment.Center,
                             ) { Icon(HI.Play, contentDescription = "Lire ${latest.title}", tint = Ink, modifier = Modifier.size(24.dp)) }
                         }
@@ -259,7 +259,7 @@ fun ArtistScreen(d: Detail, s: TidalRemote.State, onBack: () -> Unit) {
                             val playing = s.launch?.trackId == r.id
                             Row(
                                 g.fillMaxWidth().height(62.dp).clip(RoundedCornerShape(8.dp))
-                                    .bounceClick(pressedScale = 0.98f, onLongClick = { TrackMenu.open(r) }) { TidalRemote.play(r) },
+                                    .bounceClick(pressedScale = 0.98f, onLongClick = { TrackMenu.open(r) }) { Player.play(r) },
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text("${i + 1}", color = if (playing || fav) accent else Txt2, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(26.dp))
@@ -429,18 +429,18 @@ private fun daysSince(date: String): Int? = runCatching {
 // ---------------------------------------------------------------- page album
 
 @Composable
-fun AlbumScreen(d: Detail, s: TidalRemote.State, onBack: () -> Unit) {
+fun AlbumScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
     val open = LocalOpenDetail.current
-    var page by remember(d) { mutableStateOf<TidalApi.AlbumPage?>(null) }
+    var page by remember(d) { mutableStateOf<MusicApi.AlbumPage?>(null) }
     var error by remember(d) { mutableStateOf<String?>(null) }
     LaunchedEffect(d) {
         try {
             val album = when (d) {
                 is Detail.AlbumRef -> d.album
-                is Detail.AlbumByName -> TidalApi.findAlbum(d.title, d.artist) ?: throw TidalApi.ApiException("Album introuvable sur Tidal")
+                is Detail.AlbumByName -> MusicApi.findAlbum(d.title, d.artist) ?: throw MusicApi.ApiException("Album introuvable sur Spotify")
                 else -> return@LaunchedEffect
             }
-            page = TidalApi.albumPage(album)
+            page = MusicApi.albumPage(album)
         } catch (e: Exception) {
             error = netError(e)
         }
@@ -455,11 +455,11 @@ fun AlbumScreen(d: Detail, s: TidalRemote.State, onBack: () -> Unit) {
     val band = androidx.compose.ui.graphics.lerp(colors.b, Color.Black, 0.62f)
     val me = rememberArtistMe(main)
     // les autres sorties de l'artiste
-    val more by produceState(emptyList<TidalApi.Album>(), main, a?.id) {
+    val more by produceState(emptyList<MusicApi.Album>(), main, a?.id) {
         if (main.isBlank()) return@produceState
         value = runCatching {
-            val ar = TidalApi.findArtist(main) ?: return@runCatching emptyList()
-            TidalApi.artistPage(ar).albums.distinctBy { it.id }.filter { it.id != a?.id && !it.title.equals(title, true) }.take(12)
+            val ar = MusicApi.findArtist(main) ?: return@runCatching emptyList()
+            MusicApi.artistPage(ar).albums.distinctBy { it.id }.filter { it.id != a?.id && !it.title.equals(title, true) }.take(12)
         }.getOrDefault(emptyList())
     }
     val list = rememberLazyListState()
@@ -477,7 +477,7 @@ fun AlbumScreen(d: Detail, s: TidalRemote.State, onBack: () -> Unit) {
                     Spacer(Modifier.height(68.dp))
                     // façon Apple Music : grande pochette en relief, tout centré dessous
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Cover(model = a?.coverUrl?.let { TidalApi.bigPicture(it) }, radius = 18.dp, modifier = Modifier.size(290.dp).shadow(40.dp, Rounded(18), ambientColor = colors.a, spotColor = colors.a))
+                        Cover(model = a?.coverUrl?.let { MusicApi.bigPicture(it) }, radius = 18.dp, modifier = Modifier.size(290.dp).shadow(40.dp, Rounded(18), ambientColor = colors.a, spotColor = colors.a))
                     }
                     Spacer(Modifier.height(24.dp))
                     Column(g.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -503,8 +503,8 @@ fun AlbumScreen(d: Detail, s: TidalRemote.State, onBack: () -> Unit) {
             // ---- Lire, Aléatoire, ajouter à une playlist
             item(key = "actions") {
                 Row(g.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ArtistButton(HI.Play, "Lire", accent, Ink, Modifier.weight(1f)) { TidalRemote.setShuffle(false); TidalRemote.playAlbum(title, artist.orEmpty(), a?.id) }
-                    ArtistButton(HI.Shuffle, "Aléatoire", Surface2, Txt, Modifier.weight(1f)) { TidalRemote.setShuffle(true); TidalRemote.playAlbum(title, artist.orEmpty(), a?.id) }
+                    ArtistButton(HI.Play, "Lire", accent, Ink, Modifier.weight(1f)) { Player.setShuffle(false); Player.playAlbum(title, artist.orEmpty(), a?.id) }
+                    ArtistButton(HI.Shuffle, "Aléatoire", Surface2, Txt, Modifier.weight(1f)) { Player.setShuffle(true); Player.playAlbum(title, artist.orEmpty(), a?.id) }
                     Box(
                         Modifier.size(52.dp).glass(PillShape, fill = 0.14f)
                             .bounceClick { page?.tracks?.takeIf { it.isNotEmpty() }?.let { PlaylistEdit.pick(it) } },
@@ -561,7 +561,7 @@ fun AlbumScreen(d: Detail, s: TidalRemote.State, onBack: () -> Unit) {
                         val hi = playing || fav
                         Row(
                             g.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(8.dp))
-                                .bounceClick(pressedScale = 0.98f, onLongClick = { TrackMenu.open(r) }) { TidalRemote.play(r) },
+                                .bounceClick(pressedScale = 0.98f, onLongClick = { TrackMenu.open(r) }) { Player.play(r) },
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Box(Modifier.width(30.dp)) {
@@ -638,7 +638,7 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun AlbumTile(a: TidalApi.Album, onClick: () -> Unit) {
+private fun AlbumTile(a: MusicApi.Album, onClick: () -> Unit) {
     Column(Modifier.width(140.dp).clip(RoundedCornerShape(12.dp)).bounceClick(pressedScale = 0.96f, onClick = onClick)) {
         Cover(model = a.coverUrl, radius = 8.dp, modifier = Modifier.size(140.dp))
         Spacer(Modifier.height(Space.s))
@@ -668,7 +668,7 @@ private fun DetailPill(icon: ImageVector, label: String, filled: Boolean, modifi
 
 /** « Par où commencer » : de quoi découvrir un artiste en 3 étapes. */
 @Composable
-private fun ArtistGuide(name: String, p: TidalApi.ArtistPage, newcomer: Boolean, g: Modifier, onAlbum: (TidalApi.Album) -> Unit) {
+private fun ArtistGuide(name: String, p: MusicApi.ArtistPage, newcomer: Boolean, g: Modifier, onAlbum: (MusicApi.Album) -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val heard by com.theo.remote.History.entries.collectAsState()
     val essentials = p.topTracks.distinctBy { it.id }.take(5)
@@ -719,7 +719,7 @@ private fun ArtistGuide(name: String, p: TidalApi.ArtistPage, newcomer: Boolean,
             Text("3. Avec des artistes que tu écoutes", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             feats.forEach { r ->
                 Row(
-                    Modifier.fillMaxWidth().clip(Rounded(10)).bounceClick(pressedScale = 0.98f, onLongClick = { TrackMenu.open(r) }) { TidalRemote.play(r) }.padding(vertical = 4.dp),
+                    Modifier.fillMaxWidth().clip(Rounded(10)).bounceClick(pressedScale = 0.98f, onLongClick = { TrackMenu.open(r) }) { Player.play(r) }.padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Cover(model = r.coverUrl, radius = 6.dp, modifier = Modifier.size(40.dp))

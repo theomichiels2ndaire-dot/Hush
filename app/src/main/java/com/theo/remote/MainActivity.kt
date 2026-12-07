@@ -24,7 +24,7 @@ class MainActivity : ComponentActivity() {
         CrashLog.install(this)
         Images.install(this)
         Speed.init(this)
-        TidalApi.detailDir = java.io.File(filesDir, "detail_cache")
+        MusicApi.detailDir = java.io.File(filesDir, "detail_cache")
         History.init(this)
         AutoResume.init(this)
         Recognizer.init(this) // partage TikTok : le jeton de reconnaissance doit être prêt tout de suite
@@ -45,8 +45,7 @@ class MainActivity : ComponentActivity() {
             val app = applicationContext
             kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { runCatching { Backup.autoBackup(app) } }
         }
-        TidalAuth.init(this)
-        handleAuth(intent)
+        SpotifyAuth.init(this)
         handleShare(intent)
         handleShortcut(intent)
         handleCar(intent)
@@ -57,7 +56,7 @@ class MainActivity : ComponentActivity() {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
         }
         HushService.start(this)
-        if (savedInstanceState == null) wakeTidal()
+        if (savedInstanceState == null) wakeSpotify()
         // le reste attend que le premier écran soit dessiné : ouverture plus rapide
         // (stats, souvenirs, cartes, diagnostic… se remplissent une fraction de seconde après)
         val firstLaunch = savedInstanceState == null
@@ -123,7 +122,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        handleAuth(intent)
         handleShare(intent)
         handleShortcut(intent)
         handleCar(intent)
@@ -137,18 +135,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** « Partager → Hush » depuis Spotify, YouTube, Deezer… : on retrouve le son sur Tidal. */
+    /** « Partager → Hush » depuis Spotify, YouTube, Deezer… : on retrouve le son sur Spotify. */
     /** Raccourci de l'icône : lance la playlist choisie. */
     private fun handleShortcut(intent: Intent?) {
         if (intent?.action != PlaylistPlays.ACTION_PLAY) return
         val id = intent.getStringExtra(PlaylistPlays.EXTRA_ID) ?: return
         val name = intent.getStringExtra(PlaylistPlays.EXTRA_NAME) ?: return
         intent.action = null
-        TidalRemote.start(this)
-        TidalRemote.wakeInBackground(this)
-        TidalRemote.setShuffle(false)
+        Player.start(this)
+        Player.wakeInBackground(this)
+        Player.setShuffle(false)
         com.theo.remote.ui.NowPlaylist.set(id)
-        android.os.Handler(mainLooper).postDelayed({ TidalRemote.playPlaylist(name, id) }, 600)
+        android.os.Handler(mainLooper).postDelayed({ Player.playPlaylist(name, id) }, 600)
     }
 
     private fun handleShare(intent: Intent?) {
@@ -158,22 +156,14 @@ class MainActivity : ComponentActivity() {
         intent.action = null
     }
 
-    /** Retour de la page de connexion Tidal (hush://auth?code=…). */
-    private fun handleAuth(intent: Intent?) {
-        val data = intent?.data ?: return
-        if (data.scheme == "hush") {
-            TidalAuth.handleRedirect(data)
-            intent.data = null
-        }
-    }
 
-    /** Tidal fermé ? On le démarre en arrière-plan, sans quitter Hush. */
-    private fun wakeTidal() {
-        if (!Features.flags.value.autoOpenTidal) return
+    /** Spotify fermé ? On le démarre en arrière-plan, sans quitter Hush. */
+    private fun wakeSpotify() {
+        if (!Features.flags.value.autoOpenSpotify) return
         android.os.Handler(mainLooper).postDelayed({
-            val st = TidalRemote.state.value
+            val st = Player.state.value
             if (!st.hasPermission || st.connected || isFinishing) return@postDelayed
-            TidalRemote.wakeInBackground(this)
+            Player.wakeInBackground(this)
         }, 600)
     }
 
@@ -188,9 +178,9 @@ class MainActivity : ComponentActivity() {
         HandWave.start(this)
         AutoResume.foreground = true
         // Revient des réglages ? On re-vérifie la permission et on se rebranche.
-        TidalRemote.start(this)
-        // Tidal endormi : on le réveille en fond tout de suite, pour que le premier son parte sans attente
-        if (!TidalRemote.state.value.connected) runCatching { TidalRemote.wakeInBackground(this) }
+        Player.start(this)
+        // Spotify endormi : on le réveille en fond tout de suite, pour que le premier son parte sans attente
+        if (!Player.state.value.connected) runCatching { Player.wakeInBackground(this) }
         // revient du réglage « par-dessus les autres applis » : on affiche le panneau latéral
         runCatching { com.theo.remote.ui.EdgePanel.sync(this) }
     }

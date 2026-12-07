@@ -41,16 +41,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.theo.remote.SkipTracker
-import com.theo.remote.TidalAuth
-import com.theo.remote.TidalApi
-import com.theo.remote.TidalRemote
+import com.theo.remote.SpotifyAuth
+import com.theo.remote.MusicApi
+import com.theo.remote.Player
 import kotlinx.coroutines.launch
 
 /** Docteur ouvert (dessiné tout en haut de l'appli, par-dessus la barre du bas et le mini-lecteur). */
 object PlaylistDoctorState {
-    var target by mutableStateOf<TidalApi.Playlist?>(null)
+    var target by mutableStateOf<MusicApi.Playlist?>(null)
     var onCleaned: () -> Unit = {}
-    fun open(p: TidalApi.Playlist, cleaned: () -> Unit) { onCleaned = cleaned; target = p }
+    fun open(p: MusicApi.Playlist, cleaned: () -> Unit) { onCleaned = cleaned; target = p }
     fun close() { target = null }
 }
 
@@ -62,9 +62,9 @@ fun PlaylistDoctorHost() {
 
 /** Ce que le docteur a trouvé dans une playlist. */
 private data class Diagnosis(
-    val duplicates: List<TidalApi.Result>,
-    val unavailable: List<TidalApi.Result>,
-    val skipped: List<Pair<TidalApi.Result, Int>>,
+    val duplicates: List<MusicApi.Result>,
+    val unavailable: List<MusicApi.Result>,
+    val skipped: List<Pair<MusicApi.Result, Int>>,
     val total: Int,
 )
 
@@ -72,11 +72,11 @@ private fun dnorm(x: String) = x.lowercase().substringBefore(" (").substringBefo
 private fun dkey(title: String, artist: String) = dnorm(title) + "|" + dnorm(artist.split(",", "&", " feat", " ft.").first())
 
 /**
- * Docteur de playlist : repère les doublons, les sons que Tidal ne peut plus lire et ceux que tu passes
- * presque toujours. Tout est coché par défaut ; un toucher enlève ce qui est coché de la playlist Tidal.
+ * Docteur de playlist : repère les doublons, les sons que Spotify ne peut plus lire et ceux que tu passes
+ * presque toujours. Tout est coché par défaut ; un toucher enlève ce qui est coché de la playlist Spotify.
  */
 @Composable
-fun PlaylistDoctorSheet(p: TidalApi.Playlist, onClose: () -> Unit, onCleaned: () -> Unit) {
+fun PlaylistDoctorSheet(p: MusicApi.Playlist, onClose: () -> Unit, onCleaned: () -> Unit) {
     var diag by remember(p.id) { mutableStateOf<Diagnosis?>(null) }
     var error by remember(p.id) { mutableStateOf<String?>(null) }
     var working by remember { mutableStateOf(false) }
@@ -87,11 +87,11 @@ fun PlaylistDoctorSheet(p: TidalApi.Playlist, onClose: () -> Unit, onCleaned: ()
     LaunchedEffect(p.id) {
         try {
             // toute la playlist (avec l'identifiant de chaque ligne, pour pouvoir la retirer)
-            val all = ArrayList<TidalApi.Result>()
+            val all = ArrayList<MusicApi.Result>()
             var next: String? = null
             var guard = 0
             do {
-                val pg = TidalApi.playlistPage(p.id, next)
+                val pg = MusicApi.playlistPage(p.id, next)
                 all += pg.tracks
                 next = pg.next
                 guard++
@@ -99,7 +99,7 @@ fun PlaylistDoctorSheet(p: TidalApi.Playlist, onClose: () -> Unit, onCleaned: ()
             // doublons : on garde la 1re fois, on propose d'enlever les suivantes
             val seen = HashSet<String>()
             val dupes = all.filter { r -> !seen.add(dkey(r.title, r.artistLine)) && r.itemId != null }
-            val dead = runCatching { TidalApi.playlistUnavailable(p.id) }.getOrDefault(emptyList())
+            val dead = runCatching { MusicApi.playlistUnavailable(p.id) }.getOrDefault(emptyList())
             // passés presque à chaque fois (au moins 3 fois en moins de 30 s)
             val skips = SkipTracker.skips.value.values.filter { it.count >= 3 }.associateBy { dkey(it.title, it.artist) }
             val skipped = all.filter { it.itemId != null && it !in dupes }.mapNotNull { r -> skips[dkey(r.title, r.artistLine)]?.let { r to it.count } }
@@ -140,25 +140,25 @@ fun PlaylistDoctorSheet(p: TidalApi.Playlist, onClose: () -> Unit, onCleaned: ()
                 else -> {
                     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         DoctorSection("Doublons", "La 1re version est gardée, les autres partent", d.duplicates.map { it to null }, picked)
-                        DoctorSection("Indisponibles sur Tidal", "Tidal ne peut plus les lire", d.unavailable.map { it to null }, picked)
+                        DoctorSection("Indisponibles sur Spotify", "Spotify ne peut plus les lire", d.unavailable.map { it to null }, picked)
                         DoctorSection("Toujours passés", "Tu les zappes dès le début", d.skipped.map { it.first to "passé ${it.second} fois" }, picked)
                     }
                     Spacer(Modifier.height(12.dp))
                     val n = picked.count { it.value }
                     PillButton(if (working) "Nettoyage…" else if (n == 0) "Rien de coché" else "Retirer $n son${if (n > 1) "s" else ""} de la playlist") {
                         if (working || n == 0) return@PillButton
-                        if (!TidalAuth.canWrite.value) { TidalRemote.showToast("Reconnecte Tidal pour que Hush puisse modifier tes playlists"); return@PillButton }
+                        if (!SpotifyAuth.canWrite.value) { Player.showToast("Reconnecte Spotify pour que Hush puisse modifier tes playlists"); return@PillButton }
                         working = true
                         val ids = picked.filterValues { it }.keys
                         val toRemove = (d.duplicates + d.unavailable + d.skipped.map { it.first }).filter { it.itemId in ids }.distinctBy { it.itemId }
                         scope.launch {
-                            runCatching { toRemove.chunked(20).forEach { TidalApi.removeFromPlaylist(p.id, it) } }
+                            runCatching { toRemove.chunked(20).forEach { MusicApi.removeFromPlaylist(p.id, it) } }
                                 .onSuccess {
-                                    TidalRemote.showToast("${toRemove.size} son${if (toRemove.size > 1) "s" else ""} retiré${if (toRemove.size > 1) "s" else ""}")
+                                    Player.showToast("${toRemove.size} son${if (toRemove.size > 1) "s" else ""} retiré${if (toRemove.size > 1) "s" else ""}")
                                     onCleaned()
                                     onClose()
                                 }
-                                .onFailure { TidalRemote.showToast(it.message ?: "Échec du nettoyage") }
+                                .onFailure { Player.showToast(it.message ?: "Échec du nettoyage") }
                             working = false
                         }
                     }
@@ -171,7 +171,7 @@ fun PlaylistDoctorSheet(p: TidalApi.Playlist, onClose: () -> Unit, onCleaned: ()
 }
 
 @Composable
-private fun DoctorSection(title: String, sub: String, items: List<Pair<TidalApi.Result, String?>>, picked: SnapshotStateMap<String, Boolean>) {
+private fun DoctorSection(title: String, sub: String, items: List<Pair<MusicApi.Result, String?>>, picked: SnapshotStateMap<String, Boolean>) {
     if (items.isEmpty()) return
     Spacer(Modifier.height(8.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {

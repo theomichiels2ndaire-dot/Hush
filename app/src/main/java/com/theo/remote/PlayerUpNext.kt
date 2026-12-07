@@ -1,14 +1,14 @@
 package com.theo.remote
 
-import com.theo.remote.TidalRemote.Back
-import com.theo.remote.TidalRemote.Ctx
-import com.theo.remote.TidalRemote.Launch
-import com.theo.remote.TidalRemote.LaunchStatus
-import com.theo.remote.TidalRemote.Peek
-import com.theo.remote.TidalRemote.QueueEntry
-import com.theo.remote.TidalRemote.State
-import com.theo.remote.TidalRemote.Track
-import com.theo.remote.TidalRemote.Undo
+import com.theo.remote.Player.Back
+import com.theo.remote.Player.Ctx
+import com.theo.remote.Player.Launch
+import com.theo.remote.Player.LaunchStatus
+import com.theo.remote.Player.Peek
+import com.theo.remote.Player.QueueEntry
+import com.theo.remote.Player.State
+import com.theo.remote.Player.Track
+import com.theo.remote.Player.Undo
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -36,29 +36,29 @@ import java.util.Date
 import java.util.Locale
 
 // La file « À suivre » de Hush et la suite de ta lecture.
-// (fait partie de TidalRemote : fonctions séparées pour que chaque partie reste lisible et testable)
+// (fait partie de Player : fonctions séparées pour que chaque partie reste lisible et testable)
 
-internal fun TidalRemote.saveUpNext() {
+internal fun Player.saveUpNext() {
     appContext?.getSharedPreferences("hush", Context.MODE_PRIVATE)?.edit()
         ?.putString("upNext", History.encodeResults(_upNext.value))?.apply()
 }
 
-fun TidalRemote.addToQueue(r: TidalApi.Result) {
-    if (Svc.spotify) return spQueue(listOf(r)) // directement dans la file de Spotify
+fun Player.addToQueue(r: MusicApi.Result) {
+    return spQueue(listOf(r)) // directement dans la file de Spotify
     _upNext.update { it + r }
     saveUpNext()
     showToast("Ajouté à la file : ${r.fullTitle}")
 }
 
 /** Remplace la file « À suivre » d'un coup (ex. lire tes favoris). */
-fun TidalRemote.replaceQueue(list: List<TidalApi.Result>) {
-    if (Svc.spotify) return spQueue(list)
+fun Player.replaceQueue(list: List<MusicApi.Result>) {
+    return spQueue(list)
     _upNext.value = list
     saveUpNext()
 }
 
 /** Vide la file « À suivre » (et oublie la suite de lecture gardée de côté). */
-fun TidalRemote.clearQueue() {
+fun Player.clearQueue() {
     val up = _upNext.value
     val ctx = _context.value
     val mix = MixQueue.snapshot()
@@ -73,21 +73,21 @@ fun TidalRemote.clearQueue() {
 }
 
 /** Déplace un son de la file « À suivre ». */
-fun TidalRemote.moveInQueue(from: Int, to: Int) {
+fun Player.moveInQueue(from: Int, to: Int) {
     val before = _upNext.value
     if (from != to && from in before.indices && to in before.indices) offerUndo("Ordre changé", "moveQueue") { _upNext.value = before; saveUpNext() }
     _upNext.update { list -> QueueLogic.move(list, from, to) }
     saveUpNext()
 }
 
-fun TidalRemote.removeFromQueue(index: Int) {
+fun Player.removeFromQueue(index: Int) {
     val before = _upNext.value
     before.getOrNull(index)?.let { r -> offerUndo("Retiré de la file : ${r.title}") { _upNext.value = before; saveUpNext() } }
     _upNext.update { list -> QueueLogic.removeAt(list, index) }
     saveUpNext()
 }
 
-internal fun TidalRemote.clearContext() {
+internal fun Player.clearContext() {
     if (_context.value.isNotEmpty()) _context.value = emptyList()
     ctxResume = null
     MixQueue.clear()
@@ -97,7 +97,7 @@ internal fun TidalRemote.clearContext() {
  * Une nouvelle playlist démarre : les vieux sons de « À suivre » (ajoutés il y a longtemps, réveil…)
  * passaient avant elle et donnaient l'impression que la playlist lançait n'importe quoi.
  */
-fun TidalRemote.startingPlaylist() {
+fun Player.startingPlaylist() {
     cancelLaunch()
     if (!Features.flags.value.freshQueue) return
     val up = _upNext.value
@@ -107,11 +107,11 @@ fun TidalRemote.startingPlaylist() {
 }
 
 /** On oublie le dernier son demandé : sinon la vérif « bonne version » relançait l'ancien son par-dessus. */
-internal fun TidalRemote.cancelLaunch() {
+internal fun Player.cancelLaunch() {
     if (_state.value.launch?.status == LaunchStatus.Pending) _state.update { it.copy(launch = null) }
 }
 
-internal fun TidalRemote.captureContext() {
+internal fun Player.captureContext() {
     if (_context.value.isNotEmpty()) return
     val st = _state.value
     val i = st.queue.indexOfFirst { it.id == st.activeQueueId }
@@ -121,25 +121,25 @@ internal fun TidalRemote.captureContext() {
 }
 
 /**
- * La playlist que Tidal est en train de jouer, si on la connaît sûrement : le nom de la file de Tidal
+ * La playlist que Spotify est en train de jouer, si on la connaît sûrement : le nom de la file de Spotify
  * doit être celui d'une de tes playlists (sinon on ne devine pas, Hush enchaîne comme avant).
  */
-internal fun TidalRemote.resumeTarget(shuffle: Boolean): TidalRemote.Resume? {
+internal fun Player.resumeTarget(shuffle: Boolean): Player.Resume? {
     if (MixQueue.active) return null
     val qt = controller?.queueTitle?.toString()?.takeIf { it.isNotBlank() } ?: return null
     val n = QueueLogic.norm(qt)
     val mine = com.theo.remote.ui.PlaylistStore.list.value.orEmpty().filter { QueueLogic.norm(it.name) == n }
     val now = com.theo.remote.ui.NowPlaylist.id.value
     val p = mine.firstOrNull { it.id == now } ?: mine.singleOrNull() ?: return null
-    return TidalRemote.Resume(p.name, p.id, shuffle)
+    return Player.Resume(p.name, p.id, shuffle)
 }
 
 /**
  * Joue une liste de sons (titre, artiste) à la suite : le premier tout de suite,
  * les autres deviennent « la suite de ta lecture » (Mix du jour, humeur, dormir…).
  */
-fun TidalRemote.playSequence(list: List<Pair<String, String>>) {
-    if (Svc.spotify) return spPlayList(list)
+fun Player.playSequence(list: List<Pair<String, String>>) {
+    return spPlayList(list)
     val first = list.firstOrNull() ?: return
     playTitle(first.first, first.second)
     // anti-répétition : on évite les sons déjà passés ces 2 dernières heures
@@ -148,11 +148,11 @@ fun TidalRemote.playSequence(list: List<Pair<String, String>>) {
 }
 
 /** Ce qui vient après : la file Hush d'abord, puis la suite de ta lecture. */
-fun TidalRemote.peekNext(): Pair<String, String>? =
+fun Player.peekNext(): Pair<String, String>? =
     _upNext.value.firstOrNull()?.let { it.title to it.artistLine } ?: _context.value.firstOrNull()?.let { it.title to it.artist }
 
 /** Le son qui arrivera si tu passes au suivant (true) ou au précédent (false). null = on ne sait pas. */
-fun TidalRemote.peekAdjacent(next: Boolean): Peek? {
+fun Player.peekAdjacent(next: Boolean): Peek? {
     if (LocalPlayer.active) return null
     val st = _state.value
     val qi = st.queue.indexOfFirst { it.id == st.activeQueueId }
@@ -171,21 +171,21 @@ fun TidalRemote.peekAdjacent(next: Boolean): Peek? {
 }
 
 /**
- * La suite de la file de Tidal passe à Hush : tu viens de la réordonner ou d'en retirer un son.
- * Jusque-là Tidal enchaînait lui-même (suivant instantané) ; ensuite c'est Hush, dans ton ordre.
+ * La suite de la file de Spotify passe à Hush : tu viens de la réordonner ou d'en retirer un son.
+ * Jusque-là Spotify enchaînait lui-même (suivant instantané) ; ensuite c'est Hush, dans ton ordre.
  */
-fun TidalRemote.takeOverTidalQueue(rest: List<QueueEntry>) {
+fun Player.takeOverSpotifyQueue(rest: List<QueueEntry>) {
     if (_context.value.isNotEmpty()) return
     ctxResume = null // ta file réordonnée doit passer telle quelle, pas la playlist d'origine
     _context.value = rest.map { Ctx(it.title, it.subtitle) }
-    log("La suite de Tidal passe à Hush (${rest.size} sons)")
+    log("La suite de Spotify passe à Hush (${rest.size} sons)")
 }
 
 /** Déplacer un son de « ta lecture » (la suite reprise par Hush). */
-fun TidalRemote.moveInContext(from: Int, to: Int) { _context.update { QueueLogic.move(it, from, to) } }
+fun Player.moveInContext(from: Int, to: Int) { _context.update { QueueLogic.move(it, from, to) } }
 
 /** Retirer un son de « ta lecture » (annulable). */
-fun TidalRemote.removeFromContext(index: Int) {
+fun Player.removeFromContext(index: Int) {
     val before = _context.value
     val gone = before.getOrNull(index) ?: return
     _context.update { QueueLogic.removeAt(it, index) }

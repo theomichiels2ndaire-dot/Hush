@@ -49,7 +49,7 @@ object TimeCapsule {
         val now = System.currentTimeMillis()
         _list.value = _list.value + Capsule(now, History.keyOf(title, artist), title, artist, text.trim(), now, now + days * 86_400_000L)
         save()
-        TidalRemote.showToast("Message gardé : il ressortira quand tu réécouteras ce son")
+        Player.showToast("Message gardé : il ressortira quand tu réécouteras ce son")
     }
 
     fun pending(title: String, artist: String) = _list.value.count { !it.opened && it.key == History.keyOf(title, artist) }

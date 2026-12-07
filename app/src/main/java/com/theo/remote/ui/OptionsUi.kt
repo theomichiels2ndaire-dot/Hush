@@ -1,5 +1,7 @@
 package com.theo.remote.ui
 
+import com.theo.remote.SpotifyAuth
+
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.size
@@ -40,7 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.theo.remote.Backup
 import com.theo.remote.Features
-import com.theo.remote.TidalRemote
+import com.theo.remote.Player
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -70,11 +72,11 @@ private val LocalCardFold = androidx.compose.runtime.compositionLocalOf<CardFold
 /** Les réglages toujours visibles (le reste est replié tant que tu n'y as jamais touché). */
 private val ESSENTIAL = setOf(
     "Style Pochette", "Mode économie", "Noir pur (AMOLED)", "Couleur adaptative", "Retour haptique",
-    "Reprendre où j'en étais", "Ouvrir Tidal avec Hush", "Fichiers locaux", "Aléatoire malin",
+    "Reprendre où j'en étais", "Ouvrir Spotify avec Hush", "Fichiers locaux", "Aléatoire malin",
     "Enchaînement sans blanc", "Corriger les mauvaises versions", "Reprise exacte des playlists",
     "Carte d'identité musicale", "Wrapped de l'année", "Mode invité",
     "Paroles traduites", "Recherche vocale",
-    "Notification enrichie", "Masquer le lecteur Tidal", "Message au futur toi", "Mes notes", "Tes notes partout", "Sons à noter", "Mode découverte", "Pochettes de playlists perso", "Écoute sans distraction", "Panneau latéral", "Widget playlists", "Raccourcis sur l'icône", "Où est ce son ?", "Profils par appareil", "Widget carré",
+    "Notification enrichie", "Masquer le lecteur Spotify", "Message au futur toi", "Mes notes", "Tes notes partout", "Sons à noter", "Mode découverte", "Pochettes de playlists perso", "Écoute sans distraction", "Panneau latéral", "Widget playlists", "Raccourcis sur l'icône", "Où est ce son ?", "Profils par appareil", "Widget carré",
     "Sauvegarde auto", "Suivre des artistes",
 )
 
@@ -112,28 +114,6 @@ fun EssentialCard() {
             Text("L'essentiel", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Text("Ce que tu utilises tous les jours. Tout le reste est plus bas, rangé par thème.", color = Txt2, fontSize = 13.sp, lineHeight = 18.sp)
         }
-        // l'appli de musique que Hush pilote
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Appli de musique", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("spotify" to "Spotify", "tidal" to "Tidal").forEach { (v, l) ->
-                    val on = f.service == v || (v == "spotify" && f.service != "tidal")
-                    Box(
-                        Modifier.weight(1f).clip(PillShape).background(if (on) Txt else Color.White.copy(alpha = 0.07f))
-                            .bounceClick {
-                                if (!on) {
-                                    Features.set(f.copy(service = v))
-                                    PlaylistStore.clear()
-                                    com.theo.remote.TidalAuth.refresh()
-                                    com.theo.remote.TidalRemote.reattach()
-                                    com.theo.remote.TidalRemote.showToast("Hush pilote maintenant $l")
-                                }
-                            }.padding(vertical = 12.dp),
-                        contentAlignment = Alignment.Center,
-                    ) { Text(l, color = if (on) Ink else Txt, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
-                }
-            }
-        }
         OptionRow("Booster de basses", "Bouton dans le lecteur : touche pour monter d'un cran, maintiens et glisse pour choisir le niveau", f.bass) { Features.set(f.copy(bass = it)) }
         OptionRow("Mes notes", "Note tes sons et tes albums sur 5 étoiles", f.ratings) { Features.set(f.copy(ratings = it)) }
         OptionRow("Tes notes partout", "Tes étoiles à côté des sons dans les playlists, albums, recherche et file", f.ratingsEverywhere) { Features.set(f.copy(ratingsEverywhere = it)) }
@@ -149,6 +129,84 @@ fun EssentialCard() {
             }
             Spacer(Modifier.width(Space.s))
             PillButton("Ouvrir") { Panels.closeAll(); CarMode.open() }
+        }
+    }
+}
+
+/** Un bloc de réglages, jamais replié. */
+@Composable
+private fun PlainCard(content: @Composable () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().glass(Rounded(22), fill = 0.07f, edge = 0.12f).padding(Space.m),
+        verticalArrangement = Arrangement.spacedBy(Space.m),
+    ) { content() }
+}
+
+/** Lecture : le reste des réglages utiles. */
+@Composable
+fun PlaybackSettingsCard() {
+    val f by Features.flags.collectAsState()
+    val ctx = LocalContext.current
+    PlainCard {
+        OptionRow("Son 8D", "Le son tourne autour de ta tête (avec écouteurs)", f.spatial) { Features.set(f.copy(spatial = it)) }
+        OptionRow("Reprendre où j'en étais", "Sur l'accueil : relancer ton dernier son au bon moment", f.resumeLast) { Features.set(f.copy(resumeLast = it)) }
+        OptionRow("Ouvrir Spotify avec Hush", "Si Spotify est fermé, Hush le lance en arrière-plan à l'ouverture", f.autoOpenSpotify) { Features.set(f.copy(autoOpenSpotify = it)) }
+        OptionRow("Suivant instantané", "Dès l'appui sur suivant, le prochain son s'affiche sans attendre Spotify", f.instantNext) { Features.set(f.copy(instantNext = it)) }
+        OptionRow("Pas de doublons dans les playlists", "Un son déjà dans une playlist n'y est pas ajouté une 2e fois", f.noDuplicates) { Features.set(f.copy(noDuplicates = it)) }
+        OptionRow("Recherche vocale", "Micro dans la recherche : « mets du Jok'Air »", f.voice) { Features.set(f.copy(voice = it)) }
+        OptionRow("Commandes vocales", "Bouton micro en mode voiture et sur l'écran verrouillé : « passe », « mets du… »", f.voiceControl) { Features.set(f.copy(voiceControl = it)) }
+        OptionRow("Lecteur sur l'écran verrouillé", "Quand tu allumes l'écran pendant que ça joue : pochette, paroles et gros boutons (demande « Afficher par-dessus les autres applis »)", f.lockPlayer) {
+            Features.set(f.copy(lockPlayer = it))
+            if (it && !com.theo.remote.LockPlayerActivity.allowed(ctx)) runCatching {
+                ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + ctx.packageName)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }
+        OptionRow("Lecteur en paysage", "Tourne le téléphone : pochette et boutons à gauche, paroles ou file à droite", f.landscape) { Features.set(f.copy(landscape = it)) }
+    }
+}
+
+/** Affichage et gestes du lecteur (le look, les couleurs et la barre sont dans Personnaliser). */
+@Composable
+fun DisplaySettingsCard() {
+    val f by Features.flags.collectAsState()
+    PlainCard {
+        OptionRow("Gestes du lecteur", "Deux doigts vers le haut ou le bas : volume. Deux touches à gauche ou à droite de la pochette : -10 s / +10 s", f.playerGestures) { Features.set(f.copy(playerGestures = it)) }
+        OptionRow("Double-tap pour liker", "Touche deux fois la pochette du lecteur : un gros cœur et le son passe en favori", f.doubleTapLike) { Features.set(f.copy(doubleTapLike = it)) }
+        OptionRow("Pochette en plein écran", "Toucher la pochette dans le lecteur pour l'afficher en grand", f.fullCover) { Features.set(f.copy(fullCover = it)) }
+        OptionRow("Retour haptique", "Une petite vibration sur chaque bouton", f.haptics) { Features.set(f.copy(haptics = it)) }
+        OptionRow("Mode économie", "Coupe le flou, les fonds animés et la pochette animée", f.eco) { Features.set(f.copy(eco = it)) }
+    }
+}
+
+/** Notification, widgets et tuile. */
+@Composable
+fun NotifSettingsCard() {
+    val f by Features.flags.collectAsState()
+    PlainCard {
+        OptionRow("Style lecteur média", "La notif devient une vraie carte lecteur : grande pochette, barre de lecture, cœur et aléatoire", f.mediaCard) { Features.set(f.copy(mediaCard = it)) }
+        OptionRow("Masquer le lecteur Spotify", "Garde seulement la notification de Hush (Spotify continue de jouer)", f.hideSpotifyNotif) { Features.set(f.copy(hideSpotifyNotif = it)) }
+        OptionRow("Widget carré", "Pochette + lecture/pause, dans la liste des widgets", f.squareWidget) { Features.set(f.copy(squareWidget = it)) }
+        OptionRow("Widget playlists", "Tes playlists en pochettes sur l'écran d'accueil, une touche pour lancer", f.playlistWidget) { Features.set(f.copy(playlistWidget = it)) }
+        OptionRow("Tuile Réglages rapides", "Une tuile Hush dans le volet Android : lecture / pause, ou ta dernière playlist", f.qsTile) { Features.set(f.copy(qsTile = it)) }
+    }
+}
+
+/** Mises à jour et plantages. */
+@Composable
+fun AdvancedSettingsCard() {
+    val f by Features.flags.collectAsState()
+    PlainCard {
+        OptionRow("Mises à jour", "Hush te propose d'installer la nouvelle version dès qu'elle sort", f.autoUpdate) { Features.set(f.copy(autoUpdate = it)); if (it) kotlinx.coroutines.MainScope().launch { com.theo.remote.Updater.check(force = true) } }
+        OptionRow("Rapport après un plantage", "Si Hush plante, il te propose au lancement suivant de copier le rapport en un tap", f.crashPrompt) { Features.set(f.copy(crashPrompt = it)) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Compte Spotify", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(if (SpotifyAuth.loggedIn.collectAsState().value) "Connecté" else "Pas connecté", color = Txt2, fontSize = 13.sp)
+            }
+            val ctx = LocalContext.current
+            PillButton(if (SpotifyAuth.loggedIn.collectAsState().value) "Se déconnecter" else "Se connecter", filled = false) {
+                if (SpotifyAuth.loggedIn.value) { SpotifyAuth.logout(); PlaylistStore.clear() } else SpotifyAuth.login(ctx)
+            }
         }
     }
 }
@@ -170,7 +228,7 @@ fun SimpleModeCard() {
                     "Remettre mes réglages d'avant la version fiable",
                     color = Txt, fontSize = 14.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(PillShape).background(Color.White.copy(alpha = 0.08f))
-                        .bounceClick { Features.restoreBefore5(); canRestore = false; com.theo.remote.TidalRemote.showToast("Réglages d'avant remis") }
+                        .bounceClick { Features.restoreBefore5(); canRestore = false; com.theo.remote.Player.showToast("Réglages d'avant remis") }
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 )
             }
@@ -243,11 +301,11 @@ fun DisplayCard() {
         OptionRow("Rang des sons partout", "Un petit losange de la couleur du rang à côté du titre dans le lecteur et dans les listes", f.cardBadges) { Features.set(f.copy(cardBadges = it)) }
         OptionRow("File en pochettes", "La file d'attente en grandes pochettes : maintiens une pochette pour la déplacer", f.queueCovers) { Features.set(f.copy(queueCovers = it)) }
         OptionRow("Playlist instantanée", "Dans la Biblio : écris « rap FR calme pour la nuit » et Hush fait la playlist avec tes favoris", f.instantPlaylist) { Features.set(f.copy(instantPlaylist = it)) }
-        OptionRow("Réponse immédiate", "Pause et ajout à une playlist changent tout de suite à l'écran, Tidal suit derrière", f.instantUi) { Features.set(f.copy(instantUi = it)) }
+        OptionRow("Réponse immédiate", "Pause et ajout à une playlist changent tout de suite à l'écran, Spotify suit derrière", f.instantUi) { Features.set(f.copy(instantUi = it)) }
         OptionRow("Affichage instantané", "Les écrans apparaissent d'un coup (sans cascade) et tes playlists s'affichent depuis le téléphone avant la mise à jour", f.homeCache) { Features.set(f.copy(homeCache = it)) }
         OptionRow("Bulles d'aide", "Explique une fois les gestes cachés (glisser la pochette, appui long…)", f.gestureHints) { Features.set(f.copy(gestureHints = it)); if (it) Hints.reset(ctx) }
         OptionRow("Messages quand ça bloque", "Bandeau « Pas de connexion » en haut quand internet coupe", f.clearStates) { Features.set(f.copy(clearStates = it)) }
-        OptionRow("Vérification au démarrage", "Au premier lancement, un écran vérifie Tidal, l'accès aux notifs et la batterie", f.setupCheck) { Features.set(f.copy(setupCheck = it)) }
+        OptionRow("Vérification au démarrage", "Au premier lancement, un écran vérifie Spotify, l'accès aux notifs et la batterie", f.setupCheck) { Features.set(f.copy(setupCheck = it)) }
         OptionRow("Mises à jour", "Hush te propose d'installer la nouvelle version dès qu'elle sort (vérifié à l'ouverture)", f.autoUpdate) { Features.set(f.copy(autoUpdate = it)); if (it) kotlinx.coroutines.MainScope().launch { com.theo.remote.Updater.check(force = true) } }
         OptionRow("Bouton Annuler", "5 s pour revenir en arrière après avoir retiré un son, vidé la file ou changé l'ordre", f.undoBar) { Features.set(f.copy(undoBar = it)) }
         OptionRow("Lancer le bon son", "Lance tes playlists et tes sons par leur lien exact, pas par une recherche (évite qu'un autre son ou une autre playlist démarre)", f.exactLaunch) { Features.set(f.copy(exactLaunch = it)) }
@@ -255,7 +313,7 @@ fun DisplayCard() {
         OptionRow("Mode nuit automatique", "De 21 h à 7 h, l'écran de Hush est un peu adouci pour ne pas t'éblouir", f.nightDim) { Features.set(f.copy(nightDim = it)) }
         OptionRow("Pochette floutée en fond", "Le fond du lecteur est la pochette du son, en flou (sinon : les couleurs de la pochette)", f.coverBackground) { Features.set(f.copy(coverBackground = it)) }
         OptionRow("Paroles dans le lecteur", "Le bouton paroles les affiche à la place de la pochette, sans ouvrir une autre page", f.inlineLyrics) { Features.set(f.copy(inlineLyrics = it)) }
-        OptionRow("Réessai automatique", "Si Tidal ne réagit pas à un bouton (pause, suivant…) au bout de 2 s, Hush renvoie la commande une fois", f.autoRetry) { Features.set(f.copy(autoRetry = it)) }
+        OptionRow("Réessai automatique", "Si Spotify ne réagit pas à un bouton (pause, suivant…) au bout de 2 s, Hush renvoie la commande une fois", f.autoRetry) { Features.set(f.copy(autoRetry = it)) }
         OptionRow("Lecteur sur l'écran verrouillé", "Quand tu allumes l'écran pendant que ça joue : pochette, paroles et gros boutons, sans déverrouiller (demande « Afficher par-dessus les autres applis »)", f.lockPlayer) {
             Features.set(f.copy(lockPlayer = it))
             if (it && !com.theo.remote.LockPlayerActivity.allowed(ctx)) runCatching {
@@ -265,10 +323,10 @@ fun DisplayCard() {
         OptionRow("Commandes vocales", "Bouton micro en mode voiture et sur l'écran verrouillé : « mets du Jok'Air », « passe », « plus de ça »…", f.voiceControl) { Features.set(f.copy(voiceControl = it)) }
         OptionRow("Mains libres en voiture", "Mode voiture ouvert : Hush écoute en continu et réagit quand tu dis « Hush… » (utilise le micro et un peu plus de batterie)", f.handsFree) { Features.set(f.copy(handsFree = it)) }
         OptionRow("Hush + Orbite", "Ton île Orbite reçoit directement le son en cours et pilote Hush (les « suivant » en double sont ignorés)", f.orbiteBridge) { Features.set(f.copy(orbiteBridge = it)) }
-        OptionRow("Ma musique lue par Tidal", "Tes titres favoris sont lancés par Tidal lui-même (comme dans Android Auto) : « suivant » aussi rapide que dans Tidal. Si Tidal ne les montre pas, Hush enchaîne comme avant", f.favNative) { Features.set(f.copy(favNative = it)) }
-        OptionRow("Retour direct dans la playlist", "Après un son d'« À suivre », Hush relance une fois ta playlist Tidal au bon son, puis c'est Tidal qui enchaîne : « suivant » reste aussi rapide que dans Tidal", f.nativeResume) { Features.set(f.copy(nativeResume = it)) }
+        OptionRow("Ma musique lue par Spotify", "Tes titres favoris sont lancés par Spotify lui-même (comme dans Android Auto) : « suivant » aussi rapide que dans Spotify. Si Spotify ne les montre pas, Hush enchaîne comme avant", f.favNative) { Features.set(f.copy(favNative = it)) }
+        OptionRow("Retour direct dans la playlist", "Après un son d'« À suivre », Hush relance une fois ta playlist Spotify au bon son, puis c'est Spotify qui enchaîne : « suivant » reste aussi rapide que dans Spotify", f.nativeResume) { Features.set(f.copy(nativeResume = it)) }
         OptionRow("Annuler les sauts fantômes", "Si une autre appli (souvent Orbite) fait sauter un son tout juste lancé, Hush revient dessus aussitôt", f.undoGhost) { Features.set(f.copy(undoGhost = it)) }
-        OptionRow("Suivant instantané", "Dès l'appui sur suivant, le prochain son s'affiche (titre, pochette) sans attendre que Tidal l'ait chargé", f.instantNext) { Features.set(f.copy(instantNext = it)) }
+        OptionRow("Suivant instantané", "Dès l'appui sur suivant, le prochain son s'affiche (titre, pochette) sans attendre que Spotify l'ait chargé", f.instantNext) { Features.set(f.copy(instantNext = it)) }
         OptionRow("Geste de la main", "Hush ouvert : passe la main au-dessus du téléphone pour le son suivant, deux fois pour revenir", f.handWave) { Features.set(f.copy(handWave = it)) }
         OptionRow("Par où commencer", "Sur la page d'un artiste : ses 5 essentiels, ses albums dans l'ordre et ses sons avec des artistes que tu écoutes", f.artistGuide) { Features.set(f.copy(artistGuide = it)) }
         OptionRow("Ta carte", "Dans la Bibliothèque : d'où viennent les artistes que tu écoutes (pays trouvés sur MusicBrainz)", f.musicMap) { Features.set(f.copy(musicMap = it)) }
@@ -277,18 +335,18 @@ fun DisplayCard() {
         OptionRow("Boutons rectangles adoucis", "Les boutons ne sont plus des pilules mais des rectangles aux bords doux", f.softButtons) { Features.set(f.copy(softButtons = it)) }
         OptionRow("Pages au lieu de fenêtres", "Réglages, Stats, DJ Hush, Mes notes… s'ouvrent comme une vraie page avec une flèche retour", f.pageSheets) { Features.set(f.copy(pageSheets = it)) }
         OptionRow("DJ Hush", "Une radio sans fin dans la Bibliothèque : tes favoris, des sons oubliés et des découvertes", f.djHush) { Features.set(f.copy(djHush = it)) }
-        OptionRow("Bibliothèque unifiée", "Tes sons Tidal et tes fichiers du téléphone ensemble : une seule recherche, un seul onglet Sons", f.unifiedLibrary) { Features.set(f.copy(unifiedLibrary = it)) }
+        OptionRow("Bibliothèque unifiée", "Tes sons Spotify et tes fichiers du téléphone ensemble : une seule recherche, un seul onglet Sons", f.unifiedLibrary) { Features.set(f.copy(unifiedLibrary = it)) }
         OptionRow("Nouveau moteur", "Tes écoutes, notes et fichiers locaux rangés dans une vraie base de données (plus rapide, plus sûr)", f.dbEngine) { Features.set(f.copy(dbEngine = it)) }
         OptionRow("Filtrer les sauts d'Orbite", "Les boutons de ton île marchent, mais quand elle envoie plusieurs « suivant » d'affilée (moins de 12 s entre deux) ou écran éteint, Hush les ignore", f.ignoreOrbite) { Features.set(f.copy(ignoreOrbite = it)) }
         OptionRow("Bloquer les sauts automatiques", "Écran éteint, si des « suivant » arrivent en rafale (3 d'affilée en moins de 20 s chacun), Hush les ignore une minute", f.ghostGuard) { Features.set(f.copy(ghostGuard = it)) }
-        OptionRow("Toujours enchaîner par Hush", "Coupé : « Lire » passe par Tidal (suivant instantané) et Hush ne reprend la suite que si tu la réordonnes. Activé : Hush enchaîne tout dès le départ", f.hushChain) { Features.set(f.copy(hushChain = it)) }
+        OptionRow("Toujours enchaîner par Hush", "Coupé : « Lire » passe par Spotify (suivant instantané) et Hush ne reprend la suite que si tu la réordonnes. Activé : Hush enchaîne tout dès le départ", f.hushChain) { Features.set(f.copy(hushChain = it)) }
         OptionRow("Écrans allégés", "Accueil et lecteur sans les sections et petits textes secondaires (date, album, cartes…)", f.lightUi) { Features.set(f.copy(lightUi = it)) }
         OptionRow("Playlists gardées sur le téléphone", "En Wi-Fi et en charge, Hush garde tes playlists en entier : tout s'ouvre et se mélange direct, même hors connexion", f.preloadPlaylists) { Features.set(f.copy(preloadPlaylists = it)) }
         OptionRow("Mises à jour prêtes d'avance", "En Wi-Fi, la nouvelle version se télécharge en fond : « Installer » est immédiat", f.prefetchUpdate) { Features.set(f.copy(prefetchUpdate = it)) }
         OptionRow("Retour sans fausse sortie", "Sur l'Accueil, il faut faire retour deux fois pour quitter Hush", f.safeBack) { Features.set(f.copy(safeBack = it)) }
         OptionRow("Économie de données", "En 4G/5G, les vignettes sont chargées en plus petit et les pochettes vidéo attendent le Wi-Fi", f.dataSaver) { Features.set(f.copy(dataSaver = it)) }
         OptionRow("Rapport après un plantage", "Si Hush plante, il te propose au lancement suivant de copier le rapport en un tap", f.crashPrompt) { Features.set(f.copy(crashPrompt = it)) }
-        OptionRow("Économie de batterie", "Écran éteint, Hush surveille Tidal moins souvent (sauf en fin de son, pour les enchaînements)", f.batterySaver) { Features.set(f.copy(batterySaver = it)) }
+        OptionRow("Économie de batterie", "Écran éteint, Hush surveille Spotify moins souvent (sauf en fin de son, pour les enchaînements)", f.batterySaver) { Features.set(f.copy(batterySaver = it)) }
         OptionRow("Playlist sans intrus", "Quand tu lances une playlist, la file « À suivre » est vidée (annulable), pour que rien d'autre ne s'y glisse", f.freshQueue) { Features.set(f.copy(freshQueue = it)) }
         OptionRow("Nettoyage mensuel", "Une fois par mois, Hush te propose de retirer les sons que tu passes toujours dans une playlist", f.playlistCleanup) { Features.set(f.copy(playlistCleanup = it)) }
         OptionRow("Pas de doublons dans les playlists", "Un son déjà dans une playlist n'y est pas ajouté une 2e fois", f.noDuplicates) { Features.set(f.copy(noDuplicates = it)) }
@@ -300,12 +358,12 @@ fun DisplayCard() {
         OptionRow("Lecteur en verre", "Pochette bord à bord, grand panneau de verre, boutons en gouttes et paroles en direct", f.glassPlayer) { Features.set(f.copy(glassPlayer = it)) }
         OptionRow("Tube de verre", "Dans le lecteur en verre, la progression est un tube rempli de liquide (sinon la barre ondulée)", f.glassTube) { Features.set(f.copy(glassTube = it)) }
         OptionRow("Barre ondulée", "Dans le lecteur, la partie déjà écoutée ondule pendant la lecture et s'aplatit à la pause", f.wavyBar) { Features.set(f.copy(wavyBar = it)) }
-        OptionRow("Appareil de lecture", "Dans le lecteur : sur quoi joue Tidal (téléphone, écouteurs, enceinte) ; touche pour changer", f.deviceChip) { Features.set(f.copy(deviceChip = it)) }
+        OptionRow("Appareil de lecture", "Dans le lecteur : sur quoi joue Spotify (téléphone, écouteurs, enceinte) ; touche pour changer", f.deviceChip) { Features.set(f.copy(deviceChip = it)) }
         OptionRow("Gestes du lecteur", "Deux doigts vers le haut ou le bas : volume. Deux touches à gauche ou à droite de la pochette : -10 s / +10 s", f.playerGestures) { Features.set(f.copy(playerGestures = it)) }
         OptionRow("Double-tap pour liker", "Touche deux fois la pochette du lecteur : un gros cœur et le son passe en favori", f.doubleTapLike) { Features.set(f.copy(doubleTapLike = it)) }
         OptionRow("Changement de son en douceur", "La pochette glisse et le fond change de couleur en fondu à chaque nouveau son", f.smoothChange) { Features.set(f.copy(smoothChange = it)) }
         OptionRow("Pochette animée", "Elle respire au rythme du son dans le lecteur", f.animatedCover) { Features.set(f.copy(animatedCover = it)) }
-        OptionRow("Pochettes vidéo", "Si l'album a une pochette animée sur Tidal, elle tourne dans le lecteur (sans son). Coupée en mode économie", f.videoCovers) { Features.set(f.copy(videoCovers = it)) }
+        OptionRow("Pochettes vidéo", "Si l'album a une pochette animée sur Spotify, elle tourne dans le lecteur (sans son). Coupée en mode économie", f.videoCovers) { Features.set(f.copy(videoCovers = it)) }
         if (f.animatedCover && !micOk) {
             Text(
                 "Pour suivre le vrai rythme, Hush doit écouter le son qui sort du téléphone (autorisation « micro », rien n'est enregistré). Sinon, respiration douce.",
@@ -365,7 +423,7 @@ fun DisplayCard() {
                         )
                         .then(if (on) Modifier.border(2.dp, Txt, shape) else Modifier)
                         .bounceClick(pressedScale = 0.85f) {
-                            if (locked) TidalRemote.showToast("Débloqué au niveau ${reward?.level}") else Features.set(f.copy(accent = id))
+                            if (locked) Player.showToast("Débloqué au niveau ${reward?.level}") else Features.set(f.copy(accent = id))
                         },
                 )
             }
@@ -380,14 +438,14 @@ fun PlaybackOptionsCard() {
     val f by Features.flags.collectAsState()
     SettingsCard {
         OptionRow("Reprendre où j'en étais", "Sur l'accueil : relancer ton dernier son au bon moment", f.resumeLast) { Features.set(f.copy(resumeLast = it)) }
-        OptionRow("Ouvrir Tidal avec Hush", "Si Tidal est fermé, Hush le lance en arrière-plan à l'ouverture", f.autoOpenTidal) { Features.set(f.copy(autoOpenTidal = it)) }
+        OptionRow("Ouvrir Spotify avec Hush", "Si Spotify est fermé, Hush le lance en arrière-plan à l'ouverture", f.autoOpenSpotify) { Features.set(f.copy(autoOpenSpotify = it)) }
         OptionRow("Pour mon trajet", "Une file qui dure pile le temps de ton trajet", f.trip) { Features.set(f.copy(trip = it)) }
-        OptionRow("Aléatoire malin (plus lent)", "Jamais deux fois le même artiste d'affilée, les sons récents plus tard. Mais c'est Hush qui enchaîne : chaque « suivant » prend ~2,5 s. Coupé = l'aléatoire de Tidal, instantané", f.smartShuffle) { Features.set(f.copy(smartShuffle = it)) }
+        OptionRow("Aléatoire malin (plus lent)", "Jamais deux fois le même artiste d'affilée, les sons récents plus tard. Mais c'est Hush qui enchaîne : chaque « suivant » prend ~2,5 s. Coupé = l'aléatoire de Spotify, instantané", f.smartShuffle) { Features.set(f.copy(smartShuffle = it)) }
         OptionRow("Anti-répétition", "Mix, humeurs : pas un son déjà passé dans les 2 dernières heures", f.antiRepeat) { Features.set(f.copy(antiRepeat = it)) }
-        OptionRow("Passage propre au son suivant", "Coupe le son le temps que Hush lance le son suivant, pour ne pas entendre 1 s du son que Tidal aurait mis", f.silentHandoff) { Features.set(f.copy(silentHandoff = it)) }
+        OptionRow("Passage propre au son suivant", "Coupe le son le temps que Hush lance le son suivant, pour ne pas entendre 1 s du son que Spotify aurait mis", f.silentHandoff) { Features.set(f.copy(silentHandoff = it)) }
         OptionRow("Écoute sans distraction", "Sur la page d'un album : plein écran, pas de saut, notifs coupées, ta note à la fin", f.focusAlbum) { Features.set(f.copy(focusAlbum = it)) }
-        OptionRow("Enchaînement sans blanc", "Playlists enchaînées par Hush : le son suivant est glissé dans la file de Tidal", f.gapless) { Features.set(f.copy(gapless = it)) }
-        OptionRow("Corriger les mauvaises versions", "Si Tidal lance une autre version (slowed, live…), Hush relance la bonne", f.fixVersions) { Features.set(f.copy(fixVersions = it)) }
+        OptionRow("Enchaînement sans blanc", "Playlists enchaînées par Hush : le son suivant est glissé dans la file de Spotify", f.gapless) { Features.set(f.copy(gapless = it)) }
+        OptionRow("Corriger les mauvaises versions", "Si Spotify lance une autre version (slowed, live…), Hush relance la bonne", f.fixVersions) { Features.set(f.copy(fixVersions = it)) }
     }
 }
 
@@ -441,7 +499,7 @@ fun LocalOptionsCard() {
         OptionRow("Fichiers locaux", "Lire les sons de ton téléphone dans Hush et les ranger en playlists", f.localFiles) { Features.set(f.copy(localFiles = it)) }
         OptionRow("Fondu entre fichiers locaux", "Le son local baisse doucement à la fin et monte au début du suivant", f.localFade) { Features.set(f.copy(localFade = it)) }
         OptionRow("Volume égalisé (locaux)", "Tes fichiers sonnent aussi fort les uns que les autres", f.localNormalize) { Features.set(f.copy(localNormalize = it)) }
-        OptionRow("Pochette auto (locaux)", "Les fichiers sans pochette en reçoivent une trouvée sur Tidal", f.autoLocalArt) { Features.set(f.copy(autoLocalArt = it)) }
+        OptionRow("Pochette auto (locaux)", "Les fichiers sans pochette en reçoivent une trouvée sur Spotify", f.autoLocalArt) { Features.set(f.copy(autoLocalArt = it)) }
     }
 }
 
@@ -569,7 +627,7 @@ fun WidgetsNotifCard() {
     SettingsCard {
         OptionRow("Tuile Réglages rapides", "Une tuile Hush dans le volet Android : lecture / pause, ou ta dernière playlist", f.qsTile) { Features.set(f.copy(qsTile = it)) }
         OptionRow("Notification enrichie", "Son en cours avec cœur, précédent, lecture, suivant", f.richNotif) { Features.set(f.copy(richNotif = it)) }
-        OptionRow("Masquer le lecteur Tidal", "Garde seulement la notification de Hush (Tidal continue de jouer)", f.hideTidalNotif) { Features.set(f.copy(hideTidalNotif = it)) }
+        OptionRow("Masquer le lecteur Spotify", "Garde seulement la notification de Hush (Spotify continue de jouer)", f.hideSpotifyNotif) { Features.set(f.copy(hideSpotifyNotif = it)) }
         OptionRow("Style lecteur média", "La notif devient une vraie carte lecteur : grande pochette, barre de lecture, cœur et aléatoire", f.mediaCard) { Features.set(f.copy(mediaCard = it)) }
         OptionRow("Pastille en haut à gauche", "Le titre du son dans une pastille dans la barre d'état. Sur Samsung elle vient de la carte lecteur : la couper enlève aussi la grande carte (les boutons restent)", f.statusPill) { Features.set(f.copy(statusPill = it)) }
         OptionRow("Widget carré", "Pochette + lecture/pause, dans la liste des widgets", f.squareWidget) { Features.set(f.copy(squareWidget = it)) }
@@ -577,7 +635,7 @@ fun WidgetsNotifCard() {
         OptionRow("Panneau latéral", "Une fine poignée au bord de l'écran, par-dessus tes applis : contrôles et tes 3 playlists. Cachée en paysage", f.edgePanel) {
             Features.set(f.copy(edgePanel = it))
             if (it && !EdgePanel.canShow(edgeCtx)) {
-                TidalRemote.showToast("Autorise Hush à s'afficher par-dessus les autres applis")
+                Player.showToast("Autorise Hush à s'afficher par-dessus les autres applis")
                 runCatching {
                     edgeCtx.startActivity(
                         android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + edgeCtx.packageName))
@@ -670,13 +728,13 @@ fun BackupCard() {
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch {
             runCatching { Backup.export(ctx, uri) }
-                .onSuccess { TidalRemote.showToast("Sauvegarde enregistrée") }
-                .onFailure { TidalRemote.showToast(it.message ?: "Échec de la sauvegarde") }
+                .onSuccess { Player.showToast("Sauvegarde enregistrée") }
+                .onFailure { Player.showToast(it.message ?: "Échec de la sauvegarde") }
         }
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
-            runCatching { Backup.import(ctx, uri) }.onFailure { TidalRemote.showToast(it.message ?: "Restauration impossible") }
+            runCatching { Backup.import(ctx, uri) }.onFailure { Player.showToast(it.message ?: "Restauration impossible") }
         }
     }
 
@@ -684,7 +742,7 @@ fun BackupCard() {
     Column(Modifier.fillMaxWidth().glass(shape, fill = 0.07f, edge = 0.12f).padding(Space.m), verticalArrangement = Arrangement.spacedBy(Space.s)) {
         Text("Sauvegarde", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
         Text(
-            "Tout Hush : historique, stats Last.fm, réglages, notes, paroles favorites, artistes suivis, défis, playlists intelligentes, réglages du son, pochettes… Ta connexion Tidal n'est pas incluse : tu te reconnectes après une restauration.",
+            "Tout Hush : historique, stats Last.fm, réglages, notes, paroles favorites, artistes suivis, défis, playlists intelligentes, réglages du son, pochettes… Ta connexion Spotify n'est pas incluse : tu te reconnectes après une restauration.",
             color = Txt2, fontSize = 13.sp, lineHeight = 18.sp,
         )
         val summary = remember { Backup.summary(ctx) }
@@ -748,7 +806,7 @@ object SettingsIndex {
         Flag("Notes sur un son", "Un mémo perso par son (⋯ dans le lecteur)", "Tes notes", { it.notes }, { f, v -> f.copy(notes = v) }),
         Flag("Playlists intelligentes", "Dans la Biblio : des playlists qui se remplissent toutes seules", "Playlists", { it.smartLists }, { f, v -> f.copy(smartLists = v) }),
         Flag("Reprendre où j'en étais", "Sur l'accueil : relancer ton dernier son au bon moment", "Lecture", { it.resumeLast }, { f, v -> f.copy(resumeLast = v) }),
-        Flag("Ouvrir Tidal avec Hush", "Si Tidal est fermé, Hush le lance en arrière-plan à l'ouverture", "Lecture", { it.autoOpenTidal }, { f, v -> f.copy(autoOpenTidal = v) }),
+        Flag("Ouvrir Spotify avec Hush", "Si Spotify est fermé, Hush le lance en arrière-plan à l'ouverture", "Lecture", { it.autoOpenSpotify }, { f, v -> f.copy(autoOpenSpotify = v) }),
         Flag("Recommandations dans les playlists", "En bas de tes playlists : des sons proches, à ajouter en un tap", "Playlists", { it.playlistRecs }, { f, v -> f.copy(playlistRecs = v) }),
         Flag("Retour haptique", "Une petite vibration sur chaque bouton", "Affichage", { it.haptics }, { f, v -> f.copy(haptics = v) }),
         Flag("Fichiers locaux", "Lire les sons de ton téléphone dans Hush et les ranger en playlists", "Fichiers locaux", { it.localFiles }, { f, v -> f.copy(localFiles = v) }),
@@ -760,18 +818,18 @@ object SettingsIndex {
         Flag("Mes notes", "Note tes albums et tes sons sur 5 avec une phrase d'avis, façon Letterboxd", "Tes notes", { it.ratings }, { f, v -> f.copy(ratings = v) }),
         Flag("Tes notes partout", "Tes étoiles à côté des sons dans les playlists, albums, recherche et file", "Tes notes", { it.ratingsEverywhere }, { f, v -> f.copy(ratingsEverywhere = v) }),
         Flag("Sons à noter", "À la fin d'un son écouté souvent mais pas noté, une petite bulle te propose de le noter", "Tes notes", { it.ratePrompt }, { f, v -> f.copy(ratePrompt = v) }),
-        Flag("Pochettes vidéo", "Si l'album a une pochette animée sur Tidal, elle tourne dans le lecteur", "Affichage", { it.videoCovers }, { f, v -> f.copy(videoCovers = v) }),
+        Flag("Pochettes vidéo", "Si l'album a une pochette animée sur Spotify, elle tourne dans le lecteur", "Affichage", { it.videoCovers }, { f, v -> f.copy(videoCovers = v) }),
         Flag("Passage propre au son suivant", "Coupe le son le temps que Hush lance le son suivant", "Lecture", { it.silentHandoff }, { f, v -> f.copy(silentHandoff = v) }),
         Flag("Mode découverte", "Dans les Outils : des sons jamais écoutés, à garder ou jeter en glissant", "Fun et découverte", { it.discover }, { f, v -> f.copy(discover = v) }),
         Flag("Pochettes de playlists perso", "Une photo de ta galerie ou la mosaïque des sons (appui long sur la pochette d'une playlist)", "Playlists", { it.playlistCovers }, { f, v -> f.copy(playlistCovers = v) }),
         Flag("Écoute sans distraction", "Sur la page d'un album : plein écran, pas de saut, notifs coupées, ta note à la fin", "Lecture", { it.focusAlbum }, { f, v -> f.copy(focusAlbum = v) }),
         Flag("Panneau latéral", "Une fine poignée au bord de l'écran, par-dessus tes applis : contrôles et tes 3 playlists", "Widgets et notifications", { it.edgePanel }, { f, v -> f.copy(edgePanel = v) }),
-        Flag("Enchaînement sans blanc", "Playlists enchaînées par Hush : le son suivant est glissé dans la file de Tidal", "Lecture", { it.gapless }, { f, v -> f.copy(gapless = v) }),
-        Flag("Corriger les mauvaises versions", "Si Tidal lance une autre version (slowed, live…), Hush relance la bonne", "Lecture", { it.fixVersions }, { f, v -> f.copy(fixVersions = v) }),
+        Flag("Enchaînement sans blanc", "Playlists enchaînées par Hush : le son suivant est glissé dans la file de Spotify", "Lecture", { it.gapless }, { f, v -> f.copy(gapless = v) }),
+        Flag("Corriger les mauvaises versions", "Si Spotify lance une autre version (slowed, live…), Hush relance la bonne", "Lecture", { it.fixVersions }, { f, v -> f.copy(fixVersions = v) }),
         Flag("Reprise exacte des playlists", "Dans une playlist : « Reprendre » au son et à la seconde où tu l'as laissée", "Playlists", { it.resumePlaylist }, { f, v -> f.copy(resumePlaylist = v) }),
         Flag("Fondu entre fichiers locaux", "Le son local baisse doucement à la fin et monte au début du suivant", "Fichiers locaux", { it.localFade }, { f, v -> f.copy(localFade = v) }),
         Flag("Volume égalisé (locaux)", "Tes fichiers sonnent aussi fort les uns que les autres", "Fichiers locaux", { it.localNormalize }, { f, v -> f.copy(localNormalize = v) }),
-        Flag("Pochette auto (locaux)", "Les fichiers sans pochette en reçoivent une trouvée sur Tidal", "Fichiers locaux", { it.autoLocalArt }, { f, v -> f.copy(autoLocalArt = v) }),
+        Flag("Pochette auto (locaux)", "Les fichiers sans pochette en reçoivent une trouvée sur Spotify", "Fichiers locaux", { it.autoLocalArt }, { f, v -> f.copy(autoLocalArt = v) }),
         Flag("Anti-doublons", "Ajouter un son déjà présent dans une playlist ne le rajoute pas", "Playlists", { it.dupWarn }, { f, v -> f.copy(dupWarn = v) }),
         Flag("Dossiers de playlists", "Dans la Biblio : maintiens une playlist pour la ranger", "Playlists", { it.folders }, { f, v -> f.copy(folders = v) }),
         Flag("Chercher et trier dans une playlist", "Recherche + tri par titre, artiste, album ou durée", "Playlists", { it.playlistSort }, { f, v -> f.copy(playlistSort = v) }),
@@ -790,7 +848,7 @@ object SettingsIndex {
         Flag("Recherche vocale", "Micro dans la recherche : « mets du Jok'Air »", "Paroles et recherche", { it.voice }, { f, v -> f.copy(voice = v) }),
         Flag("Paroles favorites", "Appui long sur une ligne des paroles pour la garder", "Paroles et recherche", { it.quotes }, { f, v -> f.copy(quotes = v) }),
         Flag("Notification enrichie", "Son en cours avec cœur, précédent, lecture, suivant", "Widgets et notifications", { it.richNotif }, { f, v -> f.copy(richNotif = v) }),
-        Flag("Masquer le lecteur Tidal", "Garde seulement la notification de Hush (Tidal continue de jouer)", "Widgets et notifications", { it.hideTidalNotif }, { f, v -> f.copy(hideTidalNotif = v) }),
+        Flag("Masquer le lecteur Spotify", "Garde seulement la notification de Hush (Spotify continue de jouer)", "Widgets et notifications", { it.hideSpotifyNotif }, { f, v -> f.copy(hideSpotifyNotif = v) }),
         Flag("Style lecteur média", "Carte lecteur avec pochette, barre de lecture, cœur et aléatoire", "Widgets et notifications", { it.mediaCard }, { f, v -> f.copy(mediaCard = v) }),
         Flag("Pastille en haut à gauche", "Pillule pilule titre du son dans la barre d'état (enlève aussi la grande carte de la notif)", "Widgets et notifications", { it.statusPill }, { f, v -> f.copy(statusPill = v) }),
         Flag("File en pochettes", "File d'attente en grandes pochettes à déplacer", "Affichage", { it.queueCovers }, { f, v -> f.copy(queueCovers = v) }),
@@ -807,14 +865,14 @@ object SettingsIndex {
         Flag("Mode nuit automatique", "Adoucir l'écran le soir (21 h – 7 h)", "Affichage", { it.nightDim }, { f, v -> f.copy(nightDim = v) }),
         Flag("Pochette floutée en fond", "La pochette floutée derrière le lecteur", "Affichage", { it.coverBackground }, { f, v -> f.copy(coverBackground = v) }),
         Flag("Paroles dans le lecteur", "Afficher les paroles à la place de la pochette", "Paroles et recherche", { it.inlineLyrics }, { f, v -> f.copy(inlineLyrics = v) }),
-        Flag("Réessai automatique", "Renvoyer une commande quand Tidal ne réagit pas", "Lecture", { it.autoRetry }, { f, v -> f.copy(autoRetry = v) }),
+        Flag("Réessai automatique", "Renvoyer une commande quand Spotify ne réagit pas", "Lecture", { it.autoRetry }, { f, v -> f.copy(autoRetry = v) }),
         Flag("Lecteur sur l'écran verrouillé", "Pochette, paroles et boutons sans déverrouiller", "Lecture", { it.lockPlayer }, { f, v -> f.copy(lockPlayer = v) }),
         Flag("Commandes vocales", "Micro en voiture et sur l'écran verrouillé", "Lecture", { it.voiceControl }, { f, v -> f.copy(voiceControl = v) }),
         Flag("Mains libres en voiture", "Dis « Hush… » sans toucher", "Lecture", { it.handsFree }, { f, v -> f.copy(handsFree = v) }),
         Flag("Hush + Orbite", "L'île reçoit le son en cours", "Lecture", { it.orbiteBridge }, { f, v -> f.copy(orbiteBridge = v) }),
-        Flag("Ma musique lue par Tidal", "Favoris enchaînés par Tidal", "Lecture", { it.favNative }, { f, v -> f.copy(favNative = v) }),
+        Flag("Ma musique lue par Spotify", "Favoris enchaînés par Spotify", "Lecture", { it.favNative }, { f, v -> f.copy(favNative = v) }),
         Flag("Noms sous les onglets", "Texte sous les icônes de la barre", "Affichage", { it.tabLabels }, { f, v -> f.copy(tabLabels = v) }),
-        Flag("Retour direct dans la playlist", "Après « À suivre », Tidal reprend la playlist", "Lecture", { it.nativeResume }, { f, v -> f.copy(nativeResume = v) }),
+        Flag("Retour direct dans la playlist", "Après « À suivre », Spotify reprend la playlist", "Lecture", { it.nativeResume }, { f, v -> f.copy(nativeResume = v) }),
         Flag("Annuler les sauts fantômes", "Revenir sur un son sauté par une autre appli", "Lecture", { it.undoGhost }, { f, v -> f.copy(undoGhost = v) }),
         Flag("Suivant instantané", "Le prochain son s'affiche tout de suite", "Lecture", { it.instantNext }, { f, v -> f.copy(instantNext = v) }),
         Flag("Geste de la main", "Main au-dessus du téléphone = suivant", "Lecture", { it.handWave }, { f, v -> f.copy(handWave = v) }),
@@ -825,7 +883,7 @@ object SettingsIndex {
         Flag("Boutons rectangles adoucis", "Plus de pilules", "Affichage", { it.softButtons }, { f, v -> f.copy(softButtons = v) }),
         Flag("Pages au lieu de fenêtres", "Plus de fenêtres flottantes", "Affichage", { it.pageSheets }, { f, v -> f.copy(pageSheets = v) }),
         Flag("DJ Hush", "Radio sans fin à ton goût", "Lecture", { it.djHush }, { f, v -> f.copy(djHush = v) }),
-        Flag("Bibliothèque unifiée", "Tidal et fichiers locaux ensemble", "Playlists", { it.unifiedLibrary }, { f, v -> f.copy(unifiedLibrary = v) }),
+        Flag("Bibliothèque unifiée", "Spotify et fichiers locaux ensemble", "Playlists", { it.unifiedLibrary }, { f, v -> f.copy(unifiedLibrary = v) }),
         Flag("Nouveau moteur", "Base de données à la place des fichiers", "Lecture", { it.dbEngine }, { f, v -> f.copy(dbEngine = v) }),
         Flag("Filtrer les sauts d'Orbite", "Ignorer les rafales de sauts envoyées par Orbite", "Lecture", { it.ignoreOrbite }, { f, v -> f.copy(ignoreOrbite = v) }),
         Flag("Bloquer les sauts automatiques", "Ignorer les « suivant » en rafale écran éteint", "Lecture", { it.ghostGuard }, { f, v -> f.copy(ghostGuard = v) }),
@@ -836,7 +894,7 @@ object SettingsIndex {
         Flag("Retour sans fausse sortie", "Faire retour deux fois pour quitter depuis l'Accueil", "Affichage", { it.safeBack }, { f, v -> f.copy(safeBack = v) }),
         Flag("Économie de données", "Vignettes plus légères et pas de pochettes vidéo en données mobiles", "Avancé", { it.dataSaver }, { f, v -> f.copy(dataSaver = v) }),
         Flag("Rapport après un plantage", "Proposer de copier le rapport après un plantage", "Avancé", { it.crashPrompt }, { f, v -> f.copy(crashPrompt = v) }),
-        Flag("Économie de batterie", "Surveiller Tidal moins souvent écran éteint", "Avancé", { it.batterySaver }, { f, v -> f.copy(batterySaver = v) }),
+        Flag("Économie de batterie", "Surveiller Spotify moins souvent écran éteint", "Avancé", { it.batterySaver }, { f, v -> f.copy(batterySaver = v) }),
         Flag("Playlist sans intrus", "Vider la file « À suivre » quand tu lances une playlist", "Playlists", { it.freshQueue }, { f, v -> f.copy(freshQueue = v) }),
         Flag("Nettoyage mensuel", "Retirer les sons que tu passes toujours dans une playlist", "Playlists", { it.playlistCleanup }, { f, v -> f.copy(playlistCleanup = v) }),
         Flag("Pas de doublons dans les playlists", "Ne jamais ajouter deux fois le même son à une playlist", "Playlists", { it.noDuplicates }, { f, v -> f.copy(noDuplicates = v) }),

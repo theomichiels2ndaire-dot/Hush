@@ -86,7 +86,7 @@ import com.theo.remote.LastFm
 import com.theo.remote.SkipTracker
 import com.theo.remote.SongCards
 import com.theo.remote.SongCards.Tier
-import com.theo.remote.TidalRemote
+import com.theo.remote.Player
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -358,7 +358,7 @@ private fun CardsUpdater() {
     LaunchedEffect(entries, scrobbles, skips, f.cardPromo) {
         delay(1200)
         withContext(Dispatchers.Default) { SongCards.compute(buildEvents(entries, scrobbles), skips, announce = f.cardPromo) }
-        // les pochettes qui manquent, cherchées sur Tidal
+        // les pochettes qui manquent, cherchées sur Spotify
         SongCards.resolveCovers()
     }
 }
@@ -706,7 +706,7 @@ private fun CardViewer(c: SongCards.Card) {
                         (if (c.dangerTo != null) "Redescend en ${c.dangerTo.label}" else "Perd sa carte") + if (d <= 0) " aujourd'hui" else " dans $d jour${if (d > 1) "s" else ""}",
                         color = Txt, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f),
                     )
-                    Box(Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFFFF8A3D)).bounceClick { TidalRemote.playTitle(c.title, c.artist) }.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Box(Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFFFF8A3D)).bounceClick { Player.playTitle(c.title, c.artist) }.padding(horizontal = 12.dp, vertical = 8.dp)) {
                         Text("RELANCER", color = Color.Black, fontSize = 13.sp, fontWeight = FontWeight.Black)
                     }
                 }
@@ -721,7 +721,7 @@ private fun CardViewer(c: SongCards.Card) {
                     contentAlignment = Alignment.Center,
                 ) { Text(if (back) "FACE" else "RETOURNER", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp) }
                 Row(
-                    Modifier.weight(1f).height(54.dp).clip(Rounded(16)).background(Color.White).bounceClick { TidalRemote.playTitle(c.title, c.artist) },
+                    Modifier.weight(1f).height(54.dp).clip(Rounded(16)).background(Color.White).bounceClick { Player.playTitle(c.title, c.artist) },
                     horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(HI.Play, contentDescription = null, tint = Color.Black)

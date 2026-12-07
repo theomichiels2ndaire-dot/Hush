@@ -43,12 +43,12 @@ object Follow {
         init(context)
         if (isFollowed(name)) {
             _artists.value = _artists.value.filterNot { it.equals(name, ignoreCase = true) }
-            TidalRemote.showToast("Tu ne suis plus $name")
+            Player.showToast("Tu ne suis plus $name")
         } else {
             _artists.value = _artists.value + name
-            TidalRemote.showToast("Tu suis $name : notif à chaque nouveau son")
+            Player.showToast("Tu suis $name : notif à chaque nouveau son")
             // ses sorties actuelles sont déjà « vues » : on ne préviendra que des prochaines
-            scope.launch { runCatching { markSeen(TidalApi.recentReleases(name, 60).map { it.id }) } }
+            scope.launch { runCatching { markSeen(MusicApi.recentReleases(name, 60).map { it.id }) } }
             schedule(context)
         }
         save()
@@ -89,9 +89,9 @@ object Follow {
         init(ctx); Features.init(ctx)
         if (!Features.flags.value.follow) return
         val seen = seen()
-        val fresh = ArrayList<TidalApi.Album>()
+        val fresh = ArrayList<MusicApi.Album>()
         for (a in _artists.value) {
-            runCatching { TidalApi.recentReleases(a, 21) }.getOrNull()?.filter { it.id !in seen }?.let { fresh += it }
+            runCatching { MusicApi.recentReleases(a, 21) }.getOrNull()?.filter { it.id !in seen }?.let { fresh += it }
             delay(400)
         }
         if (fresh.isEmpty()) return
@@ -132,7 +132,7 @@ suspend fun Follow.notifyUpcoming(context: Context) {
         val n = Notification.Builder(ctx, ch)
             .setSmallIcon(R.drawable.ic_notif)
             .setContentTitle("C'est sorti : ${al.title}")
-            .setContentText("${al.artist ?: ""} · dispo sur Tidal aujourd'hui")
+            .setContentText("${al.artist ?: ""} · dispo sur Spotify aujourd'hui")
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()
@@ -177,10 +177,10 @@ object LyricQuotes {
 
     fun add(text: String, title: String, artist: String, timeMs: Long) {
         if (text.isBlank()) return
-        if (_quotes.value.any { it.text == text && it.title == title }) { TidalRemote.showToast("Déjà dans tes paroles"); return }
+        if (_quotes.value.any { it.text == text && it.title == title }) { Player.showToast("Déjà dans tes paroles"); return }
         _quotes.value = listOf(Quote(text.trim(), title, artist, timeMs, System.currentTimeMillis())) + _quotes.value
         save()
-        TidalRemote.showToast("Gardé dans tes paroles")
+        Player.showToast("Gardé dans tes paroles")
     }
 
     fun remove(q: Quote) {

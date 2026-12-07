@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Pour la recherche via l'API Tidal -->
+    <!-- Pour l'API web de Spotify -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Service discret qui garde la file active quand Hush est fermé -->
@@ -23,9 +23,9 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 
-    <!-- Pour pouvoir ouvrir Tidal si aucune session n'est active (Android 11+) -->
+    <!-- Pour pouvoir ouvrir Spotify si aucune session n'est active (Android 11+) -->
     <queries>
-        <package android:name="com.aspiro.tidal" />
+        <package android:name="com.spotify.music" />
         <!-- 4.0 : Hush + Orbite -->
         <package android:name="com.theo.orbite" />
     </queries>
@@ -44,13 +44,6 @@
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:screenOrientation="portrait">
-            <!-- Retour après la connexion à Tidal -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="hush" android:host="auth" />
-            </intent-filter>
             <!-- « Partager → Hush » : un lien Spotify, YouTube, Deezer… -->
             <intent-filter android:label="Ouvrir dans Hush">
                 <action android:name="android.intent.action.SEND" />
@@ -240,7 +233,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Télécommande du lecteur Tidal : file d'attente et enchaînement automatique" />
+                android:value="Télécommande de Spotify : lecteur, file d'attente et paroles" />
         </service>
 
         <!-- Partage des images du récap (story) -->

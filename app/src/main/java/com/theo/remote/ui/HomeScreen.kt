@@ -64,25 +64,25 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.theo.remote.History
-import com.theo.remote.TidalApi
-import com.theo.remote.TidalAuth
-import com.theo.remote.TidalRemote
+import com.theo.remote.MusicApi
+import com.theo.remote.SpotifyAuth
+import com.theo.remote.Player
 import java.io.File
 import java.util.Calendar
 
 @Composable
 fun HomeScreen(
-    s: TidalRemote.State,
+    s: Player.State,
     onOpenPlayer: () -> Unit,
-    onOpenPlaylist: (TidalApi.Playlist) -> Unit,
+    onOpenPlaylist: (MusicApi.Playlist) -> Unit,
 ) {
     val entries by History.entries.collectAsState()
     val likes by History.likes.collectAsState()
-    val loggedIn by TidalAuth.loggedIn.collectAsState()
+    val loggedIn by SpotifyAuth.loggedIn.collectAsState()
     val playlists by PlaylistStore.list.collectAsState()
     var likedOnly by rememberSaveable { mutableStateOf(false) }
 
-    // complète les pochettes manquantes avec celles du catalogue Tidal
+    // complète les pochettes manquantes avec celles du catalogue Spotify
     val missing = entries.count { it.coverUrl == null }
     LaunchedEffect(missing) { if (missing > 0) History.resolveCovers() }
     LaunchedEffect(loggedIn) { if (loggedIn) runCatching { PlaylistStore.load() } }
@@ -203,7 +203,7 @@ fun HomeScreen(
                         if (shortcuts.isEmpty()) {
                             Text(
                                 if (likedOnly) "Touche le cœur dans le lecteur pour ajouter un son ici."
-                                else "Les sons que tu écoutes dans Tidal apparaîtront ici.",
+                                else "Les sons que tu écoutes dans Spotify apparaîtront ici.",
                                 color = Txt2, fontSize = 13.sp, lineHeight = 20.sp,
                                 modifier = Modifier.padding(horizontal = Space.gutter),
                             )
@@ -263,7 +263,7 @@ private fun Section(title: String, content: androidx.compose.foundation.lazy.Laz
 
 /** Grande carte du son en cours, sur un dégradé aux couleurs de sa pochette. */
 @Composable
-private fun NowPlayingCard(s: TidalRemote.State, onOpen: () -> Unit) {
+private fun NowPlayingCard(s: Player.State, onOpen: () -> Unit) {
     val t = s.track ?: return
     val colors = rememberCoverColors(t.art)
     val shape = Rounded(24)
@@ -334,7 +334,7 @@ private fun Shortcut(e: History.Entry, modifier: Modifier) {
         modifier
             .height(56.dp)
             .glass(shape, fill = 0.07f, edge = 0.10f)
-            .bounceClick(pressedScale = 0.96f, onLongClick = { haptic(); TrackMenu.open(TrackMenu.Target(e.title, e.artist, e.coverUrl ?: e.artPath?.let { java.io.File(it) }, album = e.album)) }) { haptic(); TidalRemote.playTitle(e.title, e.artist) },
+            .bounceClick(pressedScale = 0.96f, onLongClick = { haptic(); TrackMenu.open(TrackMenu.Target(e.title, e.artist, e.coverUrl ?: e.artPath?.let { java.io.File(it) }, album = e.album)) }) { haptic(); Player.playTitle(e.title, e.artist) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Cover(model = e.coverUrl ?: e.artPath?.let { File(it) }, radius = 0.dp, modifier = Modifier.size(56.dp))
@@ -357,7 +357,7 @@ private fun RecentCard(e: History.Entry) {
         Modifier
             .width(side)
             .clip(RoundedCornerShape(12.dp))
-            .bounceClick(pressedScale = 0.96f, onLongClick = { haptic(); TrackMenu.open(TrackMenu.Target(e.title, e.artist, e.coverUrl ?: e.artPath?.let { java.io.File(it) }, album = e.album)) }) { haptic(); TidalRemote.playTitle(e.title, e.artist) },
+            .bounceClick(pressedScale = 0.96f, onLongClick = { haptic(); TrackMenu.open(TrackMenu.Target(e.title, e.artist, e.coverUrl ?: e.artPath?.let { java.io.File(it) }, album = e.album)) }) { haptic(); Player.playTitle(e.title, e.artist) },
     ) {
         Cover(
             model = e.coverUrl ?: e.artPath?.let { File(it) },
@@ -371,7 +371,7 @@ private fun RecentCard(e: History.Entry) {
 }
 
 @Composable
-private fun PlaylistTile(p: TidalApi.Playlist, onClick: () -> Unit) {
+private fun PlaylistTile(p: MusicApi.Playlist, onClick: () -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var mosaic by remember(p.id) { mutableStateOf<List<String>>(emptyList()) }
     val art = rememberPlaylistArt(p)
@@ -411,7 +411,7 @@ private fun ToolChip(icon: androidx.compose.ui.graphics.vector.ImageVector, labe
 
 /** « Reprendre où j'en étais » : le dernier son, à l'endroit où tu t'es arrêté. */
 @Composable
-private fun ResumeCard(s: TidalRemote.State) {
+private fun ResumeCard(s: Player.State) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var spot by remember { mutableStateOf(com.theo.remote.LastPlay.get()) }

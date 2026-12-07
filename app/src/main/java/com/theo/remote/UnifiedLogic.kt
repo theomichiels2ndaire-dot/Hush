@@ -1,12 +1,12 @@
 package com.theo.remote
 
 /**
- * Bibliothèque unifiée : tes favoris Tidal, tes fichiers du téléphone et les sons trouvés
+ * Bibliothèque unifiée : tes favoris Spotify, tes fichiers du téléphone et les sons trouvés
  * à l'écoute dans une seule liste. Un même son présent à plusieurs endroits n'apparaît qu'une fois.
  * Sans Android : testé sur ordinateur.
  */
 object UnifiedLogic {
-    enum class Origin(val label: String) { Tidal("Tidal"), Local("Téléphone"), Found("Trouvé") }
+    enum class Origin(val label: String) { Spotify("Spotify"), Local("Téléphone"), Found("Trouvé") }
 
     data class Src<T>(val origin: Origin, val item: T, val title: String, val artist: String)
 

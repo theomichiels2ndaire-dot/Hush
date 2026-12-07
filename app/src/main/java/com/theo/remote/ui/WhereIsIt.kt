@@ -35,7 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import com.theo.remote.TidalApi
+import com.theo.remote.MusicApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -86,12 +86,12 @@ object WhereIsIt {
         file(ctx).writeText(o.toString())
     }
 
-    private suspend fun allTracks(id: String): List<TidalApi.Result> {
-        val out = ArrayList<TidalApi.Result>()
+    private suspend fun allTracks(id: String): List<MusicApi.Result> {
+        val out = ArrayList<MusicApi.Result>()
         var next: String? = null
         var first = true
         while (first || next != null) {
-            val page = TidalApi.playlistPage(id, next)
+            val page = MusicApi.playlistPage(id, next)
             out += page.tracks
             next = page.next
             first = false
@@ -117,7 +117,7 @@ object WhereIsIt {
         out
     }
 
-    suspend fun find(ctx: Context, t: Target, onHit: (String) -> Unit = {}, progress: (Int, Int) -> Unit): List<TidalApi.Playlist> = withContext(Dispatchers.IO) {
+    suspend fun find(ctx: Context, t: Target, onHit: (String) -> Unit = {}, progress: (Int, Int) -> Unit): List<MusicApi.Playlist> = withContext(Dispatchers.IO) {
         loadDisk(ctx)
         PlaylistStore.load()
         val pls = PlaylistStore.list.value.orEmpty()
@@ -151,7 +151,7 @@ fun WhereIsItDialog() {
     val ctx = LocalContext.current
     var done by remember(target) { mutableIntStateOf(0) }
     var total by remember(target) { mutableIntStateOf(0) }
-    var result by remember(target) { mutableStateOf<List<TidalApi.Playlist>?>(null) }
+    var result by remember(target) { mutableStateOf<List<MusicApi.Playlist>?>(null) }
     var error by remember(target) { mutableStateOf(false) }
     LaunchedEffect(target) {
         runCatching { WhereIsIt.find(ctx, target) { d, n -> done = d; total = n } }
@@ -168,7 +168,7 @@ fun WhereIsItDialog() {
             Text(target.artist, color = Txt2, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val r = result
             when {
-                error -> Text("Impossible de lire tes playlists (connexion à Tidal ?)", color = Ko, fontSize = 13.sp)
+                error -> Text("Impossible de lire tes playlists (connexion à Spotify ?)", color = Ko, fontSize = 13.sp)
                 r == null -> {
                     Text(if (total > 0) "Je regarde dans tes playlists… $done/$total" else "Je regarde dans tes playlists…", color = Txt, fontSize = 15.sp)
                     Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.10f))) {

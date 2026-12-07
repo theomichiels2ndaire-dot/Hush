@@ -62,7 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.theo.remote.Ratings
-import com.theo.remote.TidalRemote
+import com.theo.remote.Player
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -178,8 +178,8 @@ fun RateDialog() {
                 PillButton("Garder") {
                     if (stars > 0f) {
                         Ratings.set(target, stars, text); close()
-                        TidalRemote.showToast("Noté ${starsLabel(stars)}")
-                    } else TidalRemote.showToast("Choisis d'abord une note")
+                        Player.showToast("Noté ${starsLabel(stars)}")
+                    } else Player.showToast("Choisis d'abord une note")
                 }
                 if (old != null) PillButton("Effacer", filled = false) { Ratings.remove(target); close() }
                 else PillButton("Annuler", filled = false) { close() }
@@ -286,7 +286,7 @@ fun RatingsPanel() {
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
                     .bounceClick(pressedScale = 0.98f, onLongClick = { Ratings.edit(e.kind, e.title, e.artist, e.cover) }) {
                         if (e.kind == Ratings.Kind.Album) { Panels.closeAll(); open(Detail.AlbumByName(e.title, e.artist)) }
-                        else TidalRemote.playTitle(e.title, e.artist)
+                        else Player.playTitle(e.title, e.artist)
                     }
                     .padding(vertical = 8.dp),
                 verticalAlignment = Alignment.Top,
@@ -386,7 +386,7 @@ fun QuickRateStar(title: String?, artist: String?) {
                     if (glassStars) PlayerOverlay.stars = null
                     if (value > 0) {
                         Ratings.set(Ratings.Target(Ratings.Kind.Track, title, a, null), value.toFloat(), current?.review.orEmpty())
-                        TidalRemote.showToast("Noté ${value}/5")
+                        Player.showToast("Noté ${value}/5")
                     }
                 }
             },
@@ -485,7 +485,7 @@ fun RatePromptBubble() {
                     for (i in 1..5) Box(
                         Modifier.size(40.dp).clip(PillShape).bounceClick {
                             Ratings.set(Ratings.Target(Ratings.Kind.Track, x.title, x.artist, null), i.toFloat(), "")
-                            TidalRemote.showToast("Noté $i/5")
+                            Player.showToast("Noté $i/5")
                             RatePrompt.ask.value = null
                         },
                         contentAlignment = Alignment.Center,

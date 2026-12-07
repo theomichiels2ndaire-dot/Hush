@@ -12,14 +12,14 @@ class PlaybackRulesTest {
         assertTrue(PlaybackRules.isEnding(isPlaying = true, durationMs = dur, reportedPos = 195_000, livePos = 199_500, nearEndRecently = false))
 
     @Test fun hushClockAheadDoesNotCut() =
-        // l'horloge de Hush croit la fin arrivée, mais Tidal a donné une position loin de la fin
+        // l'horloge de Hush croit la fin arrivée, mais Spotify a donné une position loin de la fin
         assertFalse(PlaybackRules.isEnding(isPlaying = true, durationMs = dur, reportedPos = 60_000, livePos = 199_500, nearEndRecently = false))
 
     @Test fun pauseBeforeTheEndDoesNotSkip() =
         // pause 15 s avant la fin, même si l'horloge de Hush avait cru à la fin
         assertFalse(PlaybackRules.isEnding(isPlaying = false, durationMs = dur, reportedPos = 185_000, livePos = 199_000, nearEndRecently = true))
 
-    @Test fun tidalStoppedAtTheEnd() =
+    @Test fun spotifyStoppedAtTheEnd() =
         assertTrue(PlaybackRules.isEnding(isPlaying = false, durationMs = dur, reportedPos = 199_000, livePos = 199_000, nearEndRecently = false))
 
     @Test fun positionOfPreviousSongIsIgnored() =

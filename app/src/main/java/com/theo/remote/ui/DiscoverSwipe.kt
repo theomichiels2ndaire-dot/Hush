@@ -48,9 +48,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.theo.remote.Blocked
 import com.theo.remote.History
-import com.theo.remote.TidalApi
-import com.theo.remote.TidalAuth
-import com.theo.remote.TidalRemote
+import com.theo.remote.MusicApi
+import com.theo.remote.SpotifyAuth
+import com.theo.remote.Player
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -67,7 +67,7 @@ import kotlin.math.abs
  */
 object DiscoverDeck {
     const val PLAYLIST = "Découvertes"
-    val cards = MutableStateFlow<List<TidalApi.Result>>(emptyList())
+    val cards = MutableStateFlow<List<MusicApi.Result>>(emptyList())
     val loading = MutableStateFlow(false)
     val error = MutableStateFlow<String?>(null)
     private val seen = HashSet<String>()
@@ -91,7 +91,7 @@ object DiscoverDeck {
         }
     }
 
-    private suspend fun build(): List<TidalApi.Result> {
+    private suspend fun build(): List<MusicApi.Result> {
         val entries = History.entries.value
         val heard = entries.map { norm(it.title) + "|" + norm(mainArtist(it.artist)) }.toHashSet()
         // graines : tes sons les mieux notés et les plus écoutés du moment
@@ -100,10 +100,10 @@ object DiscoverDeck {
         val month = System.currentTimeMillis() - 30L * 86_400_000
         val top = entries.sortedByDescending { e -> e.plays.count { it >= month } }.take(25).map { it.title to it.artist }
         val seeds = (rated.shuffled().take(3) + top.shuffled().take(4)).distinct().take(6)
-        val out = ArrayList<TidalApi.Result>()
+        val out = ArrayList<MusicApi.Result>()
         for ((t, a) in seeds) {
-            val r = runCatching { TidalApi.search("$t ${mainArtist(a)}").firstOrNull() }.getOrNull() ?: continue
-            val sim = runCatching { TidalApi.similarTracks(r.id) }.getOrDefault(emptyList())
+            val r = runCatching { MusicApi.search("$t ${mainArtist(a)}").firstOrNull() }.getOrNull() ?: continue
+            val sim = runCatching { MusicApi.similarTracks(r.id) }.getOrDefault(emptyList())
             out += sim.shuffled().take(6)
             delay(150)
         }
@@ -116,38 +116,38 @@ object DiscoverDeck {
 
     fun pop() { cards.value = cards.value.drop(1); refill() }
 
-    fun like(r: TidalApi.Result) {
+    fun like(r: MusicApi.Result) {
         pop()
-        if (!TidalAuth.canWrite.value) { TidalRemote.showToast("Reconnecte Tidal pour que Hush puisse remplir tes playlists"); return }
+        if (!SpotifyAuth.canWrite.value) { Player.showToast("Reconnecte Spotify pour que Hush puisse remplir tes playlists"); return }
         scope.launch {
             addLock.withLock {
                 runCatching {
                     val id = playlistId ?: run {
                         PlaylistStore.load()
                         PlaylistStore.list.value?.firstOrNull { it.name.equals(PLAYLIST, true) }?.id
-                    } ?: TidalApi.createPlaylist(PLAYLIST, "Trouvés avec le mode découverte de Hush").id
+                    } ?: MusicApi.createPlaylist(PLAYLIST, "Trouvés avec le mode découverte de Hush").id
                     playlistId = id
-                    TidalApi.addToPlaylist(id, listOf(r.id))
+                    MusicApi.addToPlaylist(id, listOf(r.id))
                     cachedTracks.remove(id); cachedNext.remove(id)
-                }.onSuccess { TidalRemote.showToast("Ajouté à « $PLAYLIST »") }
-                    .onFailure { TidalRemote.showToast(it.message ?: "Échec de l'ajout") }
+                }.onSuccess { Player.showToast("Ajouté à « $PLAYLIST »") }
+                    .onFailure { Player.showToast(it.message ?: "Échec de l'ajout") }
             }
         }
     }
 
-    fun nope(r: TidalApi.Result) {
+    fun nope(r: MusicApi.Result) {
         pop()
         Blocked.block(r.title, r.artistLine)
     }
 
-    /** Extrait : le son se lance dans Tidal et saute vers son milieu. */
-    fun preview(r: TidalApi.Result) {
-        TidalRemote.play(r)
+    /** Extrait : le son se lance dans Spotify et saute vers son milieu. */
+    fun preview(r: MusicApi.Result) {
+        Player.play(r)
         scope.launch {
             delay(1800)
-            val s = TidalRemote.state.value
+            val s = Player.state.value
             val d = s.track?.durationMs?.takeIf { it > 0 } ?: r.durationMs
-            if (d > 60_000 && norm(s.track?.title.orEmpty()) == norm(r.title)) TidalRemote.seekTo((d * 0.35).toLong())
+            if (d > 60_000 && norm(s.track?.title.orEmpty()) == norm(r.title)) Player.seekTo((d * 0.35).toLong())
         }
     }
 }
@@ -203,12 +203,12 @@ private fun RoundAction(icon: androidx.compose.ui.graphics.vector.ImageVector, l
 }
 
 @Composable
-private fun DeckCard(r: TidalApi.Result, modifier: Modifier = Modifier, overlay: @Composable () -> Unit = {}) {
+private fun DeckCard(r: MusicApi.Result, modifier: Modifier = Modifier, overlay: @Composable () -> Unit = {}) {
     val colors = rememberUrlCoverColors(r.coverUrl)
     val band = lerp(colors.b, Color.Black, 0.6f)
     Column(modifier.fillMaxWidth().clip(Rounded(18)).background(band).padding(16.dp)) {
         Box {
-            Cover(model = TidalApi.bigPicture(r.coverUrl), radius = 12.dp, modifier = Modifier.fillMaxWidth().aspectRatio(1f))
+            Cover(model = MusicApi.bigPicture(r.coverUrl), radius = 12.dp, modifier = Modifier.fillMaxWidth().aspectRatio(1f))
             overlay()
         }
         Spacer(Modifier.height(16.dp))
@@ -219,7 +219,7 @@ private fun DeckCard(r: TidalApi.Result, modifier: Modifier = Modifier, overlay:
 }
 
 @Composable
-private fun SwipeCard(r: TidalApi.Result) {
+private fun SwipeCard(r: MusicApi.Result) {
     val scope = rememberCoroutineScope()
     val x = remember { Animatable(0f) }
     val y = remember { Animatable(0f) }

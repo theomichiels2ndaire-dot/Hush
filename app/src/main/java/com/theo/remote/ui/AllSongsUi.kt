@@ -43,35 +43,35 @@ import androidx.compose.ui.unit.sp
 import com.theo.remote.LocalMusic
 import com.theo.remote.MixQueue
 import com.theo.remote.Recognizer
-import com.theo.remote.TidalApi
+import com.theo.remote.MusicApi
 import com.theo.remote.UnifiedLogic
 import com.theo.remote.UnifiedLogic.Origin
 
-/** Un son de la bibliothèque unifiée : la version Tidal et/ou le fichier du téléphone. */
-private data class Any2(val tidal: TidalApi.Result?, val local: LocalMusic.Track?, val cover: Any?)
+/** Un son de la bibliothèque unifiée : la version Spotify et/ou le fichier du téléphone. */
+private data class Any2(val spotify: MusicApi.Result?, val local: LocalMusic.Track?, val cover: Any?)
 
-/** Tous tes sons au même endroit : Tidal, téléphone et sons trouvés à l'écoute. */
+/** Tous tes sons au même endroit : Spotify, téléphone et sons trouvés à l'écoute. */
 @Composable
 fun AllSongsPanel() {
     val ctx = LocalContext.current
     val local by LocalMusic.tracks.collectAsState()
     val found by Recognizer.history.collectAsState()
-    var favs by remember { mutableStateOf<List<TidalApi.Result>?>(null) }
+    var favs by remember { mutableStateOf<List<MusicApi.Result>?>(null) }
     var query by remember { mutableStateOf("") }
     var origin by remember { mutableStateOf<Origin?>(null) }
     LaunchedEffect(Unit) { favs = runCatching { InstantPlaylist.favorites() }.getOrDefault(emptyList()) }
 
     val merged = remember(favs, local, found) {
         val srcs = ArrayList<UnifiedLogic.Src<Any2>>()
-        favs.orEmpty().forEach { srcs += UnifiedLogic.Src(Origin.Tidal, Any2(it, null, it.coverUrl), it.title, it.artistLine) }
+        favs.orEmpty().forEach { srcs += UnifiedLogic.Src(Origin.Spotify, Any2(it, null, it.coverUrl), it.title, it.artistLine) }
         local.forEach { t -> srcs += UnifiedLogic.Src(Origin.Local, Any2(null, t, t.art?.let { java.io.File(it) }), t.title, t.artist) }
-        found.forEach { f -> srcs += UnifiedLogic.Src(Origin.Found, Any2(f.tidal, null, f.tidal?.coverUrl), f.title, f.artist) }
+        found.forEach { f -> srcs += UnifiedLogic.Src(Origin.Found, Any2(f.spotify, null, f.spotify?.coverUrl), f.title, f.artist) }
         UnifiedLogic.merge(srcs)
     }
     val shown = remember(merged, query, origin) { UnifiedLogic.filter(merged, query, origin) }
 
     fun entryOf(m: UnifiedLogic.Merged<Any2>): LocalMusic.Entry? {
-        val t = m.all.firstNotNullOfOrNull { it.item.tidal }
+        val t = m.all.firstNotNullOfOrNull { it.item.spotify }
         val l = m.all.firstNotNullOfOrNull { it.item.local }
         return t?.let { LocalMusic.Entry.T(it) } ?: l?.let { LocalMusic.Entry.L(it) }
     }
@@ -85,7 +85,7 @@ fun AllSongsPanel() {
             Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
                 PanelTitle("Tous tes sons")
                 Text(
-                    if (favs == null) "Je rassemble tes favoris…" else "${merged.size} sons : Tidal, ton téléphone et ce que tu as trouvé à l'écoute",
+                    if (favs == null) "Je rassemble tes favoris…" else "${merged.size} sons : Spotify, ton téléphone et ce que tu as trouvé à l'écoute",
                     color = Txt2, fontSize = 14.sp,
                 )
                 Row(
@@ -146,7 +146,7 @@ fun AllSongsPanel() {
                 m.origins.forEach { o ->
                     Text(
                         o.label, color = Ink, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier.padding(start = 4.dp).clip(PillShape).background(if (o == Origin.Tidal) Txt else Txt2).padding(horizontal = 6.dp, vertical = 2.dp),
+                        modifier = Modifier.padding(start = 4.dp).clip(PillShape).background(if (o == Origin.Spotify) Txt else Txt2).padding(horizontal = 6.dp, vertical = 2.dp),
                     )
                 }
             }
@@ -178,7 +178,7 @@ fun AllSongsCard() {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text("Tous tes sons", color = Txt, fontSize = 16.sp, fontWeight = FontWeight.Black)
-            Text("Tidal, téléphone et sons trouvés, ensemble", color = Txt2, fontSize = 13.sp)
+            Text("Spotify, téléphone et sons trouvés, ensemble", color = Txt2, fontSize = 13.sp)
         }
     }
 }

@@ -37,7 +37,7 @@ object SkipTracker {
     }
 
     /** Appelé plusieurs fois par seconde par le lecteur. */
-    fun track(s: TidalRemote.State) {
+    fun track(s: Player.State) {
         val t = s.track
         val key = t?.let { History.keyOf(it.title, it.artist) }
         if (key != lastKey) {

@@ -13,7 +13,7 @@ object Karaoke {
     fun json(): JSONObject {
         val o = JSONObject().put("on", party)
         if (!party) return o
-        val st = TidalRemote.state.value
+        val st = Player.state.value
         val t = st.track ?: return o
         val ly = runCatching { runBlocking { Lyrics.fetch(t.title, t.artist, t.album, t.durationMs) } }.getOrNull()
         val lines = JSONArray()

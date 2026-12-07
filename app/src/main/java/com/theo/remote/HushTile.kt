@@ -9,7 +9,7 @@ import android.service.quicksettings.TileService
 
 /**
  * Tuile des Réglages rapides : un tap = lecture / pause.
- * Si rien n'est chargé, elle relance ta dernière playlist (sinon reprend Tidal).
+ * Si rien n'est chargé, elle relance ta dernière playlist (sinon reprend Spotify).
  */
 class HushTile : TileService() {
     private val main = Handler(Looper.getMainLooper())
@@ -17,24 +17,24 @@ class HushTile : TileService() {
     override fun onStartListening() {
         super.onStartListening()
         History.init(this)
-        TidalRemote.start(this)
+        Player.start(this)
         refresh()
     }
 
     override fun onClick() {
         super.onClick()
         History.init(this)
-        TidalRemote.start(this)
-        val st = TidalRemote.state.value
+        Player.start(this)
+        val st = Player.state.value
         when {
-            st.track != null || LocalPlayer.active -> TidalRemote.playPause()
+            st.track != null || LocalPlayer.active -> Player.playPause()
             else -> {
                 val last = getSharedPreferences("hush", Context.MODE_PRIVATE).getString("lastPlaylistName", null)
-                if (last != null && TidalRemote.wakeInBackground(this)) {
-                    // Tidal a besoin d'un instant pour ouvrir sa session
-                    main.postDelayed({ TidalRemote.playPlaylist(last) }, 1500)
+                if (last != null && Player.wakeInBackground(this)) {
+                    // Spotify a besoin d'un instant pour ouvrir sa session
+                    main.postDelayed({ Player.playPlaylist(last) }, 1500)
                 } else {
-                    TidalRemote.resume(this)
+                    Player.resume(this)
                 }
             }
         }
@@ -43,7 +43,7 @@ class HushTile : TileService() {
 
     private fun refresh() {
         val tile = qsTile ?: return
-        val st = TidalRemote.state.value
+        val st = Player.state.value
         tile.icon = Icon.createWithResource(this, R.drawable.ic_notif)
         tile.label = "Hush"
         tile.state = if (st.isPlaying) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE

@@ -37,21 +37,18 @@ jobs:
           echo "HUSH_KEYSTORE=$RUNNER_TEMP/debug.keystore" >> "$GITHUB_ENV"
           keytool -list -keystore "$RUNNER_TEMP/debug.keystore" -storepass android | grep -i "SHA" || true
 
-      # Identifiants de l'API Tidal, gardés dans les secrets du dépôt
-      - name: Identifiants Tidal
+      # Identifiant de l'appli Spotify, gardé dans les secrets du dépôt
+      - name: Identifiant Spotify
         env:
-          TIDAL_CLIENT_ID: ${{ secrets.TIDAL_CLIENT_ID }}
-          TIDAL_CLIENT_SECRET: ${{ secrets.TIDAL_CLIENT_SECRET }}
           SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
         run: |
-          if [ -z "$TIDAL_CLIENT_ID" ] || [ -z "$TIDAL_CLIENT_SECRET" ]; then
-            echo "::warning::Secrets Tidal absents : compilation pour vérifier, mais pas de version publiée."
+          if [ -z "$SPOTIFY_CLIENT_ID" ]; then
+            echo "::warning::Secret SPOTIFY_CLIENT_ID absent : compilation pour vérifier, mais pas de version publiée."
             echo "PUBLISH=false" >> "$GITHUB_ENV"
           else
             echo "PUBLISH=true" >> "$GITHUB_ENV"
           fi
-          printf 'tidal.clientId=%s\ntidal.clientSecret=%s\nspotify.clientId=%s\n' "$TIDAL_CLIENT_ID" "$TIDAL_CLIENT_SECRET" "$SPOTIFY_CLIENT_ID" > local.properties
-          if [ -z "$SPOTIFY_CLIENT_ID" ]; then echo "::warning::Secret SPOTIFY_CLIENT_ID absent : la connexion Spotify ne marchera pas."; fi
+          printf 'spotify.clientId=%s\n' "$SPOTIFY_CLIENT_ID" > local.properties
 
       # Si un test casse, rien n'est publié
       - name: Tests

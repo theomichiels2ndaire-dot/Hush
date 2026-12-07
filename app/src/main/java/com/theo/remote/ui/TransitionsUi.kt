@@ -43,14 +43,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.theo.remote.TidalApi
+import com.theo.remote.MusicApi
 import com.theo.remote.Transitions
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /** Ce que l'éditeur de transitions doit afficher. */
 object TransitionEdit {
-    /** Un son dans l'éditeur (le son en cours n'a pas toujours de résultat Tidal). */
+    /** Un son dans l'éditeur (le son en cours n'a pas toujours de résultat Spotify). */
     data class Item(val title: String, val artist: String, val cover: Any?, val durationMs: Long) {
         val key get() = Transitions.keyOf(title, artist)
     }
@@ -60,7 +60,7 @@ object TransitionEdit {
     private val _req = MutableStateFlow<Request?>(null)
     val req: StateFlow<Request?> = _req
 
-    fun forPlaylist(name: String, tracks: List<TidalApi.Result>) {
+    fun forPlaylist(name: String, tracks: List<MusicApi.Result>) {
         _req.value = Request(name, tracks.take(100).map { Item(it.title, it.artistLine, it.coverUrl, it.durationMs) }, withPairs = true)
         Panels.show(Panels.Kind.Transitions)
     }
@@ -254,7 +254,7 @@ fun TransitionSettingsCard() {
             GlassSwitch(s.autoDj) { Transitions.setSettings(s.copy(autoDj = it)) }
         }
         Text(
-            "Tidal ne joue qu'un son à la fois : le fondu baisse puis remonte le volume, les deux sons ne se mélangent pas.",
+            "Spotify ne joue qu'un son à la fois : le fondu baisse puis remonte le volume, les deux sons ne se mélangent pas.",
             color = Txt3, fontSize = 12.sp, lineHeight = 17.sp,
         )
     }

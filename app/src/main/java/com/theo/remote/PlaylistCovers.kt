@@ -12,7 +12,7 @@ import java.io.File
 
 /**
  * Pochettes de playlists choisies dans Hush (visibles seulement dans Hush) :
- * une photo de la galerie, ou la mosaïque des sons à la place de la pochette Tidal.
+ * une photo de la galerie, ou la mosaïque des sons à la place de la pochette Spotify.
  */
 object PlaylistCovers {
     const val MOSAIC = "mosaic"
@@ -33,10 +33,10 @@ object PlaylistCovers {
             .filter { (_, v) -> v == MOSAIC || File(v).exists() }.toMap()
     }
 
-    /** Ce qu'il faut afficher : un fichier, null (= mosaïque), ou la pochette Tidal. */
-    fun art(id: String, tidalCover: String?): Any? {
-        if (!Features.flags.value.playlistCovers) return tidalCover
-        val v = _map.value[id] ?: return tidalCover
+    /** Ce qu'il faut afficher : un fichier, null (= mosaïque), ou la pochette Spotify. */
+    fun art(id: String, spotifyCover: String?): Any? {
+        if (!Features.flags.value.playlistCovers) return spotifyCover
+        val v = _map.value[id] ?: return spotifyCover
         return if (v == MOSAIC) null else File(v)
     }
 

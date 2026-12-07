@@ -18,8 +18,8 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object BlindTest {
 
-    /** Un son du jeu (result = son Tidal précis si on l'a, sinon on cherche titre + artiste). */
-    data class Song(val title: String, val artist: String, val cover: Any?, val result: TidalApi.Result? = null) {
+    /** Un son du jeu (result = son Spotify précis si on l'a, sinon on cherche titre + artiste). */
+    data class Song(val title: String, val artist: String, val cover: Any?, val result: MusicApi.Result? = null) {
         val key get() = norm(title) + "|" + norm(artist.split(",", "&").first())
     }
 
@@ -86,7 +86,7 @@ object BlindTest {
         stop()
         val songs = pool.distinctBy { it.key }.shuffled()
         if (songs.size < maxOf(4, level.choices)) {
-            TidalRemote.showToast("Il faut au moins ${maxOf(4, level.choices)} sons différents pour ce niveau")
+            Player.showToast("Il faut au moins ${maxOf(4, level.choices)} sons différents pour ce niveau")
             return
         }
         party = withParty
@@ -103,13 +103,13 @@ object BlindTest {
                     val choices = if (level.typed) emptyList() else (songs.filter { it.key != answer.key }.shuffled().take(level.choices - 1) + answer).shuffled()
 
                     // lance le son puis saute au milieu (pas d'intro trop facile… ni trop dure)
-                    answer.result?.let { TidalRemote.play(it) } ?: TidalRemote.playTitle(answer.title, answer.artist)
+                    answer.result?.let { Player.play(it) } ?: Player.playTitle(answer.title, answer.artist)
                     val ready = waitForTrack(answer)
-                    val dur = TidalRemote.state.value.track?.durationMs ?: 0L
+                    val dur = Player.state.value.track?.durationMs ?: 0L
                     if (ready && dur > 90_000) {
                         // facile : vers le refrain ; sinon n'importe où dans le son
                         val frac = if (level == Level.Easy) 0.42 else 0.15 + kotlin.random.Random.nextDouble() * 0.6
-                        TidalRemote.seekTo((dur * frac).toLong())
+                        Player.seekTo((dur * frac).toLong())
                     }
                     delay(600)
 
@@ -210,7 +210,7 @@ object BlindTest {
         val want = norm(s.title)
         var waited = 0
         while (waited < 7000) {
-            val t = TidalRemote.state.value.track
+            val t = Player.state.value.track
             if (t != null && (norm(t.title).startsWith(want.take(12)) || want.startsWith(norm(t.title).take(12)))) return true
             delay(200); waited += 200
         }

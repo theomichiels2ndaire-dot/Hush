@@ -12,8 +12,8 @@ import java.io.File
 import java.util.Locale
 
 /**
- * Historique local des titres joués dans Tidal + coups de cœur.
- * Tout reste sur le téléphone (pas de compte Tidal nécessaire).
+ * Historique local des titres joués dans Spotify + coups de cœur.
+ * Tout reste sur le téléphone (pas de compte Spotify nécessaire).
  */
 object History {
 
@@ -22,7 +22,7 @@ object History {
         val artist: String,
         val album: String,
         val artPath: String?,
-        /** Pochette officielle trouvée dans le catalogue Tidal (fiable, prioritaire). */
+        /** Pochette officielle trouvée dans le catalogue Spotify (fiable, prioritaire). */
         val coverUrl: String? = null,
         /** Moments où ce son a été lancé (les 60 derniers). */
         val plays: List<Long> = emptyList(),
@@ -67,8 +67,8 @@ object History {
     /** Pendant un blind test, les extraits ne comptent pas. */
     @Volatile var paused = false
 
-    /** Appelé à chaque mise à jour de Tidal ; ne réécrit que si quelque chose a changé. */
-    fun record(track: TidalRemote.Track) {
+    /** Appelé à chaque mise à jour de Spotify ; ne réécrit que si quelque chose a changé. */
+    fun record(track: Player.Track) {
         if (paused) return
         val p = prefs ?: return
         if (track.title.isBlank() || track.title == "—") return
@@ -100,16 +100,16 @@ object History {
     private val misses = HashSet<String>()
 
     /**
-     * Va chercher dans le catalogue Tidal la vraie pochette des sons de l'historique qui n'en ont pas.
-     * Un par un, avec une pause, pour ne pas se faire bloquer par Tidal.
+     * Va chercher dans le catalogue Spotify la vraie pochette des sons de l'historique qui n'en ont pas.
+     * Un par un, avec une pause, pour ne pas se faire bloquer par Spotify.
      */
     suspend fun resolveCovers() {
-        if (!TidalApi.isConfigured || !resolving.compareAndSet(false, true)) return
+        if (!MusicApi.isConfigured || !resolving.compareAndSet(false, true)) return
         try {
             while (true) {
                 val e = _entries.value.firstOrNull { it.coverUrl == null && it.key !in misses } ?: break
                 val url = try {
-                    val results = TidalApi.search("${e.title} ${e.artist}")
+                    val results = MusicApi.search("${e.title} ${e.artist}")
                     fun n(x: String) = x.lowercase(Locale.ROOT).replace(Regex("[^\\p{L}\\p{N}]"), "")
                     val artistN = n(e.artist.split(",", "&").first())
                     (results.firstOrNull { n(it.fullTitle) == n(e.title) && it.artists.any { a -> n(a).contains(artistN) || artistN.contains(n(a)) } }
@@ -171,8 +171,8 @@ object History {
     private val _searches = MutableStateFlow<List<String>>(emptyList())
     val searches: StateFlow<List<String>> = _searches.asStateFlow()
 
-    private val _searchTracks = MutableStateFlow<List<TidalApi.Result>>(emptyList())
-    val searchTracks: StateFlow<List<TidalApi.Result>> = _searchTracks.asStateFlow()
+    private val _searchTracks = MutableStateFlow<List<MusicApi.Result>>(emptyList())
+    val searchTracks: StateFlow<List<MusicApi.Result>> = _searchTracks.asStateFlow()
 
     fun addSearch(query: String) {
         val q = query.trim()
@@ -188,7 +188,7 @@ object History {
         prefs?.edit()?.putString("searches", JSONArray(next).toString())?.apply()
     }
 
-    fun addSearchTrack(r: TidalApi.Result) {
+    fun addSearchTrack(r: MusicApi.Result) {
         val next = (listOf(r) + _searchTracks.value.filter { it.id != r.id }).take(20)
         _searchTracks.value = next
         saveSearchTracks(next)
@@ -206,12 +206,12 @@ object History {
         prefs?.edit()?.remove("searches")?.remove("searchTracks")?.apply()
     }
 
-    private fun saveSearchTracks(list: List<TidalApi.Result>) {
+    private fun saveSearchTracks(list: List<MusicApi.Result>) {
         prefs?.edit()?.putString("searchTracks", encodeResults(list))?.apply()
     }
 
     /** Sérialise des sons (pour l'historique de recherche et la file « À suivre »). */
-    fun encodeResults(list: List<TidalApi.Result>): String {
+    fun encodeResults(list: List<MusicApi.Result>): String {
         val arr = JSONArray()
         list.forEach { r ->
             arr.put(
@@ -224,12 +224,12 @@ object History {
         return arr.toString()
     }
 
-    fun decodeResults(json: String?): List<TidalApi.Result> = try {
+    fun decodeResults(json: String?): List<MusicApi.Result> = try {
         val t = JSONArray(json ?: "[]")
         (0 until t.length()).map {
             val o = t.getJSONObject(it)
             val a = o.optJSONArray("a") ?: JSONArray()
-            TidalApi.Result(
+            MusicApi.Result(
                 id = o.optString("id"),
                 title = o.optString("t"),
                 version = o.optString("v").ifBlank { null },
@@ -254,7 +254,7 @@ object History {
             _searchTracks.value = (0 until t.length()).map {
                 val o = t.getJSONObject(it)
                 val a = o.optJSONArray("a") ?: JSONArray()
-                TidalApi.Result(
+                MusicApi.Result(
                     id = o.optString("id"),
                     title = o.optString("t"),
                     version = o.optString("v").ifBlank { null },

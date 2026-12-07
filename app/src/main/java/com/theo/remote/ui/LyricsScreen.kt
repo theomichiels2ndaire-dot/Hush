@@ -64,10 +64,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.theo.remote.History
 import com.theo.remote.Lyrics
-import com.theo.remote.TidalRemote
+import com.theo.remote.Player
 
 @Composable
-fun LyricsScreen(s: TidalRemote.State, onQueue: (() -> Unit)? = null, onClose: () -> Unit) {
+fun LyricsScreen(s: Player.State, onQueue: (() -> Unit)? = null, onClose: () -> Unit) {
     val t = s.track
     val pos = rememberLivePosition(s)
     val likes by History.likes.collectAsState()
@@ -137,7 +137,7 @@ fun LyricsScreen(s: TidalRemote.State, onQueue: (() -> Unit)? = null, onClose: (
                     }
                     Spacer(Modifier.width(4.dp))
                 }
-                HeartButton(s.tidalFavorite ?: liked) { t?.let { toggleHeart(s, it) } }
+                HeartButton(s.appLiked ?: liked) { t?.let { toggleHeart(s, it) } }
             }
             if (wantTr) {
                 Spacer(Modifier.height(6.dp))
@@ -200,7 +200,7 @@ fun LyricsScreen(s: TidalRemote.State, onQueue: (() -> Unit)? = null, onClose: (
                     ThickBar(
                         value = dragPos ?: if (duration > 0) pos.toFloat() / duration else 0f,
                         onChange = { dragPos = it },
-                        onFinished = { v -> TidalRemote.seekTo((v * duration).toLong()); dragPos = null },
+                        onFinished = { v -> Player.seekTo((v * duration).toLong()); dragPos = null },
                         enabled = duration > 0,
                     )
                     val shown = dragPos?.let { (it * duration).toLong() } ?: pos
@@ -213,9 +213,9 @@ fun LyricsScreen(s: TidalRemote.State, onQueue: (() -> Unit)? = null, onClose: (
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        BigButton(Icons.Rounded.FastRewind, "Précédent", 36.dp) { TidalRemote.previous() }
+                        BigButton(Icons.Rounded.FastRewind, "Précédent", 36.dp) { Player.previous() }
                         PlayPauseButton(s.isPlaying, 48.dp)
-                        BigButton(Icons.Rounded.FastForward, "Suivant", 36.dp) { TidalRemote.next() }
+                        BigButton(Icons.Rounded.FastForward, "Suivant", 36.dp) { Player.next() }
                     }
                     Row(
                         Modifier.fillMaxWidth().padding(bottom = 12.dp),
@@ -300,7 +300,7 @@ private fun SyncedLyrics(
                     }
                     .blur(blur)
                     .clip(RoundedCornerShape(8.dp))
-                    .bounceClick(pressedScale = 0.96f, onLongClick = onSave?.let { f -> { if (line.text.isNotBlank()) f(line) } }) { TidalRemote.seekTo(line.timeMs) },
+                    .bounceClick(pressedScale = 0.96f, onLongClick = onSave?.let { f -> { if (line.text.isNotBlank()) f(line) } }) { Player.seekTo(line.timeMs) },
             ) {
                 Text(
                     line.text.ifBlank { "♪" }, color = color, fontSize = fontSize.sp, lineHeight = (fontSize * 1.15f).sp, fontWeight = FontWeight.Black,
@@ -343,7 +343,7 @@ private fun PlainLyrics(text: String, translated: List<String>? = null) {
  * la ligne chantée s'allume et défile, toucher une ligne y saute.
  */
 @Composable
-fun InlineLyrics(s: TidalRemote.State, modifier: Modifier = Modifier, fontSize: Int = 26, centered: Boolean = false) {
+fun InlineLyrics(s: Player.State, modifier: Modifier = Modifier, fontSize: Int = 26, centered: Boolean = false) {
     val t = s.track
     val pos = rememberLivePosition(s)
     var lyrics by remember(t?.title, t?.artist) { mutableStateOf<Lyrics.Result?>(null) }

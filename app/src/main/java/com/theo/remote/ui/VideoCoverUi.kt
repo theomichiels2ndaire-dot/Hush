@@ -21,7 +21,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 /**
  * Pochette vidéo : la vidéo de l'album tourne en boucle, sans son, par-dessus la pochette.
  * Elle apparaît en fondu une fois prête (sinon on garde juste la pochette).
- * MediaPlayer seul (pas VideoView) : il ne prend pas le « focus audio », donc Tidal n'est jamais coupé.
+ * MediaPlayer seul (pas VideoView) : il ne prend pas le « focus audio », donc Spotify n'est jamais coupé.
  */
 @Composable
 fun VideoCover(url: String, playing: Boolean, modifier: Modifier = Modifier) {

@@ -9,8 +9,8 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import androidx.core.content.FileProvider
-import com.theo.remote.TidalApi
-import com.theo.remote.TidalRemote
+import com.theo.remote.MusicApi
+import com.theo.remote.Player
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -26,9 +26,9 @@ object PlaylistShare {
         }.getOrNull()
     }
 
-    suspend fun share(ctx: Context, name: String, tracks: List<TidalApi.Result>, coverUrl: String?) {
-        if (tracks.isEmpty()) { TidalRemote.showToast("La playlist est encore en chargement"); return }
-        TidalRemote.showToast("Image en préparation…")
+    suspend fun share(ctx: Context, name: String, tracks: List<MusicApi.Result>, coverUrl: String?) {
+        if (tracks.isEmpty()) { Player.showToast("La playlist est encore en chargement"); return }
+        Player.showToast("Image en préparation…")
         val w = 1080; val h = 1920
         val urls = tracks.mapNotNull { it.coverUrl }.distinct().take(4)
         val main = bitmap(ctx, coverUrl, 900)

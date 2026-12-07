@@ -55,8 +55,8 @@ import com.theo.remote.CrashLog
 import com.theo.remote.Features
 import com.theo.remote.HushService
 import com.theo.remote.LastFm
-import com.theo.remote.TidalAuth
-import com.theo.remote.TidalRemote
+import com.theo.remote.SpotifyAuth
+import com.theo.remote.Player
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -74,24 +74,24 @@ private fun open(ctx: Context, i: Intent) {
 private fun appDetails(ctx: Context) = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName))
 
 private fun runChecks(ctx: Context): List<Check> {
-    val st = TidalRemote.state.value
+    val st = Player.state.value
     val f = Features.flags.value
     val out = ArrayList<Check>()
 
-    val listener = TidalRemote.hasPermission(ctx)
-    out += if (listener) Check(Lvl.Ok, "Accès aux notifications", "Hush peut piloter le lecteur de Tidal")
-    else Check(Lvl.Warn, "Accès aux notifications", "Indispensable : sans ça, Hush ne voit pas ce que joue Tidal", "Autoriser") { open(it, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+    val listener = Player.hasPermission(ctx)
+    out += if (listener) Check(Lvl.Ok, "Accès aux notifications", "Hush peut piloter le lecteur de Spotify")
+    else Check(Lvl.Warn, "Accès aux notifications", "Indispensable : sans ça, Hush ne voit pas ce que joue Spotify", "Autoriser") { open(it, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
 
-    val tidalInstalled = ctx.packageManager.getLaunchIntentForPackage("com.aspiro.tidal") != null
+    val spotifyInstalled = ctx.packageManager.getLaunchIntentForPackage("com.spotify.music") != null
     out += when {
-        !tidalInstalled -> Check(Lvl.Warn, "Tidal", "L'appli Tidal n'est pas installée sur ce téléphone")
-        st.connected -> Check(Lvl.Ok, "Tidal", "Connecté au lecteur de Tidal")
-        else -> Check(Lvl.Info, "Tidal", "Pas de lecture en cours : lance un son pour que Hush s'y branche", "Ouvrir Tidal") { TidalRemote.openTidal(it) }
+        !spotifyInstalled -> Check(Lvl.Warn, "Spotify", "L'appli Spotify n'est pas installée sur ce téléphone")
+        st.connected -> Check(Lvl.Ok, "Spotify", "Connecté au lecteur de Spotify")
+        else -> Check(Lvl.Info, "Spotify", "Pas de lecture en cours : lance un son pour que Hush s'y branche", "Ouvrir Spotify") { Player.openSpotify(it) }
     }
 
-    val logged = TidalAuth.loggedIn.value
-    out += if (logged) Check(Lvl.Ok, "Compte Tidal", "Connecté : playlists, favoris et cœurs synchronisés")
-    else Check(Lvl.Info, "Compte Tidal", "Pas connecté : tes playlists et favoris Tidal ne s'affichent pas (à faire dans la Biblio)")
+    val logged = SpotifyAuth.loggedIn.value
+    out += if (logged) Check(Lvl.Ok, "Compte Spotify", "Connecté : playlists, favoris et cœurs synchronisés")
+    else Check(Lvl.Info, "Compte Spotify", "Pas connecté : tes playlists et favoris Spotify ne s'affichent pas (à faire dans la Biblio)")
 
     out += if (HushService.running) Check(Lvl.Ok, "Service en fond", "Ta file et tes stats continuent quand Hush est fermé")
     else Check(Lvl.Warn, "Service en fond", "Arrêté : la file Hush et l'historique ne marchent pas appli fermée", "Relancer") { HushService.start(it) }
@@ -118,9 +118,9 @@ private fun runChecks(ctx: Context): List<Check> {
 
     if (f.bass || f.spatial) {
         out += when (AudioFx.status.value) {
-            AudioFx.Status.Tidal -> Check(Lvl.Ok, "Effets audio", "Branchés sur le son de Tidal")
-            AudioFx.Status.Global -> Check(Lvl.Info, "Effets audio", "Branchés sur la sortie générale : si tu n'entends rien, relance un son dans Tidal")
-            AudioFx.Status.Blocked -> Check(Lvl.Warn, "Effets audio", "Le téléphone bloque les effets pour l'instant : relance un son dans Tidal puis réessaie")
+            AudioFx.Status.Spotify -> Check(Lvl.Ok, "Effets audio", "Branchés sur le son de Spotify")
+            AudioFx.Status.Global -> Check(Lvl.Info, "Effets audio", "Branchés sur la sortie générale : si tu n'entends rien, relance un son dans Spotify")
+            AudioFx.Status.Blocked -> Check(Lvl.Warn, "Effets audio", "Le téléphone bloque les effets pour l'instant : relance un son dans Spotify puis réessaie")
             AudioFx.Status.Off -> Check(Lvl.Info, "Effets audio", "Aucun effet actif (basses et 8D coupés)")
         }
     }
@@ -137,7 +137,7 @@ fun DiagnosticPanel() {
     val ctx = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(2000); tick++ } } // se met à jour quand tu reviens des réglages
-    val st by TidalRemote.state.collectAsState()
+    val st by Player.state.collectAsState()
     val checks = remember(tick, st.connected, st.hasPermission) { runChecks(ctx) }
     var crashes by remember { mutableStateOf(CrashLog.list()) }
     val warn = checks.count { it.lvl == Lvl.Warn }
@@ -157,7 +157,6 @@ fun DiagnosticPanel() {
             Spacer(Modifier.height(Space.s))
         }
         item { WhatHappened() }
-        item { DirectPlayCard() }
         items(checks, key = { it.title }) { c -> CheckRow(c) }
         item {
             Spacer(Modifier.height(Space.l))
@@ -172,7 +171,7 @@ fun DiagnosticPanel() {
                     PillButton("Tout copier") {
                         val text = crashes.joinToString("\n\n") { CrashLog.format(it) }
                         ctx.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Plantages Hush", text))
-                        TidalRemote.showToast("Copié : colle-le dans la conversation")
+                        Player.showToast("Copié : colle-le dans la conversation")
                     }
                     PillButton("Effacer", filled = false) { CrashLog.clear(); crashes = emptyList() }
                 }
@@ -287,58 +286,9 @@ private fun WhatHappened() {
                 }
             }
         }
-        // état de l'enchaînement sans blanc
-        val gap = com.theo.remote.TidalRemote.gaplessState()
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "Enchaînement sans blanc : " + when { gap >= 0 -> "actif"; gap == -2 -> "refusé par Tidal"; else -> "pas encore testé" },
-                color = Txt2, fontSize = 13.sp, modifier = Modifier.weight(1f),
-            )
-            if (gap == -2) Text(
-                "Retester", color = Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).bounceClick { com.theo.remote.TidalRemote.resetGapless() }.padding(4.dp),
-            )
-        }
     }
     Spacer(Modifier.height(Space.s))
 }
 
 
-/** Test : Tidal donne-t-il à Hush le son complet (pour jouer sans l'appli Tidal) ? */
-@Composable
-private fun DirectPlayCard() {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    val scope = rememberCoroutineScope()
-    var result by remember { mutableStateOf<String?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    val hasPlayback = com.theo.remote.TidalAuth.scopes().contains("playback")
-    Column(
-        Modifier.fillMaxWidth().glass(Rounded(16), fill = 0.07f, edge = 0.12f).padding(Space.m),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text("Lecture directe (test)", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-        Text(
-            "Vérifie si Tidal donne à Hush le son complet, pour qu'il puisse jouer sans l'appli Tidal. Lance un son avant.",
-            color = Txt2, fontSize = 13.sp, lineHeight = 18.sp,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (!hasPlayback) PillButton("1. Autoriser la lecture", filled = false) {
-                com.theo.remote.TidalAuth.login(ctx, "playback entitlements.read")
-            }
-            PillButton(if (busy) "Test…" else if (hasPlayback) "Tester" else "2. Tester") {
-                if (busy) return@PillButton
-                busy = true
-                scope.launch { result = com.theo.remote.DirectPlay.probe(); busy = false }
-            }
-        }
-        result?.let { r ->
-            Text(r, color = Txt2, fontSize = 11.sp, lineHeight = 15.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
-            PillButton("Copier le résultat", filled = false) {
-                val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
-                cm?.setPrimaryClip(android.content.ClipData.newPlainText("Test lecture directe", r))
-                com.theo.remote.TidalRemote.showToast("Copié : colle-le moi dans la conversation")
-            }
-        }
-    }
-    Spacer(Modifier.height(Space.s))
-}
+/** Test : Spotify donne-t-il à Hush le son complet (pour jouer sans l'appli Spotify) ? */

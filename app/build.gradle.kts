@@ -20,13 +20,11 @@ android {
         versionCode = if (run != null) 100 + run else 10
         versionName = "4.${run ?: 0}"
 
-        // Identifiants de l'API Tidal, lus depuis local.properties (fichier local, jamais partagé)
+        // Identifiant de l'appli Spotify, lu depuis local.properties (fichier local, jamais partagé)
         val local = Properties().apply {
             val f = rootProject.file("local.properties")
             if (f.exists()) f.inputStream().use { load(it) }
         }
-        buildConfigField("String", "TIDAL_CLIENT_ID", "\"${local.getProperty("tidal.clientId", "")}\"")
-        buildConfigField("String", "TIDAL_CLIENT_SECRET", "\"${local.getProperty("tidal.clientSecret", "")}\"")
         // Spotify (connexion PKCE : juste l'identifiant, pas de secret)
         buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"${local.getProperty("spotify.clientId", "")}\"")
     }

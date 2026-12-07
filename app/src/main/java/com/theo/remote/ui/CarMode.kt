@@ -65,7 +65,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.theo.remote.History
-import com.theo.remote.TidalRemote
+import com.theo.remote.Player
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -84,7 +84,7 @@ object CarMode {
 }
 
 @Composable
-fun CarModeScreen(s: TidalRemote.State) {
+fun CarModeScreen(s: Player.State) {
     val t = s.track
     val colors = rememberCoverColors(t?.art)
     val view = LocalView.current
@@ -116,8 +116,8 @@ fun CarModeScreen(s: TidalRemote.State) {
                 detectHorizontalDragGestures(
                     onDragStart = { total = 0f },
                     onDragEnd = {
-                        if (total < -140f) { haptic(); TidalRemote.next() }
-                        else if (total > 140f) { haptic(); TidalRemote.previous() }
+                        if (total < -140f) { haptic(); Player.next() }
+                        else if (total > 140f) { haptic(); Player.previous() }
                     },
                 ) { _, d -> total += d }
             },
@@ -166,7 +166,7 @@ fun CarModeScreen(s: TidalRemote.State) {
 
 /** Petite pochette + titre en très grand + artiste. */
 @Composable
-private fun CarHeader(s: TidalRemote.State) {
+private fun CarHeader(s: Player.State) {
     val t = s.track
     Row(verticalAlignment = Alignment.CenterVertically) {
         Crossfade(targetState = t?.art, animationSpec = tween(400), label = "carCover") { art ->
@@ -174,7 +174,7 @@ private fun CarHeader(s: TidalRemote.State) {
         }
         Spacer(Modifier.width(16.dp))
         AnimatedContent(
-            targetState = (t?.title ?: "Rien en lecture") to (t?.artist ?: "Lance un son dans Tidal"),
+            targetState = (t?.title ?: "Rien en lecture") to (t?.artist ?: "Lance un son dans Spotify"),
             transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(200)) },
             label = "carTitle",
             modifier = Modifier.weight(1f),
@@ -190,7 +190,7 @@ private fun CarHeader(s: TidalRemote.State) {
 
 /** L'énorme pause sur toute la largeur, précédent et suivant en deux gros pavés de verre dessous. */
 @Composable
-private fun CarBigButtons(s: TidalRemote.State, haptic: () -> Unit, modifier: Modifier) {
+private fun CarBigButtons(s: Player.State, haptic: () -> Unit, modifier: Modifier) {
     val playing = rememberSteadyPlaying(s.isPlaying)
     val lyricsOn by CarMode.lyrics.collectAsState()
     if (lyricsOn) {
@@ -198,12 +198,12 @@ private fun CarBigButtons(s: TidalRemote.State, haptic: () -> Unit, modifier: Mo
         Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             InlineLyrics(s, Modifier.weight(1f).fillMaxWidth(), fontSize = 36, centered = true)
             Row(Modifier.fillMaxWidth().height(112.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                CarTile(HI.Prev, "Précédent", Modifier.weight(1f).fillMaxHeight(), corner = 28, iconSize = 56.dp) { haptic(); TidalRemote.previous() }
+                CarTile(HI.Prev, "Précédent", Modifier.weight(1f).fillMaxHeight(), corner = 28, iconSize = 56.dp) { haptic(); Player.previous() }
                 CarTile(
                     if (playing) HI.Pause else HI.Play, if (playing) "Pause" else "Lecture",
                     Modifier.weight(1.3f).fillMaxHeight(), corner = 28, iconSize = 64.dp, strong = true,
-                ) { haptic(); TidalRemote.playPause() }
-                CarTile(HI.Next, "Suivant", Modifier.weight(1f).fillMaxHeight(), corner = 28, iconSize = 56.dp) { haptic(); TidalRemote.next() }
+                ) { haptic(); Player.playPause() }
+                CarTile(HI.Next, "Suivant", Modifier.weight(1f).fillMaxHeight(), corner = 28, iconSize = 56.dp) { haptic(); Player.next() }
             }
         }
         return
@@ -212,10 +212,10 @@ private fun CarBigButtons(s: TidalRemote.State, haptic: () -> Unit, modifier: Mo
         CarTile(
             if (playing) HI.Pause else HI.Play, if (playing) "Pause" else "Lecture",
             Modifier.weight(1f).fillMaxWidth(), corner = 32, iconSize = 88.dp, strong = true,
-        ) { haptic(); TidalRemote.playPause() }
+        ) { haptic(); Player.playPause() }
         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            CarTile(HI.Prev, "Précédent", Modifier.weight(1f).fillMaxHeight(), corner = 28, iconSize = 64.dp) { haptic(); TidalRemote.previous() }
-            CarTile(HI.Next, "Suivant", Modifier.weight(1f).fillMaxHeight(), corner = 28, iconSize = 64.dp) { haptic(); TidalRemote.next() }
+            CarTile(HI.Prev, "Précédent", Modifier.weight(1f).fillMaxHeight(), corner = 28, iconSize = 64.dp) { haptic(); Player.previous() }
+            CarTile(HI.Next, "Suivant", Modifier.weight(1f).fillMaxHeight(), corner = 28, iconSize = 64.dp) { haptic(); Player.next() }
         }
     }
 }
@@ -236,10 +236,10 @@ private fun CarTile(icon: ImageVector, label: String, modifier: Modifier, corner
 
 /** J'aime et Aléatoire, en deux pilules de verre. */
 @Composable
-private fun CarBottomRow(s: TidalRemote.State, haptic: () -> Unit) {
+private fun CarBottomRow(s: Player.State, haptic: () -> Unit) {
     val t = s.track
     val likes by History.likes.collectAsState()
-    val liked = s.tidalFavorite ?: (t != null && likes.contains(History.keyOf(t.title, t.artist)))
+    val liked = s.appLiked ?: (t != null && likes.contains(History.keyOf(t.title, t.artist)))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         CarPill(
             if (liked) HI.Heart else HI.HeartOutline, if (liked) "Aimé" else "J'aime",
@@ -247,7 +247,7 @@ private fun CarBottomRow(s: TidalRemote.State, haptic: () -> Unit) {
         ) { haptic(); t?.let { toggleHeart(s, it) } }
         CarPill(
             HI.Shuffle, "Aléatoire", Modifier.weight(1f), tint = if (s.shuffle) Ok else Txt,
-        ) { haptic(); TidalRemote.toggleShuffle() }
+        ) { haptic(); Player.toggleShuffle() }
         val lyricsOn by CarMode.lyrics.collectAsState()
         CarPill(
             HI.Lyrics, "Paroles", Modifier.weight(1f), tint = if (lyricsOn) Ok else Txt,
@@ -300,7 +300,7 @@ private fun CarTopBar() {
 
 /** Pochette en relief, ombre aux couleurs du son ; elle rétrécit un peu quand c'est en pause. */
 @Composable
-private fun CarCover(s: TidalRemote.State, colors: CoverColors, modifier: Modifier) {
+private fun CarCover(s: Player.State, colors: CoverColors, modifier: Modifier) {
     val playing = rememberSteadyPlaying(s.isPlaying)
     val scale by animateFloatAsState(if (playing) 1f else 0.86f, tween(450), label = "carCoverScale")
     val shape = Rounded(24)
@@ -319,13 +319,13 @@ private fun CarCover(s: TidalRemote.State, colors: CoverColors, modifier: Modifi
 
 /** Titre + artiste à gauche, cœur à droite (comme Apple Music). */
 @Composable
-private fun CarInfo(s: TidalRemote.State, haptic: () -> Unit) {
+private fun CarInfo(s: Player.State, haptic: () -> Unit) {
     val t = s.track
     val likes by History.likes.collectAsState()
-    val liked = s.tidalFavorite ?: (t != null && likes.contains(History.keyOf(t.title, t.artist)))
+    val liked = s.appLiked ?: (t != null && likes.contains(History.keyOf(t.title, t.artist)))
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         AnimatedContent(
-            targetState = (t?.title ?: "Rien en lecture") to (t?.artist ?: "Lance un son dans Tidal"),
+            targetState = (t?.title ?: "Rien en lecture") to (t?.artist ?: "Lance un son dans Spotify"),
             transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(200)) },
             label = "carTitle",
             modifier = Modifier.weight(1f),
@@ -353,7 +353,7 @@ private fun CarInfo(s: TidalRemote.State, haptic: () -> Unit) {
 }
 
 @Composable
-private fun CarProgress(s: TidalRemote.State) {
+private fun CarProgress(s: Player.State) {
     val t = s.track
     val pos = rememberLivePosition(s, intervalMs = 1000)
     val dur = t?.durationMs ?: 0L
@@ -373,16 +373,16 @@ private fun CarProgress(s: TidalRemote.State) {
 
 /** Boutons nus façon Apple Music, mais avec de très grandes zones de toucher. */
 @Composable
-private fun CarControls(s: TidalRemote.State, haptic: () -> Unit, compact: Boolean) {
+private fun CarControls(s: Player.State, haptic: () -> Unit, compact: Boolean) {
     val side = if (compact) 92.dp else 108.dp
     val main = if (compact) 120.dp else 140.dp
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-        CarIcon(HI.Prev, "Précédent", side, 0.66f) { haptic(); TidalRemote.previous() }
+        CarIcon(HI.Prev, "Précédent", side, 0.66f) { haptic(); Player.previous() }
         CarIcon(
             if (rememberSteadyPlaying(s.isPlaying)) HI.Pause else HI.Play,
             "Lecture / pause", main, 0.78f,
-        ) { haptic(); TidalRemote.playPause() }
-        CarIcon(HI.Next, "Suivant", side, 0.66f) { haptic(); TidalRemote.next() }
+        ) { haptic(); Player.playPause() }
+        CarIcon(HI.Next, "Suivant", side, 0.66f) { haptic(); Player.next() }
     }
 }
 

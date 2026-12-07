@@ -19,7 +19,7 @@ import java.net.URL
 import java.net.URLEncoder
 
 /**
- * Import de l'historique Last.fm (les « scrobbles » que Tidal y envoie),
+ * Import de l'historique Last.fm (les « scrobbles » que Spotify y envoie),
  * pour que les stats ne partent pas de zéro.
  */
 object LastFm {

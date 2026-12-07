@@ -63,7 +63,7 @@ object VoiceControl {
     private fun start(ctx: Context) {
         if (!Features.flags.value.voiceControl) return
         if (!canUse(ctx)) {
-            TidalRemote.showToast("Autorise le micro pour Hush (Réglages du téléphone > Applis > Hush)")
+            Player.showToast("Autorise le micro pour Hush (Réglages du téléphone > Applis > Hush)")
             return
         }
         appCtx = ctx.applicationContext
@@ -106,24 +106,24 @@ object VoiceControl {
         val cmd = VoiceCommands.parse(text)
         val label = VoiceCommands.label(cmd)
         _status.value = Status.Heard(text, label)
-        TidalRemote.note("Voix : « $text » → $label")
-        if (cmd !is VoiceCommands.Cmd.Unknown) TidalRemote.showToast(label)
+        Player.note("Voix : « $text » → $label")
+        if (cmd !is VoiceCommands.Cmd.Unknown) Player.showToast(label)
         run(cmd)
         scope.launch { delay(2500); if (_status.value is Status.Heard) _status.value = Status.Idle }
     }
 
     fun run(cmd: VoiceCommands.Cmd) {
         val ctx = appCtx
-        val s = TidalRemote.state.value
+        val s = Player.state.value
         when (cmd) {
-            VoiceCommands.Cmd.Next -> TidalRemote.next("voice")
-            VoiceCommands.Cmd.Prev -> TidalRemote.previous()
-            VoiceCommands.Cmd.Pause -> if (s.isPlaying) TidalRemote.playPause()
-            VoiceCommands.Cmd.Resume -> if (!s.isPlaying) TidalRemote.playPause()
+            VoiceCommands.Cmd.Next -> Player.next("voice")
+            VoiceCommands.Cmd.Prev -> Player.previous()
+            VoiceCommands.Cmd.Pause -> if (s.isPlaying) Player.playPause()
+            VoiceCommands.Cmd.Resume -> if (!s.isPlaying) Player.playPause()
             VoiceCommands.Cmd.Like -> s.track?.let { com.theo.remote.ui.toggleHeart(s, it) }
-            VoiceCommands.Cmd.Shuffle -> TidalRemote.toggleShuffle()
+            VoiceCommands.Cmd.Shuffle -> Player.toggleShuffle()
             VoiceCommands.Cmd.MoreLike -> DjHush.moreOfThis()
-            VoiceCommands.Cmd.Never -> if (DjHush.state.value.on) DjHush.neverThis() else TidalRemote.next("voice")
+            VoiceCommands.Cmd.Never -> if (DjHush.state.value.on) DjHush.neverThis() else Player.next("voice")
             VoiceCommands.Cmd.Dj -> ctx?.let { DjHush.start(it) }
             VoiceCommands.Cmd.VolUp, VoiceCommands.Cmd.VolDown -> ctx?.let {
                 val am = it.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -133,19 +133,19 @@ object VoiceControl {
             is VoiceCommands.Cmd.Playlist -> {
                 val pls = com.theo.remote.ui.PlaylistStore.list.value.orEmpty()
                 val best = pls.map { it to Fuzzy.score(cmd.name, it.name) }.filter { it.second > 0 }.maxByOrNull { it.second }?.first
-                if (best != null) TidalRemote.playPlaylist(best.name, best.id) else TidalRemote.showToast("Pas de playlist « ${cmd.name} »")
+                if (best != null) Player.playPlaylist(best.name, best.id) else Player.showToast("Pas de playlist « ${cmd.name} »")
             }
             is VoiceCommands.Cmd.Play -> scope.launch {
-                val all = runCatching { TidalApi.searchAll(cmd.query) }.getOrNull()
+                val all = runCatching { MusicApi.searchAll(cmd.query) }.getOrNull()
                 val artist = all?.artists?.firstOrNull { Fuzzy.score(cmd.query, it.name) >= 80 }
                 val track = all?.tracks?.firstOrNull()
                 when {
-                    artist != null && (track == null || Fuzzy.score(cmd.query, track.title) < 80) -> TidalRemote.playArtist(artist.name)
-                    track != null -> TidalRemote.play(track)
-                    else -> TidalRemote.showToast("Rien trouvé pour « ${cmd.query} »")
+                    artist != null && (track == null || Fuzzy.score(cmd.query, track.title) < 80) -> Player.playArtist(artist.name)
+                    track != null -> Player.play(track)
+                    else -> Player.showToast("Rien trouvé pour « ${cmd.query} »")
                 }
             }
-            is VoiceCommands.Cmd.Unknown -> TidalRemote.showToast(VoiceCommands.label(cmd))
+            is VoiceCommands.Cmd.Unknown -> Player.showToast(VoiceCommands.label(cmd))
         }
     }
 }

@@ -56,7 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.theo.remote.CrashLog
 import com.theo.remote.Features
-import com.theo.remote.TidalRemote
+import com.theo.remote.Player
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -107,7 +107,7 @@ fun OfflineBanner() {
                 Icon(Icons.Rounded.CloudOff, contentDescription = null, tint = Txt, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    if (f.localFiles) "Hors ligne · tes fichiers locaux restent dispo ›" else "Hors ligne · Tidal reprendra au retour du réseau",
+                    if (f.localFiles) "Hors ligne · tes fichiers locaux restent dispo ›" else "Hors ligne · Spotify reprendra au retour du réseau",
                     color = Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                 )
             }
@@ -122,11 +122,11 @@ object BugReport {
     fun build(context: Context): String {
         val pm = context.packageManager
         val ver = runCatching { pm.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"
-        val tidal = runCatching { pm.getPackageInfo(TidalRemote.TIDAL_PACKAGE, 0).versionName }.getOrNull() ?: "absent"
-        val st = TidalRemote.state.value
+        val spotify = runCatching { pm.getPackageInfo(Player.MUSIC_PACKAGE, 0).versionName }.getOrNull() ?: "absent"
+        val st = Player.state.value
         val sb = StringBuilder()
         sb.appendLine("=== Rapport Hush ===")
-        sb.appendLine("Hush $ver · Tidal $tidal · Android ${android.os.Build.VERSION.RELEASE} · ${android.os.Build.MODEL}")
+        sb.appendLine("Hush $ver · Spotify $spotify · Android ${android.os.Build.VERSION.RELEASE} · ${android.os.Build.MODEL}")
         sb.appendLine("Session : ${st.sessionPackage ?: "aucune"} · connecté ${st.connected} · en lecture ${st.isPlaying} · local ${com.theo.remote.LocalPlayer.active}")
         sb.appendLine("En ligne : ${Net.online.value}")
         sb.appendLine()
@@ -142,7 +142,7 @@ object BugReport {
     fun copy(context: Context) {
         val cm = context.getSystemService(android.content.ClipboardManager::class.java) ?: return
         cm.setPrimaryClip(android.content.ClipData.newPlainText("Rapport Hush", build(context)))
-        TidalRemote.showToast("Rapport copié : colle-le dans ton message")
+        Player.showToast("Rapport copié : colle-le dans ton message")
     }
 }
 
@@ -197,7 +197,7 @@ object SettingsFold {
     fun mostUsed(): List<SettingsIndex.Flag> {
         val flags = SettingsIndex.items.filterIsInstance<SettingsIndex.Flag>()
         val used = flags.filter { (counts[it.title] ?: 0) > 0 }.sortedByDescending { counts[it.title] ?: 0 }
-        val defaults = listOf("Mode économie", "Notification enrichie", "Fichiers locaux", "Ouvrir Tidal avec Hush", "Noir pur (AMOLED)", "Retour haptique")
+        val defaults = listOf("Mode économie", "Notification enrichie", "Fichiers locaux", "Ouvrir Spotify avec Hush", "Noir pur (AMOLED)", "Retour haptique")
         val fill = defaults.mapNotNull { d -> flags.firstOrNull { it.title == d } }
         return (used + fill).distinctBy { it.title }.take(6)
     }

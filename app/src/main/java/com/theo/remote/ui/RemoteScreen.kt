@@ -95,8 +95,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.theo.remote.TidalApi
-import com.theo.remote.TidalRemote
+import com.theo.remote.MusicApi
+import com.theo.remote.Player
 import kotlinx.coroutines.delay
 
 private enum class Tab { Home, Search, Library, Stats, Cards }
@@ -104,8 +104,8 @@ private enum class Sheet { None, Player, Lyrics }
 
 @Composable
 fun RemoteApp() {
-    val s by TidalRemote.state.collectAsState()
-    // 4.0 : « suivant » instantané à l'écran (le prochain son s'affiche avant que Tidal l'ait chargé)
+    val s by Player.state.collectAsState()
+    // 4.0 : « suivant » instantané à l'écran (le prochain son s'affiche avant que Spotify l'ait chargé)
     val preview by com.theo.remote.NextPreview.preview.collectAsState()
     LaunchedEffect(preview) { if (preview != null) { kotlinx.coroutines.delay(6100); com.theo.remote.NextPreview.clear() } }
     val shown = com.theo.remote.NextPreview.display(s, preview)
@@ -119,9 +119,9 @@ fun RemoteApp() {
         com.theo.remote.Features.flags.value.let { if ((it.simpleMode || it.threeTabs) && (tab == Tab.Stats || tab == Tab.Cards)) tab = Tab.Home }
     }
     var sheet by rememberSaveable { mutableStateOf(Sheet.None) }
-    var openPlaylist by remember { mutableStateOf<TidalApi.Playlist?>(null) }
+    var openPlaylist by remember { mutableStateOf<MusicApi.Playlist?>(null) }
     // garde la dernière playlist affichée pendant l'animation de fermeture
-    var shownPlaylist by remember { mutableStateOf<TidalApi.Playlist?>(null) }
+    var shownPlaylist by remember { mutableStateOf<MusicApi.Playlist?>(null) }
     SideEffect { if (openPlaylist != null) shownPlaylist = openPlaylist }
     LaunchedEffect(Unit) { NavEvents.openPlaylistEvents.collect { openPlaylist = it; sheet = Sheet.None } }
     var sheetDrag by remember { mutableFloatStateOf(0f) }
@@ -155,7 +155,7 @@ fun RemoteApp() {
     BackHandler(enabled = safeExit && sheet == Sheet.None && tab == Tab.Home && openPlaylist == null && details.isEmpty()) {
         val now = android.os.SystemClock.elapsedRealtime()
         if (now - exitArmedAt < 2000) { exitArmedAt = 0L; (backCtx as? android.app.Activity)?.moveTaskToBack(true) }
-        else { exitArmedAt = now; TidalRemote.showToast("Refais retour pour quitter Hush") }
+        else { exitArmedAt = now; Player.showToast("Refais retour pour quitter Hush") }
     }
     BackHandler(enabled = sheet != Sheet.None) {
         sheet = if (sheet == Sheet.Lyrics) Sheet.Player else Sheet.None
@@ -264,7 +264,7 @@ fun RemoteApp() {
 
             // mini-lecteur + barre de navigation
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-                val toast by TidalRemote.toast.collectAsState()
+                val toast by Player.toast.collectAsState()
                 var lastToast by remember { mutableStateOf("") }
                 SideEffect { toast?.let { lastToast = it } }
                 AnimatedVisibility(
@@ -284,7 +284,7 @@ fun RemoteApp() {
                     )
                 }
                 // « Annuler » pendant 5 s après une action
-                val undo by TidalRemote.undo.collectAsState()
+                val undo by Player.undo.collectAsState()
                 var lastUndo by remember { mutableStateOf("") }
                 SideEffect { undo?.let { lastUndo = it.label } }
                 AnimatedVisibility(
@@ -293,7 +293,7 @@ fun RemoteApp() {
                     exit = fadeOut(tween(200)) + slideOutVertically { it / 2 },
                     modifier = Modifier.align(Alignment.CenterHorizontally),
                 ) {
-                    BottomBar(undo?.label ?: lastUndo, "Annuler") { TidalRemote.runUndo() }
+                    BottomBar(undo?.label ?: lastUndo, "Annuler") { Player.runUndo() }
                 }
                 // nouvelle version de Hush disponible
                 val update by com.theo.remote.Updater.available.collectAsState()
@@ -447,7 +447,6 @@ fun RemoteApp() {
         CleanupHost()
         WhatsNewHost()
         CrashPromptHost()
-        V2WelcomeHost()
         SetupScreen()
 
         // ajout à une playlist (par-dessus tout)
@@ -481,7 +480,7 @@ private val SoftSpringInt = spring<androidx.compose.ui.unit.IntOffset>(dampingRa
 
 /** Position de lecture mise à jour 2× par seconde. */
 @Composable
-fun rememberLivePosition(s: TidalRemote.State, intervalMs: Long = 250): Long {
+fun rememberLivePosition(s: Player.State, intervalMs: Long = 250): Long {
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     LaunchedEffect(s.advancing, s.positionUpdatedAt, intervalMs) {
         now = SystemClock.elapsedRealtime()
@@ -496,7 +495,7 @@ fun rememberLivePosition(s: TidalRemote.State, intervalMs: Long = 250): Long {
 // ---------------------------------------------------------------- mini-lecteur
 
 @Composable
-private fun MiniPlayer(s: TidalRemote.State, backdrop: Backdrop, onOpen: () -> Unit) {
+private fun MiniPlayer(s: Player.State, backdrop: Backdrop, onOpen: () -> Unit) {
     val t = s.track ?: return
     val pos = rememberLivePosition(s, intervalMs = 1000) // une petite barre : 1 fois par seconde suffit
     val progress = if (t.durationMs > 0) pos.toFloat() / t.durationMs else 0f
@@ -511,13 +510,13 @@ private fun MiniPlayer(s: TidalRemote.State, backdrop: Backdrop, onOpen: () -> U
     val slide = remember { androidx.compose.animation.core.Animatable(0f) }
     val miniScope = rememberCoroutineScope()
     var miniW by remember { androidx.compose.runtime.mutableIntStateOf(1) }
-    // réponse immédiate : le son touché s'affiche tout de suite, sans attendre que Tidal le charge
-    val pendingLaunch = s.launch?.takeIf { it.status == TidalRemote.LaunchStatus.Pending && com.theo.remote.Features.flags.value.instantUi }
+    // réponse immédiate : le son touché s'affiche tout de suite, sans attendre que Spotify le charge
+    val pendingLaunch = s.launch?.takeIf { it.status == Player.LaunchStatus.Pending && com.theo.remote.Features.flags.value.instantUi }
     val shownTitle = pendingLaunch?.expected ?: t.title
     val (subtitle, subColor) = when (s.launch?.status) {
-        TidalRemote.LaunchStatus.Pending -> (pendingLaunch?.artist?.takeIf { it.isNotBlank() }?.let { "$it · lancement…" } ?: "Lancement…") to Txt2
-        TidalRemote.LaunchStatus.OtherVersion -> "Autre version lancée · touche pour réessayer" to Warn
-        TidalRemote.LaunchStatus.NoChange -> "Tidal n'a pas changé de titre" to Ko
+        Player.LaunchStatus.Pending -> (pendingLaunch?.artist?.takeIf { it.isNotBlank() }?.let { "$it · lancement…" } ?: "Lancement…") to Txt2
+        Player.LaunchStatus.OtherVersion -> "Autre version lancée · touche pour réessayer" to Warn
+        Player.LaunchStatus.NoChange -> "Spotify n'a pas changé de titre" to Ko
         else -> t.artist to Txt2
     }
 
@@ -545,10 +544,10 @@ private fun MiniPlayer(s: TidalRemote.State, backdrop: Backdrop, onOpen: () -> U
                                 val toNext = dx < 0
                                 // l'ordre part tout de suite (le son change sans attendre l'animation) ;
                                 // l'écran, lui, laisse d'abord sortir l'ancien son puis montre le nouveau
-                                val before = TidalRemote.state.value.track?.title
-                                if (toNext) TidalRemote.next("glissé sur le mini-lecteur", showPreview = false) else TidalRemote.previous()
+                                val before = Player.state.value.track?.title
+                                if (toNext) Player.next("glissé sur le mini-lecteur", showPreview = false) else Player.previous()
                                 slide.animateTo(if (toNext) -w else w, tween(150))
-                                if (toNext && TidalRemote.state.value.track?.title == before) com.theo.remote.NextPreview.show()
+                                if (toNext && Player.state.value.track?.title == before) com.theo.remote.NextPreview.show()
                                 slide.snapTo(if (toNext) w * 0.5f else -w * 0.5f)
                                 slide.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 320f))
                             }
@@ -608,7 +607,7 @@ private fun MiniPlayer(s: TidalRemote.State, backdrop: Backdrop, onOpen: () -> U
             // le son d'à côté arrive sous ton doigt pendant que tu glisses
             val slideDir by remember { androidx.compose.runtime.derivedStateOf { kotlin.math.sign(slide.value) } }
             val peek = remember(slideDir, t.title, s.queue, s.activeQueueId) {
-                if (slideDir == 0f) null else TidalRemote.peekAdjacent(next = slideDir < 0)
+                if (slideDir == 0f) null else Player.peekAdjacent(next = slideDir < 0)
             }
             Box(Modifier.weight(1f)) {
             Row(
@@ -634,7 +633,7 @@ private fun MiniPlayer(s: TidalRemote.State, backdrop: Backdrop, onOpen: () -> U
                 Text(
                     subtitle, color = subColor, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     // mauvaise version : un tap relance la bonne
-                    modifier = if (s.launch?.status == TidalRemote.LaunchStatus.OtherVersion) Modifier.bounceClick { TidalRemote.retryVersion() } else Modifier,
+                    modifier = if (s.launch?.status == Player.LaunchStatus.OtherVersion) Modifier.bounceClick { Player.retryVersion() } else Modifier,
                 )
             }
             
@@ -657,7 +656,7 @@ private fun MiniPlayer(s: TidalRemote.State, backdrop: Backdrop, onOpen: () -> U
             }
 }
             Box(
-                Modifier.size(48.dp).clip(PillShape).bounceClick(pressedScale = 0.8f) { miniHaptic(); TidalRemote.playPause() },
+                Modifier.size(48.dp).clip(PillShape).bounceClick(pressedScale = 0.8f) { miniHaptic(); Player.playPause() },
                 contentAlignment = Alignment.Center,
             ) {
                 Crossfade(s.isPlaying, label = "miniPlay") { playing ->
@@ -670,7 +669,7 @@ private fun MiniPlayer(s: TidalRemote.State, backdrop: Backdrop, onOpen: () -> U
                 }
             }
             Box(
-                Modifier.size(44.dp).clip(PillShape).bounceClick(pressedScale = 0.8f) { miniHaptic(); TidalRemote.next() },
+                Modifier.size(44.dp).clip(PillShape).bounceClick(pressedScale = 0.8f) { miniHaptic(); Player.next() },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(HI.Next, contentDescription = "Suivant", tint = Txt, modifier = Modifier.size(26.dp))
@@ -938,7 +937,7 @@ private fun BubbleNav(
 // ---------------------------------------------------------------- états « pas prêt »
 
 @Composable
-fun SetupCard(s: TidalRemote.State) {
+fun SetupCard(s: Player.State) {
     val ctx = LocalContext.current
     if (s.hasPermission && s.connected) return
     val shape = Rounded(22)
@@ -947,7 +946,7 @@ fun SetupCard(s: TidalRemote.State) {
             Text("Une autorisation à donner", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
             Text(
-                "Pour piloter Tidal, Android demande l'« accès aux notifications ». Active Hush dans la liste, puis reviens.",
+                "Pour piloter Spotify, Android demande l'« accès aux notifications ». Active Hush dans la liste, puis reviens.",
                 color = Txt2, fontSize = 13.sp, lineHeight = 20.sp,
             )
             Spacer(Modifier.height(16.dp))
@@ -955,14 +954,14 @@ fun SetupCard(s: TidalRemote.State) {
                 ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
         } else {
-            Text("Tidal ne joue rien", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text("Spotify ne joue rien", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
             Text(
-                "Lance un son dans Tidal une fois (même en pause ensuite) : Hush s'y branche tout seul.",
+                "Lance un son dans Spotify une fois (même en pause ensuite) : Hush s'y branche tout seul.",
                 color = Txt2, fontSize = 13.sp, lineHeight = 20.sp,
             )
             Spacer(Modifier.height(16.dp))
-            PillButton("Ouvrir Tidal") { TidalRemote.openTidal(ctx) }
+            PillButton("Ouvrir Spotify") { Player.openSpotify(ctx) }
         }
     }
 }
@@ -983,13 +982,13 @@ fun PillButton(label: String, filled: Boolean = true, onClick: () -> Unit) {
 }
 
 
-/** Lecture/pause « stabilisée » : ignore les micro-pauses de Tidal (chargement, changement de son). */
+/** Lecture/pause « stabilisée » : ignore les micro-pauses de Spotify (chargement, changement de son). */
 @Composable
 fun rememberSteadyPlaying(playing: Boolean): Boolean {
     var shown by remember { mutableStateOf(playing) }
     LaunchedEffect(playing) {
         // le petit délai évite que l'icône clignote entre deux sons, mais pas quand c'est toi qui appuies
-        if (!playing && !TidalRemote.justToggled()) delay(250)
+        if (!playing && !Player.justToggled()) delay(250)
         shown = playing
     }
     return shown

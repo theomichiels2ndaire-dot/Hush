@@ -47,8 +47,8 @@ class HushLockWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         History.init(context)
-        TidalRemote.start(context)
-        val s = TidalRemote.state.value
+        Player.start(context)
+        val s = Player.state.value
         val cover = s.track?.art?.let { Bitmap.createScaledBitmap(it, 120, 120, true) }
         provideContent { Content(s.track?.title, s.track?.artist, s.isPlaying, cover) }
     }

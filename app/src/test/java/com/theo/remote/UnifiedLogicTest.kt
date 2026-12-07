@@ -8,8 +8,8 @@ import org.junit.Test
 
 class UnifiedLogicTest {
     private val srcs = listOf(
-        Src(Origin.Tidal, 1, "Jefe", "Ninho"),
-        Src(Origin.Tidal, 2, "God's Plan", "Drake"),
+        Src(Origin.Spotify, 1, "Jefe", "Ninho"),
+        Src(Origin.Spotify, 2, "God's Plan", "Drake"),
         Src(Origin.Local, 3, "jefe", "Ninho, Jul"),
         Src(Origin.Local, 4, "Démo perso", "Theo"),
         Src(Origin.Found, 5, "Gods plan", "Drake"),
@@ -19,8 +19,8 @@ class UnifiedLogicTest {
     @Test fun mergesSameSongAcrossOrigins() {
         val m = UnifiedLogic.merge(srcs)
         assertEquals(4, m.size)
-        assertEquals(setOf(Origin.Tidal, Origin.Local), m[0].origins)
-        assertEquals(setOf(Origin.Tidal, Origin.Found), m[1].origins)
+        assertEquals(setOf(Origin.Spotify, Origin.Local), m[0].origins)
+        assertEquals(setOf(Origin.Spotify, Origin.Found), m[1].origins)
     }
 
     @Test fun versionsStaySeparate() {

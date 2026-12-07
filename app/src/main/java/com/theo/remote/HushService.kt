@@ -68,9 +68,9 @@ class HushService : Service() {
             kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { runCatching { Backup.autoBackup(app) } }
         }
         LastPlay.init(this)
-        TidalRemote.start(this)
+        Player.start(this)
         watchNotification()
-        // tes playlists Tidal gardées pour le widget et les raccourcis ; widget mis à jour quand ça bouge
+        // tes playlists Spotify gardées pour le widget et les raccourcis ; widget mis à jour quand ça bouge
         scope.launch {
             com.theo.remote.ui.PlaylistStore.list.collect { l -> l?.let { PlaylistPlays.remember(it.map { p -> Triple(p.id, p.name, p.coverUrl) }) } }
         }
@@ -100,15 +100,15 @@ class HushService : Service() {
     /** Notification enrichie : son en cours + boutons, mise à jour quand ça change. */
     private fun watchNotification() {
         scope.launch {
-            kotlinx.coroutines.flow.combine(TidalRemote.state, Features.flags) { st, f ->
-                listOf(f.richNotif, f.mediaCard, f.statusPill, st.track?.title, st.track?.artist, st.isPlaying, st.tidalFavorite, st.shuffle, st.track?.art?.let { System.identityHashCode(it) })
+            kotlinx.coroutines.flow.combine(Player.state, Features.flags) { st, f ->
+                listOf(f.richNotif, f.mediaCard, f.statusPill, st.track?.title, st.track?.artist, st.isPlaying, st.appLiked, st.shuffle, st.track?.art?.let { System.identityHashCode(it) })
             }.distinctUntilChanged().collect {
                 runCatching { getSystemService(NotificationManager::class.java).notify(ID, buildNotification()) }
             }
         }
         // carte lecteur : position, durée, pochette, cœur et aléatoire tenus à jour
         scope.launch {
-            kotlinx.coroutines.flow.combine(TidalRemote.state, Features.flags) { st, f -> st to f }.collect { (st, f) ->
+            kotlinx.coroutines.flow.combine(Player.state, Features.flags) { st, f -> st to f }.collect { (st, f) ->
                 runCatching { syncSession(st, f.richNotif && f.mediaCard) }
             }
         }
@@ -134,8 +134,8 @@ class HushService : Service() {
 
     private fun mediaSession(): android.media.session.MediaSession = session ?: android.media.session.MediaSession(this, "Hush").also { ms ->
         ms.setCallback(object : android.media.session.MediaSession.Callback() {
-            override fun onPlay() { if (!TidalRemote.state.value.isPlaying) TidalRemote.playPause() }
-            override fun onPause() { if (TidalRemote.state.value.isPlaying) TidalRemote.playPause() }
+            override fun onPlay() { if (!Player.state.value.isPlaying) Player.playPause() }
+            override fun onPause() { if (Player.state.value.isPlaying) Player.playPause() }
             override fun onSkipToNext() {
                 // qui envoie ce « suivant » ? (écouteurs, notification, montre, voiture…) : noté dans le rapport
                 val who = if (android.os.Build.VERSION.SDK_INT >= 28) runCatching { ms.currentControllerInfo?.packageName }.getOrNull() ?: "?" else "?"
@@ -151,25 +151,25 @@ class HushService : Service() {
                     (Features.flags.value.ghostGuard && QueueLogic.isGhostSkip(list, now, screenOn))) {
                     if (now >= (ghostBlockedUntil[who] ?: 0L)) {
                         ghostBlockedUntil[who] = now + 60_000
-                        TidalRemote.showToast("Sauts automatiques bloqués")
+                        Player.showToast("Sauts automatiques bloqués")
                     }
                     Diag.add(Diag.Kind.GhostSkip, "source : $who")
                     return
                 }
                 list.add(now); while (list.size > 5) list.removeAt(0)
-                TidalRemote.next("bouton casque ou notification · $who")
+                Player.next("bouton casque ou notification · $who")
             }
             override fun onSkipToPrevious() {
                 val who = if (android.os.Build.VERSION.SDK_INT >= 28) runCatching { ms.currentControllerInfo?.packageName }.getOrNull() ?: "?" else "?"
                 if (Features.flags.value.ignoreOrbite && who.startsWith("com.theo.orbite") && !orbiteAllowed()) { Diag.add(Diag.Kind.GhostSkip, "Orbite (rafale ignorée)"); return }
-                TidalRemote.previous()
+                Player.previous()
             }
-            override fun onSeekTo(pos: Long) = TidalRemote.seekTo(pos)
+            override fun onSeekTo(pos: Long) = Player.seekTo(pos)
             override fun onCustomAction(action: String, extras: android.os.Bundle?) {
-                val s = TidalRemote.state.value
+                val s = Player.state.value
                 when (action) {
                     CA_HEART -> s.track?.let { com.theo.remote.ui.toggleHeart(s, it) }
-                    CA_SHUFFLE -> TidalRemote.toggleShuffle()
+                    CA_SHUFFLE -> Player.toggleShuffle()
                 }
             }
         })
@@ -179,7 +179,7 @@ class HushService : Service() {
         session = ms
     }
 
-    private fun syncSession(st: TidalRemote.State, on: Boolean) {
+    private fun syncSession(st: Player.State, on: Boolean) {
         val t = st.track
         if (!on || t == null) {
             session?.let { it.isActive = false; it.release() }
@@ -199,7 +199,7 @@ class HushService : Service() {
                     .build()
             )
         }
-        val liked = st.tidalFavorite ?: History.isLiked(t.title, t.artist)
+        val liked = st.appLiked ?: History.isLiked(t.title, t.artist)
         val updated = if (st.positionUpdatedAt > 0) st.positionUpdatedAt else android.os.SystemClock.elapsedRealtime()
         ms.setPlaybackState(
             PS.Builder()
@@ -224,7 +224,7 @@ class HushService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        TidalRemote.start(this)
+        Player.start(this)
         return START_STICKY
     }
 
@@ -251,14 +251,14 @@ class HushService : Service() {
             Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE,
         )
-        val st = TidalRemote.state.value
+        val st = Player.state.value
         val t = st.track
         if (Features.flags.value.richNotif && t != null) {
             fun action(icon: Int, label: String, what: String, req: Int) = Notification.Action.Builder(
                 android.graphics.drawable.Icon.createWithResource(this, icon), label,
                 PendingIntent.getBroadcast(this, req, Intent(this, NotifActionReceiver::class.java).setAction(what), PendingIntent.FLAG_IMMUTABLE),
             ).build()
-            val liked = st.tidalFavorite ?: History.isLiked(t.title, t.artist)
+            val liked = st.appLiked ?: History.isLiked(t.title, t.artist)
             return Notification.Builder(this, RICH)
                 .setSmallIcon(R.drawable.ic_notif)
                 .setContentTitle(t.title)
@@ -314,14 +314,14 @@ class HushService : Service() {
 class NotifActionReceiver : android.content.BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         History.init(context)
-        TidalRemote.start(context)
+        Player.start(context)
         when (intent.action) {
-            PREV -> TidalRemote.previous()
-            PLAY -> TidalRemote.playPause()
-            NEXT -> TidalRemote.next("notification")
-            SHUFFLE -> TidalRemote.toggleShuffle()
+            PREV -> Player.previous()
+            PLAY -> Player.playPause()
+            NEXT -> Player.next("notification")
+            SHUFFLE -> Player.toggleShuffle()
             HEART -> {
-                val s = TidalRemote.state.value
+                val s = Player.state.value
                 s.track?.let { com.theo.remote.ui.toggleHeart(s, it) }
             }
         }

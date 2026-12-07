@@ -39,7 +39,7 @@ object OrbiteBridge {
         started = true
         val ctx = context.applicationContext
         scope.launch {
-            TidalRemote.state
+            Player.state
                 .map { s -> Triple(s.track?.let { it.title + "|" + it.artist + "|" + System.identityHashCode(it.art) }, s.isPlaying, s.positionMs / 5000) }
                 .distinctUntilChanged()
                 .debounce(250)
@@ -53,7 +53,7 @@ object OrbiteBridge {
 
     fun send(ctx: Context) {
         if (!installed(ctx)) return
-        val s = TidalRemote.state.value
+        val s = Player.state.value
         val t = s.track
         val i = Intent(ACTION_NOW).setPackage(ORBITE)
             .putExtra("title", t?.title)
@@ -84,19 +84,19 @@ object OrbiteBridge {
     /** Une commande venue d'Orbite. */
     fun command(ctx: Context, cmd: String?) {
         if (!Features.flags.value.orbiteBridge) return
-        val s = TidalRemote.state.value
+        val s = Player.state.value
         when (cmd) {
-            "toggle" -> TidalRemote.playPause()
-            "play" -> if (!s.isPlaying) TidalRemote.playPause()
-            "pause" -> if (s.isPlaying) TidalRemote.playPause()
+            "toggle" -> Player.playPause()
+            "play" -> if (!s.isPlaying) Player.playPause()
+            "pause" -> if (s.isPlaying) Player.playPause()
             "next" -> {
                 // un seul « suivant » toutes les 1,5 s : plus de sauts en rafale
                 val now = System.currentTimeMillis()
                 if (now - lastNextAt < 1500) { Diag.add(Diag.Kind.GhostSkip, "Orbite : suivant en double ignoré"); return }
                 lastNextAt = now
-                TidalRemote.next("orbite")
+                Player.next("orbite")
             }
-            "prev" -> TidalRemote.previous()
+            "prev" -> Player.previous()
             "like" -> s.track?.let { com.theo.remote.ui.toggleHeart(s, it) }
         }
         send(ctx)
@@ -109,7 +109,7 @@ class OrbiteCommandReceiver : BroadcastReceiver() {
         if (intent.action != OrbiteBridge.ACTION_CMD) return
         val cmd = intent.getStringExtra("cmd")
         kotlinx.coroutines.MainScope().launch {
-            History.init(context); TidalRemote.start(context)
+            History.init(context); Player.start(context)
             OrbiteBridge.command(context, cmd)
         }
     }

@@ -29,12 +29,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.theo.remote.TidalApi
+import com.theo.remote.MusicApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONObject
 
-/** Dossiers de playlists (rangés dans Hush : Tidal ne connaît pas les dossiers de ses playlists). */
+/** Dossiers de playlists (rangés dans Hush : Spotify ne connaît pas les dossiers de ses playlists). */
 object PlaylistFolders {
     /** id de playlist → nom du dossier */
     private val _map = MutableStateFlow<Map<String, String>>(emptyMap())
@@ -42,7 +42,7 @@ object PlaylistFolders {
     /** dossier affiché dans la Biblio (null = tout) */
     val selected = MutableStateFlow<String?>(null)
     /** playlist dont on choisit le dossier (appui long) */
-    val editing = MutableStateFlow<TidalApi.Playlist?>(null)
+    val editing = MutableStateFlow<MusicApi.Playlist?>(null)
     private var prefs: android.content.SharedPreferences? = null
 
     fun init(context: Context) {

@@ -12,7 +12,7 @@ import kotlinx.coroutines.launch
 private val spScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
 /** Lance une commande Spotify en arrière-plan ; en cas d'échec, un message clair. */
-internal fun TidalRemote.sp(label: String, block: suspend () -> Unit) {
+internal fun Player.sp(label: String, block: suspend () -> Unit) {
     clearContext()
     cancelLaunch()
     Speed.start("lancement")
@@ -33,51 +33,51 @@ internal suspend fun spFind(title: String, artist: String): String? {
     return (res.firstOrNull { QueueLogic.isRightSong(it.title, it.artistLine, title, artist) } ?: res.firstOrNull())?.id
 }
 
-fun TidalRemote.spPlayTrack(id: String, label: String) = sp("« $label » lancé") { SpotifyApi.playTracks(listOf(id)) }
+fun Player.spPlayTrack(id: String, label: String) = sp("« $label » lancé") { SpotifyApi.playTracks(listOf(id)) }
 
-fun TidalRemote.spPlayTitle(title: String, artist: String) = sp("« $title » lancé") {
-    val id = spFind(title, artist) ?: throw TidalApi.ApiException("« $title » introuvable sur Spotify")
+fun Player.spPlayTitle(title: String, artist: String) = sp("« $title » lancé") {
+    val id = spFind(title, artist) ?: throw MusicApi.ApiException("« $title » introuvable sur Spotify")
     SpotifyApi.playTracks(listOf(id))
 }
 
 /** Une liste (titre, artiste) jouée à la suite par Spotify (on cherche chaque son, 30 au plus). */
-fun TidalRemote.spPlayList(list: List<Pair<String, String>>) = sp("Liste lancée") {
+fun Player.spPlayList(list: List<Pair<String, String>>) = sp("Liste lancée") {
     val ids = list.take(30).mapNotNull { (t, a) -> spFind(t, a) }
-    if (ids.isEmpty()) throw TidalApi.ApiException("Aucun de ces sons sur Spotify")
+    if (ids.isEmpty()) throw MusicApi.ApiException("Aucun de ces sons sur Spotify")
     SpotifyApi.playTracks(ids)
 }
 
-fun TidalRemote.spPlayPlaylist(name: String, id: String?, startTrackId: String? = null, shuffle: Boolean? = null) = sp("Playlist « $name » lancée") {
+fun Player.spPlayPlaylist(name: String, id: String?, startTrackId: String? = null, shuffle: Boolean? = null) = sp("Playlist « $name » lancée") {
     val pid = id ?: com.theo.remote.ui.PlaylistStore.list.value.orEmpty().firstOrNull { QueueLogic.norm(it.name) == QueueLogic.norm(name) }?.id
-        ?: throw TidalApi.ApiException("Playlist « $name » introuvable sur Spotify")
+        ?: throw MusicApi.ApiException("Playlist « $name » introuvable sur Spotify")
     shuffle?.let { runCatching { SpotifyApi.shuffle(it) } }
     SpotifyApi.playContext("spotify:playlist:$pid", startTrackId)
     appContext?.getSharedPreferences("hush", android.content.Context.MODE_PRIVATE)?.edit()?.putString("lastPlaylistName", name)?.apply()
 }
 
 /** Ma musique = tes « Titres likés » Spotify, lus comme une playlist. */
-fun TidalRemote.spPlayLiked(shuffle: Boolean, startTrackId: String? = null) = sp("Titres likés lancés") {
+fun Player.spPlayLiked(shuffle: Boolean, startTrackId: String? = null) = sp("Titres likés lancés") {
     runCatching { SpotifyApi.shuffle(shuffle && startTrackId == null) }
     SpotifyApi.playContext(SpotifyApi.likedContext(), startTrackId)
 }
 
-fun TidalRemote.spPlayAlbum(title: String, artist: String, id: String?) = sp("Album « $title » lancé") {
-    val aid = id?.takeIf { Svc.isSpotifyId(it) } ?: SpotifyApi.findAlbum(title, artist)?.id
-        ?: throw TidalApi.ApiException("Album introuvable sur Spotify")
+fun Player.spPlayAlbum(title: String, artist: String, id: String?) = sp("Album « $title » lancé") {
+    val aid = id?.takeIf { SpotifyApi.isId(it) } ?: SpotifyApi.findAlbum(title, artist)?.id
+        ?: throw MusicApi.ApiException("Album introuvable sur Spotify")
     SpotifyApi.playContext("spotify:album:$aid")
 }
 
-fun TidalRemote.spPlayArtist(name: String) = sp("Artiste « $name » lancé") {
-    val a = SpotifyApi.findArtist(name) ?: throw TidalApi.ApiException("$name introuvable sur Spotify")
+fun Player.spPlayArtist(name: String) = sp("Artiste « $name » lancé") {
+    val a = SpotifyApi.findArtist(name) ?: throw MusicApi.ApiException("$name introuvable sur Spotify")
     SpotifyApi.playContext("spotify:artist:${a.id}")
 }
 
 /** « À suivre » : directement dans la file de Spotify (plus de lancements un par un). */
-fun TidalRemote.spQueue(list: List<TidalApi.Result>) {
+fun Player.spQueue(list: List<MusicApi.Result>) {
     spScope.launch {
         var ok = 0
         for (r in list.take(20)) {
-            val id = if (Svc.isSpotifyId(r.id)) r.id else spFind(r.title, r.artistLine)
+            val id = if (SpotifyApi.isId(r.id)) r.id else spFind(r.title, r.artistLine)
             if (id != null && runCatching { SpotifyApi.queue(id) }.isSuccess) ok++
         }
         showToast(
@@ -90,19 +90,19 @@ fun TidalRemote.spQueue(list: List<TidalApi.Result>) {
     }
 }
 
-fun TidalRemote.spShuffle(on: Boolean) {
+fun Player.spShuffle(on: Boolean) {
     spScope.launch { runCatching { SpotifyApi.shuffle(on) }.onFailure { showToast(it.message ?: "Spotify ne répond pas") } }
 }
 
 /** J'aime / je n'aime plus le son en cours (dans tes « Titres likés »). */
-fun TidalRemote.spToggleLike(): Boolean {
+fun Player.spToggleLike(): Boolean {
     val mid = controller?.metadata?.getString(android.media.MediaMetadata.METADATA_KEY_MEDIA_ID).orEmpty()
-    val id = mid.substringAfterLast(":").takeIf { Svc.isSpotifyId(it) } ?: return false
-    val on = _state.value.tidalFavorite != true
-    _state.value = _state.value.copy(tidalFavorite = on)
+    val id = mid.substringAfterLast(":").takeIf { SpotifyApi.isId(it) } ?: return false
+    val on = _state.value.appLiked != true
+    _state.value = _state.value.copy(appLiked = on)
     spScope.launch {
         runCatching { SpotifyApi.like(id, on) }.onFailure {
-            _state.value = _state.value.copy(tidalFavorite = !on)
+            _state.value = _state.value.copy(appLiked = !on)
             showToast(it.message ?: "Spotify ne répond pas")
         }
     }

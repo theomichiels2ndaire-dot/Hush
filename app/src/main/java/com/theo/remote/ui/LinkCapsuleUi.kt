@@ -37,8 +37,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.theo.remote.SharedLink
-import com.theo.remote.TidalApi
-import com.theo.remote.TidalRemote
+import com.theo.remote.MusicApi
+import com.theo.remote.Player
 import com.theo.remote.TimeCapsule
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -46,7 +46,7 @@ import java.util.Locale
 
 // ---------------------------------------------------------------- lien partagé depuis une autre appli
 
-/** Fenêtre « Trouvé sur Tidal » après un « Partager → Hush ». */
+/** Fenêtre « Trouvé sur Spotify » après un « Partager → Hush ». */
 @Composable
 fun SharedLinkSheet() {
     val ui by SharedLink.ui.collectAsState()
@@ -59,11 +59,11 @@ fun SharedLinkSheet() {
             Text("Depuis ${u.source}" + (u.how?.let { " · $it" } ?: ""), color = Txt2, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             when {
                 u.loading -> {
-                    Text("Recherche sur Tidal…", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Recherche sur Spotify…", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
                     SkeletonList(2)
                 }
                 u.best == null -> {
-                    Text(u.error ?: "Pas trouvé sur Tidal", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(u.error ?: "Pas trouvé sur Spotify", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
                     Text(u.asked, color = Txt2, fontSize = 13.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
                     PlatformChips(u)
                     PillButton("Fermer", filled = false) { SharedLink.close() }
@@ -79,8 +79,8 @@ fun SharedLinkSheet() {
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PillButton("Lire") { TidalRemote.play(r); SharedLink.close() }
-                        PillButton("À la file", filled = false) { TidalRemote.addToQueue(r); TidalRemote.showToast("Ajouté à la file"); SharedLink.close() }
+                        PillButton("Lire") { Player.play(r); SharedLink.close() }
+                        PillButton("À la file", filled = false) { Player.addToQueue(r); Player.showToast("Ajouté à la file"); SharedLink.close() }
                         PillButton("Playlist", filled = false) { PlaylistEdit.pick(listOf(r)); SharedLink.close() }
                     }
                     PlatformChips(u)
@@ -117,7 +117,7 @@ private fun PlatformChips(u: SharedLink.Ui) {
 }
 
 @Composable
-private fun OtherRow(r: TidalApi.Result, onClick: () -> Unit) {
+private fun OtherRow(r: MusicApi.Result, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).bounceClick(pressedScale = 0.98f, onClick = onClick).padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -206,7 +206,7 @@ fun CapsuleRevealDialog() {
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PillButton("Fermer") { close() }
-                PillButton("Le renvoyer dans 1 an", filled = false) { TimeCapsule.again(cap); TidalRemote.showToast("Il ressortira dans un an"); close() }
+                PillButton("Le renvoyer dans 1 an", filled = false) { TimeCapsule.again(cap); Player.showToast("Il ressortira dans un an"); close() }
             }
         }
     }

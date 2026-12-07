@@ -39,7 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.theo.remote.History
-import com.theo.remote.TidalRemote
+import com.theo.remote.Player
 import com.theo.remote.VoiceControl
 import kotlinx.coroutines.delay
 
@@ -47,7 +47,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun LockPlayerScreen(onUnlock: () -> Unit, onClose: () -> Unit) {
     val ctx = LocalContext.current
-    val s by TidalRemote.state.collectAsState()
+    val s by Player.state.collectAsState()
     val t = s.track
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(5_000) } }
@@ -55,7 +55,7 @@ fun LockPlayerScreen(onUnlock: () -> Unit, onClose: () -> Unit) {
     var drag by remember { mutableFloatStateOf(0f) }
     val lift by animateFloatAsState(drag, label = "lift")
     val likes by History.likes.collectAsState()
-    val liked = t != null && (s.tidalFavorite ?: likes.contains(History.keyOf(t.title, t.artist)))
+    val liked = t != null && (s.appLiked ?: likes.contains(History.keyOf(t.title, t.artist)))
     val voice by VoiceControl.status.collectAsState()
 
     Box(
@@ -92,12 +92,12 @@ fun LockPlayerScreen(onUnlock: () -> Unit, onClose: () -> Unit) {
 
             // gros boutons
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                LockButton(HI.Prev, "Précédent", Modifier.weight(1f)) { TidalRemote.previous() }
+                LockButton(HI.Prev, "Précédent", Modifier.weight(1f)) { Player.previous() }
                 Box(
-                    Modifier.weight(1.3f).height(84.dp).clip(Rounded(24)).background(Color.White).bounceClick(pressedScale = 0.95f) { TidalRemote.playPause() },
+                    Modifier.weight(1.3f).height(84.dp).clip(Rounded(24)).background(Color.White).bounceClick(pressedScale = 0.95f) { Player.playPause() },
                     contentAlignment = Alignment.Center,
                 ) { Icon(if (s.isPlaying) HI.Pause else HI.Play, contentDescription = if (s.isPlaying) "Pause" else "Lecture", tint = Color.Black, modifier = Modifier.size(40.dp)) }
-                LockButton(HI.Next, "Suivant", Modifier.weight(1f)) { TidalRemote.next("lock") }
+                LockButton(HI.Next, "Suivant", Modifier.weight(1f)) { Player.next("lock") }
             }
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

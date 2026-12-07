@@ -86,14 +86,14 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.theo.remote.History
-import com.theo.remote.TidalRemote
+import com.theo.remote.Player
 
 /**
  * Lecteur « verre » (option) : la pochette bord à bord en haut, un grand panneau de verre posé dessus,
  * les commandes en gouttes et la progression dans un tube de verre rempli de liquide.
  */
 @Composable
-internal fun GlassMixPlayer(s: TidalRemote.State, onClose: () -> Unit, onLyrics: () -> Unit) {
+internal fun GlassMixPlayer(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
     val openDetail = LocalOpenDetail.current
     val ctx = LocalContext.current
     val t = s.track
@@ -127,7 +127,7 @@ internal fun GlassMixPlayer(s: TidalRemote.State, onClose: () -> Unit, onLyrics:
                         detectHorizontalDragGestures(
                             onDragStart = { total = 0f },
                             onDragEnd = {
-                                if (total < -120f) { haptic(); TidalRemote.next() } else if (total > 120f) { haptic(); TidalRemote.previous() }
+                                if (total < -120f) { haptic(); Player.next() } else if (total > 120f) { haptic(); Player.previous() }
                             },
                         ) { _, d -> total += d }
                     },
@@ -225,7 +225,7 @@ internal fun GlassMixPlayer(s: TidalRemote.State, onClose: () -> Unit, onLyrics:
                         }
                     }
                     Spacer(Modifier.width(12.dp))
-                    HeartButton(s.tidalFavorite ?: liked) { t?.let { toggleHeart(s, it) } }
+                    HeartButton(s.appLiked ?: liked) { t?.let { toggleHeart(s, it) } }
                 }
 
                 MixLyrics(s, onLyrics)
@@ -234,7 +234,7 @@ internal fun GlassMixPlayer(s: TidalRemote.State, onClose: () -> Unit, onLyrics:
                 Spacer(Modifier.height(16.dp))
                 val progress = dragPos ?: if (duration > 0) pos.toFloat() / duration else 0f
                 val onChange: (Float) -> Unit = { dragPos = it }
-                val onFinished: (Float) -> Unit = { v -> TidalRemote.seekTo((v * duration).toLong()); dragPos = null }
+                val onFinished: (Float) -> Unit = { v -> Player.seekTo((v * duration).toLong()); dragPos = null }
                 if (flags.glassTube) GlassTube(progress, tint, onChange, onFinished, enabled = duration > 0)
                 else WavyBar(value = progress, playing = s.isPlaying, onChange = onChange, onFinished = onFinished, enabled = duration > 0)
                 val shownPos = dragPos?.let { (it * duration).toLong() } ?: pos
@@ -247,13 +247,13 @@ internal fun GlassMixPlayer(s: TidalRemote.State, onClose: () -> Unit, onLyrics:
                 // commandes en gouttes
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    Drop(62.dp, "Précédent", onClick = { TidalRemote.previous() }) {
+                    Drop(62.dp, "Précédent", onClick = { Player.previous() }) {
                         Icon(HI.Prev, contentDescription = null, tint = Txt, modifier = Modifier.size(32.dp))
                     }
                     Spacer(Modifier.width(24.dp))
                     MilkPlay(s.isPlaying, colors)
                     Spacer(Modifier.width(24.dp))
-                    Drop(62.dp, "Suivant", onClick = { TidalRemote.next() }) {
+                    Drop(62.dp, "Suivant", onClick = { Player.next() }) {
                         Icon(HI.Next, contentDescription = null, tint = Txt, modifier = Modifier.size(32.dp))
                     }
                 }
@@ -270,7 +270,7 @@ internal fun GlassMixPlayer(s: TidalRemote.State, onClose: () -> Unit, onLyrics:
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Tool(HI.Lyrics, "Paroles", active = false, onClick = onLyrics)
-                    Tool(HI.Shuffle, if (s.shuffle) "Désactiver l'aléatoire" else "Lecture aléatoire", active = s.shuffle) { TidalRemote.toggleShuffle() }
+                    Tool(HI.Shuffle, if (s.shuffle) "Désactiver l'aléatoire" else "Lecture aléatoire", active = s.shuffle) { Player.toggleShuffle() }
                     if (flags.ratings) Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { QuickRateStar(t?.title, t?.artist) }
                     if (flags.bass) Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { BassButton() }
                     Tool(HI.Queue, "File d'attente", active = showQueue) { showQueue = !showQueue }
@@ -333,7 +333,7 @@ private fun MilkPlay(playing: Boolean, colors: CoverColors) {
                 drawRect(Brush.verticalGradient(0.6f to Color.Transparent, 1f to colors.a.copy(alpha = 0.28f)))
             }
             .border(1.dp, Color.White.copy(alpha = 0.9f), shape)
-            .bounceClick(pressedScale = 0.84f) { haptic(); TidalRemote.playPause() },
+            .bounceClick(pressedScale = 0.84f) { haptic(); Player.playPause() },
         contentAlignment = Alignment.Center,
     ) {
         AnimatedContent(
@@ -414,7 +414,7 @@ private fun GlassTube(value: Float, tint: Color, onChange: (Float) -> Unit, onFi
 
 /** Les paroles en direct dans le panneau ; toucher pour les ouvrir en grand. */
 @Composable
-private fun MixLyrics(s: TidalRemote.State, onOpen: () -> Unit) {
+private fun MixLyrics(s: Player.State, onOpen: () -> Unit) {
     val t = s.track ?: return
     var lyrics by remember(t.title, t.artist) { mutableStateOf<com.theo.remote.Lyrics.Result?>(null) }
     LaunchedEffect(t.title, t.artist) { lyrics = com.theo.remote.Lyrics.fetch(t.title, t.artist, t.album, t.durationMs) }

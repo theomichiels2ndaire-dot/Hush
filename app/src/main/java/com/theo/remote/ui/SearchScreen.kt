@@ -67,27 +67,27 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.theo.remote.TidalApi
-import com.theo.remote.TidalRemote
+import com.theo.remote.MusicApi
+import com.theo.remote.Player
 import kotlinx.coroutines.launch
 
 // gardés en mémoire quand on change d'onglet
-private var lastResults: List<TidalApi.Result> = emptyList()
-private var lastArtists: List<TidalApi.Artist> = emptyList()
-private var lastAlbums: List<TidalApi.Album> = emptyList()
-private var lastPlaylists: List<TidalApi.Playlist> = emptyList()
+private var lastResults: List<MusicApi.Result> = emptyList()
+private var lastArtists: List<MusicApi.Artist> = emptyList()
+private var lastAlbums: List<MusicApi.Album> = emptyList()
+private var lastPlaylists: List<MusicApi.Playlist> = emptyList()
 private var lastLyrics: List<com.theo.remote.Lyrics.Match> = emptyList()
 
 /** Dernières recherches gardées en mémoire : revenir en arrière (effacer une lettre) est instantané. */
-private val searchCache = object : LinkedHashMap<String, TidalApi.SearchAll>(32, 0.75f, true) {
-    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, TidalApi.SearchAll>?) = size > 30
+private val searchCache = object : LinkedHashMap<String, MusicApi.SearchAll>(32, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, MusicApi.SearchAll>?) = size > 30
 }
 
 /** Oublie la dernière recherche : en revenant sur l'onglet, on retombe sur l'historique. */
 internal fun resetSearch() { lastResults = emptyList(); lastArtists = emptyList(); lastAlbums = emptyList(); lastPlaylists = emptyList(); lastLyrics = emptyList() }
 
 @Composable
-fun SearchScreen(s: TidalRemote.State) {
+fun SearchScreen(s: Player.State) {
     var query by rememberSaveable { mutableStateOf("") }
     var results by remember { mutableStateOf(lastResults) }
     var artists by remember { mutableStateOf(lastArtists) }
@@ -106,10 +106,10 @@ fun SearchScreen(s: TidalRemote.State) {
     val sctx = LocalContext.current
     LaunchedEffect(Unit) { SearchPicks.init(sctx) }
     val picks by SearchPicks.list.collectAsState()
-    fun playFromSearch(r: TidalApi.Result) {
+    fun playFromSearch(r: MusicApi.Result) {
         History.addSearchTrack(r)
         SearchPicks.track(r)
-        TidalRemote.play(r)
+        Player.play(r)
     }
 
     var autoPlay by remember { mutableStateOf(false) }
@@ -119,7 +119,7 @@ fun SearchScreen(s: TidalRemote.State) {
         val q = query.trim()
         if (q.length < 2 || !searched) emptyList()
         else if (com.theo.remote.Features.flags.value.unifiedLibrary)
-            // bibliothèque unifiée : tes fichiers sont cherchés comme Tidal, fautes de frappe comprises
+            // bibliothèque unifiée : tes fichiers sont cherchés comme Spotify, fautes de frappe comprises
             localAll.asSequence().map { it to com.theo.remote.Fuzzy.score(q, it.title + " " + it.artist + " " + it.album) }
                 .filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first }.take(20).toList()
         else localAll.filter { it.title.contains(q, true) || it.artist.contains(q, true) || it.album.contains(q, true) }.take(20)
@@ -178,18 +178,18 @@ fun SearchScreen(s: TidalRemote.State) {
         }
         searchJob = scope.launch {
             try {
-                var all = TidalApi.searchAll(q)
+                var all = MusicApi.searchAll(q)
                 if (query.trim() != q) { loading = false; return@launch } // tu as continué à taper : résultat périmé
                 // faute de frappe sur un nom que tu écoutes (« drak ») : on cherche le bon nom
                 if (smart) {
                     val vocab = heard.asSequence().flatMap { sequenceOf(it.artist, it.title) }.take(4000).toList()
                     val fixed = com.theo.remote.Fuzzy.correct(q, vocab)
                     val exactArtist = all.artists.any { com.theo.remote.Fuzzy.norm(it.name) == com.theo.remote.Fuzzy.norm(q) }
-                    // Tidal a déjà trouvé ce que tu as tapé (titre ou artiste qui correspond) : on ne corrige rien
+                    // Spotify a déjà trouvé ce que tu as tapé (titre ou artiste qui correspond) : on ne corrige rien
                     val goodHit = all.tracks.take(5).any { com.theo.remote.Fuzzy.score(q, it.fullTitle + " " + it.artistLine) >= 80 } ||
                         all.artists.take(3).any { com.theo.remote.Fuzzy.score(q, it.name) >= 80 }
                     if (fixed != null && !exactArtist && !goodHit) {
-                        val better = runCatching { TidalApi.searchAll(fixed) }.getOrNull()
+                        val better = runCatching { MusicApi.searchAll(fixed) }.getOrNull()
                         if (query.trim() != q) { loading = false; return@launch }
                         if (better != null && (better.tracks.isNotEmpty() || better.artists.isNotEmpty())) {
                             all = better; correctedFrom = q; correctedTo = fixed
@@ -248,7 +248,7 @@ fun SearchScreen(s: TidalRemote.State) {
             .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "fr-FR")
             .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Dis un son ou un artiste… (« mets du Jok'Air »)")
-        runCatching { voice.launch(i) }.onFailure { TidalRemote.showToast("Pas de reconnaissance vocale sur ce téléphone") }
+        runCatching { voice.launch(i) }.onFailure { Player.showToast("Pas de reconnaissance vocale sur ce téléphone") }
     }
 
     val searchList = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -379,7 +379,7 @@ fun SearchScreen(s: TidalRemote.State) {
                             searchJob?.cancel()
                             loading = true
                             searchJob = scope.launch {
-                                runCatching { TidalApi.searchAll(from) }.onSuccess { r ->
+                                runCatching { MusicApi.searchAll(from) }.onSuccess { r ->
                                     results = r.tracks; artists = r.artists; albums = r.albums; foundPls = r.playlists; lastResults = results; lastArtists = artists; lastAlbums = albums; lastPlaylists = foundPls
                                 }
                                 loading = false
@@ -418,7 +418,7 @@ fun SearchScreen(s: TidalRemote.State) {
                 if (lyricLoading) SkeletonList(2)
             }
             items(lyricHits, key = { "ly-" + it.title + it.artist }) { m ->
-                LyricHit(m, Modifier.animateItem()) { TidalRemote.playTitle(m.title, m.artist) }
+                LyricHit(m, Modifier.animateItem()) { Player.playTitle(m.title, m.artist) }
             }
             item(key = "lyricsGap") { Spacer(Modifier.height(16.dp)) }
         }
@@ -481,7 +481,7 @@ private fun HeardRow(e: History.Entry, modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .bounceClick(onLongClick = { TrackMenu.open(TrackMenu.Target(e.title, e.artist, e.coverUrl ?: e.artPath?.let { java.io.File(it) }, album = e.album)) }) {
-                TidalRemote.playTitle(e.title, e.artist)
+                Player.playTitle(e.title, e.artist)
             }
             .padding(horizontal = 6.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -517,8 +517,8 @@ private fun parseVoice(said: String): Pair<String, Boolean> {
     return rest.trim().ifBlank { said } to true
 }
 
-private fun isCurrent(s: TidalRemote.State, r: TidalApi.Result) =
-    s.launch?.trackId == r.id && s.launch.status != TidalRemote.LaunchStatus.NoChange
+private fun isCurrent(s: Player.State, r: MusicApi.Result) =
+    s.launch?.trackId == r.id && s.launch.status != Player.LaunchStatus.NoChange
 
 @Composable
 private fun SearchField(value: String, onChange: (String) -> Unit, onSearch: () -> Unit, onMic: (() -> Unit)? = null, onClear: () -> Unit) {
@@ -562,7 +562,7 @@ private fun SearchField(value: String, onChange: (String) -> Unit, onSearch: () 
 }
 
 @Composable
-private fun BestResult(r: TidalApi.Result, playing: Boolean, onClick: () -> Unit) {
+private fun BestResult(r: MusicApi.Result, playing: Boolean, onClick: () -> Unit) {
     val shape = Rounded(24)
     Row(
         Modifier.fillMaxWidth().shadow(16.dp, shape).clip(shape)
@@ -593,7 +593,7 @@ private fun BestResult(r: TidalApi.Result, playing: Boolean, onClick: () -> Unit
 }
 
 @Composable
-fun TrackRow(r: TidalApi.Result, playing: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun TrackRow(r: MusicApi.Result, playing: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val openDetail = LocalOpenDetail.current
     SwipeToQueue(r, modifier) {
     Row(
@@ -644,7 +644,7 @@ fun TrackRow(r: TidalApi.Result, playing: Boolean, modifier: Modifier = Modifier
 
 /** Glisser un son vers la gauche l'ajoute à la file « À suivre ». */
 @Composable
-fun SwipeToQueue(r: TidalApi.Result, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable () -> Unit) {
+fun SwipeToQueue(r: MusicApi.Result, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable () -> Unit) {
     if (!enabled) {
         Box(modifier) { content() }
         return
@@ -678,7 +678,7 @@ fun SwipeToQueue(r: TidalApi.Result, modifier: Modifier = Modifier, enabled: Boo
                     detectHorizontalDragGestures(
                         onDragEnd = {
                             scope.launch {
-                                if (-offset.value > threshold) TidalRemote.addToQueue(r)
+                                if (-offset.value > threshold) Player.addToQueue(r)
                                 armed = false
                                 offset.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 500f))
                             }
@@ -698,7 +698,7 @@ fun SwipeToQueue(r: TidalApi.Result, modifier: Modifier = Modifier, enabled: Boo
 
 /** Petit bouton « ajouter à la file » à côté d'un son. */
 @Composable
-fun AddToQueueButton(r: TidalApi.Result) {
+fun AddToQueueButton(r: MusicApi.Result) {
     var added by remember { mutableStateOf(false) }
     val haptic = rememberHaptic(strong = true)
     androidx.compose.runtime.LaunchedEffect(added) {
@@ -707,11 +707,11 @@ fun AddToQueueButton(r: TidalApi.Result) {
     Box(
         Modifier.size(44.dp).clip(PillShape).bounceClick(
             pressedScale = 0.8f,
-            // appui long : ajouter à une playlist Tidal
+            // appui long : ajouter à une playlist Spotify
             onLongClick = { haptic(); PlaylistEdit.pick(listOf(r)) },
         ) {
             haptic()
-            TidalRemote.addToQueue(r)
+            Player.addToQueue(r)
             added = true
         },
         contentAlignment = Alignment.Center,
@@ -754,7 +754,7 @@ private fun LyricHit(m: com.theo.remote.Lyrics.Match, modifier: Modifier = Modif
 
 /** Le titre le plus pertinent, en grande carte. */
 @Composable
-private fun BestTrackCard(r: TidalApi.Result, playing: Boolean, onClick: () -> Unit) {
+private fun BestTrackCard(r: MusicApi.Result, playing: Boolean, onClick: () -> Unit) {
     val shape = Rounded(24)
     val cc = rememberUrlCoverColors(r.coverUrl)
     Box(
@@ -785,7 +785,7 @@ private fun BestTrackCard(r: TidalApi.Result, playing: Boolean, onClick: () -> U
 
 /** L'artiste le plus pertinent, en grande carte : photo ronde, toucher = sa page, bouton = lancer ses sons. */
 @Composable
-private fun BestArtistCard(a: TidalApi.Artist) {
+private fun BestArtistCard(a: MusicApi.Artist) {
     val open = LocalOpenDetail.current
     val shape = Rounded(24)
     val cc = rememberUrlCoverColors(a.pictureUrl)
@@ -803,7 +803,7 @@ private fun BestArtistCard(a: TidalApi.Artist) {
         }
         Box(
             Modifier.align(Alignment.BottomEnd).size(52.dp).shadow(10.dp, PillShape).clip(PillShape).background(Color.White)
-                .bounceClick { TidalRemote.playArtist(a.name) },
+                .bounceClick { Player.playArtist(a.name) },
             contentAlignment = Alignment.Center,
         ) { Icon(HI.Play, contentDescription = "Lancer ${a.name}", tint = Color.Black, modifier = Modifier.size(28.dp)) }
     }
@@ -811,7 +811,7 @@ private fun BestArtistCard(a: TidalApi.Artist) {
 
 /** Les autres artistes trouvés, en cartes qui défilent. */
 @Composable
-private fun ArtistCards(list: List<TidalApi.Artist>) {
+private fun ArtistCards(list: List<MusicApi.Artist>) {
     val open = LocalOpenDetail.current
     androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         items(list.size) { i ->
@@ -832,7 +832,7 @@ private fun ArtistCards(list: List<TidalApi.Artist>) {
 
 /** Un son cherché récemment : grande pochette en relief + titre. Appui long : le retirer de l'historique. */
 @Composable
-private fun RecentCover(r: TidalApi.Result, playing: Boolean, modifier: Modifier = Modifier, onRemove: (() -> Unit)? = null, onClick: () -> Unit) {
+private fun RecentCover(r: MusicApi.Result, playing: Boolean, modifier: Modifier = Modifier, onRemove: (() -> Unit)? = null, onClick: () -> Unit) {
     val glow = rememberUrlCoverColors(r.coverUrl).a
     val haptic = rememberHaptic(strong = true)
     Column(
@@ -865,7 +865,7 @@ private fun RecentPick(p: SearchPicks.Pick, modifier: Modifier = Modifier, onCli
 }
 
 @Composable
-private fun AlbumCards(list: List<TidalApi.Album>) {
+private fun AlbumCards(list: List<MusicApi.Album>) {
     val open = LocalOpenDetail.current
     androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         items(list.size) { i ->
@@ -881,7 +881,7 @@ private fun AlbumCards(list: List<TidalApi.Album>) {
 }
 
 @Composable
-private fun PlaylistCards(list: List<TidalApi.Playlist>) {
+private fun PlaylistCards(list: List<MusicApi.Playlist>) {
     androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         items(list.size) { i ->
             val p = list[i]
@@ -912,18 +912,18 @@ private fun PickRow(cover: Any?, round: Boolean, title: String, sub: String, onC
 }
 
 @Composable
-private fun ArtistRow(a: TidalApi.Artist) {
+private fun ArtistRow(a: MusicApi.Artist) {
     val open = LocalOpenDetail.current
     PickRow(a.pictureUrl, true, a.name, "Artiste") { SearchPicks.artist(a); open(Detail.ArtistRef(a)) }
 }
 
 @Composable
-private fun AlbumRow(a: TidalApi.Album) {
+private fun AlbumRow(a: MusicApi.Album) {
     val open = LocalOpenDetail.current
     PickRow(a.coverUrl, false, a.title, listOfNotNull("Album", a.year, a.artist).joinToString(" · ")) { SearchPicks.album(a); open(Detail.AlbumRef(a)) }
 }
 
 @Composable
-private fun PlaylistRow(p: TidalApi.Playlist) {
+private fun PlaylistRow(p: MusicApi.Playlist) {
     PickRow(p.coverUrl, false, p.name, "Playlist" + if (p.count > 0) " · ${p.count} titres" else "") { SearchPicks.playlist(p); NavEvents.openPlaylist(p) }
 }

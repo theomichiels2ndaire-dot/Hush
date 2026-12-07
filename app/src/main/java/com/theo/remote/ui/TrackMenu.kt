@@ -64,19 +64,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.theo.remote.Blocked
-import com.theo.remote.TidalApi
-import com.theo.remote.TidalRemote
+import com.theo.remote.MusicApi
+import com.theo.remote.Player
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /** Menu d'un son (appui long) : lire, file, playlist, artiste, « Pas pour moi ». */
 object TrackMenu {
-    data class Target(val title: String, val artist: String, val cover: Any?, val result: TidalApi.Result? = null, val album: String? = null)
+    data class Target(val title: String, val artist: String, val cover: Any?, val result: MusicApi.Result? = null, val album: String? = null)
 
     private val _target = MutableStateFlow<Target?>(null)
     val target: StateFlow<Target?> = _target
     fun open(t: Target) { _target.value = t }
-    fun open(r: TidalApi.Result) { _target.value = Target(r.fullTitle, r.artistLine, r.coverUrl, r) }
+    fun open(r: MusicApi.Result) { _target.value = Target(r.fullTitle, r.artistLine, r.coverUrl, r) }
     fun close() { _target.value = null }
 }
 
@@ -143,10 +143,10 @@ fun TrackMenuSheet(backdrop: Backdrop? = null) {
                 }
                 Spacer(Modifier.height(Space.s))
                 MenuItem(HI.Play, "Lire") {
-                    TrackMenu.close(); x.result?.let { TidalRemote.play(it) } ?: TidalRemote.playTitle(x.title, x.artist)
+                    TrackMenu.close(); x.result?.let { Player.play(it) } ?: Player.playTitle(x.title, x.artist)
                 }
                 x.result?.let { r ->
-                    MenuItem(HI.Queue, "Ajouter à la file") { TrackMenu.close(); TidalRemote.addToQueue(r) }
+                    MenuItem(HI.Queue, "Ajouter à la file") { TrackMenu.close(); Player.addToQueue(r) }
                 }
                 MenuItem(HI.PlaylistAdd, "Ajouter à une playlist") {
                     TrackMenu.close(); x.result?.let { PlaylistEdit.pick(listOf(it)) } ?: PlaylistEdit.pickCurrent(x.title, x.artist)
@@ -187,13 +187,13 @@ fun TrackMenuSheet(backdrop: Backdrop? = null) {
                         TrackMenu.close()
                         if (isEx) com.theo.remote.StatsExclude.include(com.theo.remote.History.keyOf(x.title, x.artist))
                         else com.theo.remote.StatsExclude.exclude(x.title, x.artist)
-                        TidalRemote.showToast(if (isEx) "Ce son compte à nouveau" else "Ce son ne compte plus dans tes stats")
+                        Player.showToast(if (isEx) "Ce son compte à nouveau" else "Ce son ne compte plus dans tes stats")
                     }
                 }
                 MenuItem(Icons.Rounded.Block, "Pas pour moi", tint = Ko) {
                     TrackMenu.close()
                     Blocked.block(x.title, x.artist)
-                    TidalRemote.showToast("On ne te proposera plus « ${x.title} »")
+                    Player.showToast("On ne te proposera plus « ${x.title} »")
                 }
             }
             }

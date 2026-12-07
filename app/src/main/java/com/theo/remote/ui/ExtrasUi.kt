@@ -71,7 +71,7 @@ import com.theo.remote.Karaoke
 import com.theo.remote.LastFm
 import com.theo.remote.Lyrics
 import com.theo.remote.PartyServer
-import com.theo.remote.TidalRemote
+import com.theo.remote.Player
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -87,7 +87,7 @@ import java.util.Locale
 @Composable
 fun KaraokePanel() {
     val ctx = LocalContext.current
-    val s by TidalRemote.state.collectAsState()
+    val s by Player.state.collectAsState()
     val party by PartyServer.status.collectAsState()
     var withFriends by remember { mutableStateOf(Karaoke.party) }
     val t = s.track
@@ -96,7 +96,7 @@ fun KaraokePanel() {
         if (t != null) value = runCatching { Lyrics.fetch(t.title, t.artist, t.album, t.durationMs) }.getOrNull()
     }
     var pos by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(Unit) { while (true) { pos = TidalRemote.state.value.livePosition(); delay(50) } }
+    LaunchedEffect(Unit) { while (true) { pos = Player.state.value.livePosition(); delay(50) } }
     val colors = rememberCoverColors(t?.art)
 
     Box(Modifier.fillMaxSize()) {
@@ -113,7 +113,7 @@ fun KaraokePanel() {
             if (lines.isEmpty()) {
                 Text(
                     when {
-                        t == null -> "Lance un son dans Tidal"
+                        t == null -> "Lance un son dans Spotify"
                         lyrics == null -> "Je cherche les paroles…"
                         else -> "Pas de paroles synchronisées pour ce son"
                     },
@@ -245,7 +245,7 @@ fun DailyMixCard() {
         }
         Box(
             Modifier.size(48.dp).shadow(10.dp, PillShape).clip(PillShape).background(Txt)
-                .bounceClick { TidalRemote.playSequence(items.map { it.title to it.artist }) },
+                .bounceClick { Player.playSequence(items.map { it.title to it.artist }) },
             contentAlignment = Alignment.Center,
         ) { Icon(HI.Play, contentDescription = "Lire le mix", tint = Ink, modifier = Modifier.size(28.dp)) }
     }
@@ -263,15 +263,15 @@ fun MixPanel() {
             PanelTitle("Mix du jour")
             Spacer(Modifier.height(Space.m))
             Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                PillButton("Lire") { TidalRemote.playSequence(items.map { it.title to it.artist }) }
-                PillButton("Aléatoire", filled = false) { TidalRemote.playSequence(com.theo.remote.SmartShuffle.order(items, { it.title }, { it.artist }).map { it.title to it.artist }) }
+                PillButton("Lire") { Player.playSequence(items.map { it.title to it.artist }) }
+                PillButton("Aléatoire", filled = false) { Player.playSequence(com.theo.remote.SmartShuffle.order(items, { it.title }, { it.artist }).map { it.title to it.artist }) }
             }
             Spacer(Modifier.height(Space.m))
         }
         itemsIndexed(items, key = { i, it -> "$i${it.title}" }) { i, it ->
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                    .bounceClick(pressedScale = 0.97f, onLongClick = { TrackMenu.open(TrackMenu.Target(it.title, it.artist, null)) }) { TidalRemote.playSequence(items.drop(i).map { x -> x.title to x.artist }) }
+                    .bounceClick(pressedScale = 0.97f, onLongClick = { TrackMenu.open(TrackMenu.Target(it.title, it.artist, null)) }) { Player.playSequence(items.drop(i).map { x -> x.title to x.artist }) }
                     .padding(vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -297,7 +297,7 @@ fun BadgesSection() {
     val scrobbles by LastFm.scrobbles.collectAsState()
     val badges by produceState(emptyList<Badges.Badge>(), entries, scrobbles) {
         value = withContext(Dispatchers.Default) { Badges.compute(ctx, buildEvents(entries, scrobbles)) }
-        Badges.newlyUnlocked(ctx, value).firstOrNull()?.let { TidalRemote.showToast("Nouveau badge : ${it.icon} ${it.title}") }
+        Badges.newlyUnlocked(ctx, value).firstOrNull()?.let { Player.showToast("Nouveau badge : ${it.icon} ${it.title}") }
     }
     if (badges.isEmpty()) return
     var open by remember { mutableStateOf<Badges.Badge?>(null) }

@@ -43,7 +43,7 @@ import com.theo.remote.Blocked
 import com.theo.remote.History
 import com.theo.remote.LastFm
 import com.theo.remote.Lyrics
-import com.theo.remote.TidalRemote
+import com.theo.remote.Player
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -117,7 +117,7 @@ object LyricsQuiz {
             while (songs.size < minOf(rounds, 6) && iter.hasNext()) withContext(Dispatchers.IO) { load(iter.next()) }?.let { s -> songs += s }
             if (songs.size < 4) {
                 phase.value = Phase.Off
-                TidalRemote.showToast("Pas assez de paroles trouvées pour tes sons")
+                Player.showToast("Pas assez de paroles trouvées pour tes sons")
                 return@launch
             }
             val more = launch(Dispatchers.IO) { while (songs.size < rounds + 4 && iter.hasNext()) load(iter.next())?.let { s -> synchronized(songs) { songs += s } } }
@@ -261,8 +261,8 @@ private fun QuizReveal(q: LyricsQuiz.Question, picked: Int?, gained: Int) {
             "Écouter ›", color = Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.clip(RoundedCornerShape(8.dp)).bounceClick(pressedScale = 0.95f) {
                 LyricsQuiz.stop()
-                TidalRemote.playTitle(q.song.title, q.song.artist)
-                q.lineTime?.let { t -> android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ TidalRemote.seekTo((t - 2000).coerceAtLeast(0)) }, 2500) }
+                Player.playTitle(q.song.title, q.song.artist)
+                q.lineTime?.let { t -> android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ Player.seekTo((t - 2000).coerceAtLeast(0)) }, 2500) }
             }.padding(6.dp),
         )
     }

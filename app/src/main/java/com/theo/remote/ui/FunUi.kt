@@ -47,7 +47,7 @@ import com.theo.remote.History
 import com.theo.remote.LastFm
 import com.theo.remote.LyricQuotes
 import com.theo.remote.Recognizer
-import com.theo.remote.TidalRemote
+import com.theo.remote.Player
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
@@ -124,7 +124,7 @@ fun ChallengesSection(events: List<Ev>) {
     val ctx = LocalContext.current
     val list by produceState<List<Challenges.Challenge>>(emptyList(), events) {
         value = withContext(Dispatchers.Default) { Challenges.compute(events) }
-        Challenges.recordDone(ctx, value).firstOrNull()?.let { TidalRemote.showToast("Défi réussi : ${it.title}") }
+        Challenges.recordDone(ctx, value).firstOrNull()?.let { Player.showToast("Défi réussi : ${it.title}") }
     }
     if (list.isEmpty()) return
     val daysLeft = ((Challenges.weekStart() + 7L * 24 * 3600_000 - System.currentTimeMillis()) / (24L * 3600_000)).toInt() + 1
@@ -245,8 +245,8 @@ fun EraPanel() {
             Spacer(Modifier.height(Space.m))
             val l = top.orEmpty()
             Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                PillButton("Remonter le temps") { if (l.isNotEmpty()) TidalRemote.playSequence(l.map { it.first.title to it.first.artist }) }
-                PillButton("Aléatoire", filled = false) { if (l.isNotEmpty()) TidalRemote.playSequence(com.theo.remote.SmartShuffle.order(l, { it.first.title }, { it.first.artist }).map { it.first.title to it.first.artist }) }
+                PillButton("Remonter le temps") { if (l.isNotEmpty()) Player.playSequence(l.map { it.first.title to it.first.artist }) }
+                PillButton("Aléatoire", filled = false) { if (l.isNotEmpty()) Player.playSequence(com.theo.remote.SmartShuffle.order(l, { it.first.title }, { it.first.artist }).map { it.first.title to it.first.artist }) }
             }
             Spacer(Modifier.height(Space.m))
             if (top == null) SkeletonList(6)
@@ -255,7 +255,7 @@ fun EraPanel() {
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
                     .bounceClick(pressedScale = 0.97f, onLongClick = { TrackMenu.open(TrackMenu.Target(ev.title, ev.artist, ev.cover)) }) {
-                        TidalRemote.playSequence(top.orEmpty().drop(i).map { it.first.title to it.first.artist })
+                        Player.playSequence(top.orEmpty().drop(i).map { it.first.title to it.first.artist })
                     }
                     .padding(vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -301,9 +301,9 @@ fun QuotesPanel() {
             Box(
                 Modifier.fillMaxWidth().glass(shape, fill = 0.08f, edge = 0.14f)
                     .bounceClick(pressedScale = 0.97f) {
-                        TidalRemote.playTitle(q.title, q.artist)
+                        Player.playTitle(q.title, q.artist)
                         // on saute au passage une fois le son lancé
-                        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ TidalRemote.seekTo((q.timeMs - 1500).coerceAtLeast(0)) }, 2500)
+                        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ Player.seekTo((q.timeMs - 1500).coerceAtLeast(0)) }, 2500)
                     }
                     .padding(Space.m),
             ) {

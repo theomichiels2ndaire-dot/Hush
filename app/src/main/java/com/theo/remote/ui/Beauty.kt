@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import com.theo.remote.TidalApi
+import com.theo.remote.MusicApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -106,7 +106,7 @@ fun Mosaic(urls: List<String>, radius: Dp, modifier: Modifier = Modifier) {
     }
 }
 
-/** Pochettes des premiers sons d'une playlist (mémoire, disque, sinon une page Tidal). */
+/** Pochettes des premiers sons d'une playlist (mémoire, disque, sinon une page Spotify). */
 object MosaicCache {
     private val mem = HashMap<String, List<String>>()
     suspend fun get(ctx: android.content.Context, id: String): List<String> {
@@ -114,7 +114,7 @@ object MosaicCache {
         val fromMem = cachedTracks[id]?.mapNotNull { it.coverUrl }
         val list = fromMem?.takeIf { it.size >= 4 }
             ?: PlaylistDisk.get(ctx, id).mapNotNull { it.coverUrl }.takeIf { it.isNotEmpty() }
-            ?: runCatching { TidalApi.playlistPage(id).tracks.mapNotNull { it.coverUrl } }.getOrDefault(emptyList())
+            ?: runCatching { MusicApi.playlistPage(id).tracks.mapNotNull { it.coverUrl } }.getOrDefault(emptyList())
         val out = list.distinct().take(4)
         mem[id] = out
         return out
@@ -233,10 +233,10 @@ object NavEvents {
     /** Appui long sur Recherche : on lance la recherche vocale. */
     fun voice() { _voice.tryEmit(Unit) }
 
-    private val _openPlaylist = kotlinx.coroutines.flow.MutableSharedFlow<TidalApi.Playlist>(extraBufferCapacity = 2)
-    val openPlaylistEvents: kotlinx.coroutines.flow.SharedFlow<TidalApi.Playlist> = _openPlaylist
+    private val _openPlaylist = kotlinx.coroutines.flow.MutableSharedFlow<MusicApi.Playlist>(extraBufferCapacity = 2)
+    val openPlaylistEvents: kotlinx.coroutines.flow.SharedFlow<MusicApi.Playlist> = _openPlaylist
     /** Ouvre une playlist depuis n'importe où (« Où est ce son ? »). */
-    fun openPlaylist(p: TidalApi.Playlist) { _openPlaylist.tryEmit(p) }
+    fun openPlaylist(p: MusicApi.Playlist) { _openPlaylist.tryEmit(p) }
 }
 
 // ---------------------------------------------------------------- couleur adaptative

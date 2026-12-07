@@ -16,7 +16,7 @@ import java.util.Locale
  * Transitions entre les sons, façon Spotify : fondu, coupure nette, montée, pause,
  * et points de coupe (début / fin) par son.
  *
- * Hush ne touche pas au son de Tidal : tout passe par le volume du téléphone et par
+ * Hush ne touche pas au son de Spotify : tout passe par le volume du téléphone et par
  * « aller à » / « son suivant ». Les deux sons ne jouent donc jamais en même temps.
  */
 object Transitions {
@@ -68,7 +68,7 @@ object Transitions {
         return n(title) + "|" + n(artist.split(",", "&", " feat", " ft.", " x ").first())
     }
 
-    fun keyOf(r: TidalApi.Result) = keyOf(r.title, r.artistLine)
+    fun keyOf(r: MusicApi.Result) = keyOf(r.title, r.artistLine)
 
     fun setSettings(s: Settings) { _settings.value = s; save() }
 
@@ -89,7 +89,7 @@ object Transitions {
         return if (s.fadeAll) s.defaultKind else Kind.Auto
     }
 
-    // ---------------------------------------------------------------- moteur (appelé 4×/s par TidalRemote)
+    // ---------------------------------------------------------------- moteur (appelé 4×/s par Player)
 
     private var curKey: String? = null
     private var trackStartedAt = 0L
@@ -104,7 +104,7 @@ object Transitions {
     fun tick() {
         if (prefs == null) return
         if (AlarmRinger.ringing.value || BlindTest.active) { abortFade(); return }
-        val st = TidalRemote.state.value
+        val st = Player.state.value
         val t = st.track ?: return
         val key = keyOf(t.title, t.artist)
         val now = SystemClock.elapsedRealtime()
@@ -159,14 +159,14 @@ object Transitions {
         // ---- fin coupée plus tôt : on passe au suivant nous-mêmes
         if (hasCutEnd && pos >= end && skippedFor != key) {
             skippedFor = key
-            if (kind == Kind.Pause) gapThenNext() else TidalRemote.next("fin coupée (Transitions)")
+            if (kind == Kind.Pause) gapThenNext() else Player.next("fin coupée (Transitions)")
         } else if (!hasCutEnd && kind == Kind.Pause && pos >= t.durationMs - 1200 && skippedFor != key) {
             skippedFor = key
             gapThenNext()
         }
     }
 
-    private fun onTrackStart(key: String, t: TidalRemote.Track, previous: String?) {
+    private fun onTrackStart(key: String, t: Player.Track, previous: String?) {
         // fin de la sortie précédente → entrée du nouveau son
         val incoming = outKind ?: if (previous != null) pairKind(previous, key).takeIf { it == Kind.Fade || it == Kind.Rise } else null
         if (pausedForGap) pausedForGap = false
@@ -186,32 +186,32 @@ object Transitions {
             scope.launch {
                 val ly = runCatching { Lyrics.fetch(t.title, t.artist, t.album, t.durationMs) }.getOrNull()
                 val first = ly?.synced?.firstOrNull { it.text.isNotBlank() }?.timeMs ?: return@launch
-                val pos = TidalRemote.state.value.livePosition()
+                val pos = Player.state.value.livePosition()
                 // intro de plus de 20 s, et on n'a pas déjà bougé : on arrive 4 s avant la voix
-                if (first > 20_000 && pos < 15_000 && curKey == key) TidalRemote.seekTo(first - 4000)
+                if (first > 20_000 && pos < 15_000 && curKey == key) Player.seekTo(first - 4000)
             }
         }
     }
 
     private fun seekSoon(ms: Long) {
         scope.launch {
-            kotlinx.coroutines.delay(350) // Tidal doit d'abord avoir chargé le son
+            kotlinx.coroutines.delay(350) // Spotify doit d'abord avoir chargé le son
             // seulement si le son vient de démarrer (pas quand tu rouvres Hush au milieu d'un son)
-            val pos = TidalRemote.state.value.livePosition()
-            if (pos < ms && pos < 8000) TidalRemote.seekTo(ms)
+            val pos = Player.state.value.livePosition()
+            if (pos < ms && pos < 8000) Player.seekTo(ms)
         }
     }
 
     private fun gapThenNext() {
         val gap = (_settings.value.fadeSec.coerceIn(1, 4)) * 1000L
         pausedForGap = true
-        if (TidalRemote.state.value.isPlaying) TidalRemote.playPause()
+        if (Player.state.value.isPlaying) Player.playPause()
         scope.launch {
             kotlinx.coroutines.delay(gap)
             finishFade()
-            TidalRemote.next()
+            Player.next()
             kotlinx.coroutines.delay(1500)
-            if (!TidalRemote.state.value.isPlaying) TidalRemote.playPause()
+            if (!Player.state.value.isPlaying) Player.playPause()
         }
     }
 
@@ -267,10 +267,10 @@ object Transitions {
     private fun easeIn(p: Float) = p * p
     private fun easeOut(p: Float) = 1f - (1f - p) * (1f - p)
 
-    /** Le son qui vient après : d'abord la file Hush, sinon celle de Tidal. */
+    /** Le son qui vient après : d'abord la file Hush, sinon celle de Spotify. */
     private fun nextKey(): String? {
-        TidalRemote.peekNext()?.let { (t, a) -> return keyOf(t, a) }
-        val st = TidalRemote.state.value
+        Player.peekNext()?.let { (t, a) -> return keyOf(t, a) }
+        val st = Player.state.value
         val i = st.queue.indexOfFirst { it.id == st.activeQueueId }
         val n = if (i >= 0) st.queue.getOrNull(i + 1) else null
         return n?.let { keyOf(it.title, it.subtitle) }

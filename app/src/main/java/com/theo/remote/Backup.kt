@@ -15,7 +15,7 @@ import java.io.File
 /**
  * Sauvegarde complète de Hush : historique, stats Last.fm, réglages, transitions, réveil, badges,
  * notes, paroles favorites, artistes suivis, défis, playlists intelligentes, réglages du son,
- * pochettes enregistrées… (pas ta connexion Tidal : tu te reconnectes en 2 secondes après une restauration).
+ * pochettes enregistrées… (pas ta connexion Spotify : tu te reconnectes en 2 secondes après une restauration).
  */
 object Backup {
 
@@ -24,7 +24,7 @@ object Backup {
     /**
      * Les autres carnets de Hush, sauvegardés eux aussi : tes notes (étoiles), tes messages au futur toi,
      * tes pochettes de playlists, tes playlists les plus jouées, la poignée du panneau latéral…
-     * (pas « hush_auth » : ta connexion Tidal reste sur ce téléphone)
+     * (pas « hush_auth » : ta connexion Spotify reste sur ce téléphone)
      */
     private val EXTRA_PREFS = listOf(
         "hush_ratings", "hush_capsules", "hush_pl_covers", "hush_pl_plays",

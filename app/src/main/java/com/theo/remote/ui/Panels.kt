@@ -116,7 +116,7 @@ fun PanelHost() {
             Box(
                 if (glassy) Modifier.fillMaxSize() else Modifier.fillMaxSize().background(Ink),
             ) {
-                if (!glassy) Ambient(rememberCoverColors(com.theo.remote.TidalRemote.state.collectAsState().value.track?.art), strength = 0.8f, themeable = true)
+                if (!glassy) Ambient(rememberCoverColors(com.theo.remote.Player.state.collectAsState().value.track?.art), strength = 0.8f, themeable = true)
                 androidx.compose.runtime.CompositionLocalProvider(LocalPanelPage provides page) {
                 PanelFrame(glassy) {
                 when (last[0]) {
@@ -332,24 +332,15 @@ private fun SettingsScreen() {
         verticalArrangement = Arrangement.spacedBy(Space.m),
     ) {
         PanelTitle("Réglages")
-        SettingsSearchField(query) { query = it }
-        if (query.isNotBlank()) {
-            SettingsSearchResults(query) { section -> SettingsFold.showAll.value = true; pendingSection = settingsGroup(section); query = "" }
-            return@Column
-        }
 
-        // 5.0 : d'abord ce que tu utilises tous les jours ; le reste est rangé par thème plus bas
+        // d'abord ce que tu utilises tous les jours ; le reste est rangé par thème
         EssentialCard()
         StyleCard()
-        SimpleModeCard()
         UpdateCard()
 
         val shape = Rounded(22)
         FoldSection("Lecture") {
-        PlaybackOptionsCard()
-        SettingsHeader("Son")
-        SoundOptionsCard()
-        TransitionSettingsCard()
+        PlaybackSettingsCard()
         Column(Modifier.fillMaxWidth().glass(shape, fill = 0.07f, edge = 0.12f).padding(Space.m)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -361,43 +352,17 @@ private fun SettingsScreen() {
             }
         }
         GesturesCard()
-        SettingsHeader("Paroles et recherche")
-        LyricsSearchCard()
         }
 
         FoldSection("Affichage") {
-        DisplayCard()
+        DisplaySettingsCard()
         HomeSectionsCard()
         }
 
-        FoldSection("Playlists") {
-        PlaylistOptionsCard()
-        CleanupNowCard()
-        SettingsHeader("Fichiers locaux")
-        LocalOptionsCard()
-        }
-
-        FoldSection("Notifications") { WidgetsNotifCard() }
-
-        // 2.0 : les options rares et expérimentales, rangées à part
-        FoldSection("Labo") {
-        Text("Options rares ou expérimentales. Tout marche, mais tu n'en as pas besoin au quotidien.", color = Txt2, fontSize = 13.sp, lineHeight = 18.sp)
-        SettingsHeader("Fun et découverte")
-        FunOptionsCard()
-        SettingsHeader("Stats")
-        StatsOptionsCard()
-        SettingsHeader("Tes notes")
-        NotesOptionsCard()
-        SettingsHeader("Tes goûts")
-        FollowCard()
-        StatsExcludeCard()
-        if (com.theo.remote.Features.flags.collectAsState().value.concerts) ConcertsKeyCard()
-        if (com.theo.remote.Features.flags.collectAsState().value.setlists) SetlistKeyCard()
-        BlockedCard()
-        }
+        FoldSection("Notifications") { NotifSettingsCard() }
 
         FoldSection("Avancé") {
-        MostUsedCard()
+        AdvancedSettingsCard()
         BackupCard()
         DiagnosticCard()
         ReportCard()

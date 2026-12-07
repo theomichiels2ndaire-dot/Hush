@@ -7,8 +7,8 @@ import android.content.Context
 import com.theo.remote.History
 import com.theo.remote.LastFm
 import com.theo.remote.Recognizer
-import com.theo.remote.TidalApi
-import com.theo.remote.TidalRemote
+import com.theo.remote.MusicApi
+import com.theo.remote.Player
 import com.theo.remote.Transitions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -48,17 +48,17 @@ object MoodMix {
     private val _busy = MutableStateFlow<Mood?>(null)
     val busy: StateFlow<Mood?> = _busy
 
-    /** Lance un mix de tes sons pour cette humeur (ou une playlist Tidal si on n'a pas assez d'infos). */
+    /** Lance un mix de tes sons pour cette humeur (ou une playlist Spotify si on n'a pas assez d'infos). */
     suspend fun play(context: Context, mood: Mood) {
         _busy.value = mood
         try {
             val picks = runCatching { pick(context, mood) }.getOrDefault(emptyList())
             if (picks.size >= 6) {
-                TidalRemote.playSequence(picks)
-                TidalRemote.showToast("Humeur ${mood.label.lowercase()} : ${picks.size} de tes sons")
+                Player.playSequence(picks)
+                Player.showToast("Humeur ${mood.label.lowercase()} : ${picks.size} de tes sons")
             } else {
-                TidalRemote.playPlaylist(mood.fallback)
-                TidalRemote.showToast(if (LastFm.apiKey.isBlank()) "Ajoute ta clé Last.fm (Stats) pour un mix de tes sons" else "Pas assez de tes sons pour cette humeur : playlist Tidal")
+                Player.playPlaylist(mood.fallback)
+                Player.showToast(if (LastFm.apiKey.isBlank()) "Ajoute ta clé Last.fm (Stats) pour un mix de tes sons" else "Pas assez de tes sons pour cette humeur : playlist Spotify")
             }
         } finally {
             _busy.value = null
@@ -178,8 +178,8 @@ object DailyMix {
         val topArtists = recent.ifEmpty { ev }.groupingBy { mainArtist(it.artist) }.eachCount().entries.sortedByDescending { it.value }.take(4).map { it.key }
         val discover = ArrayList<Item>()
         for (a in topArtists) {
-            val artist = runCatching { TidalApi.findArtist(a) }.getOrNull() ?: continue
-            val page = runCatching { TidalApi.artistPage(artist) }.getOrNull() ?: continue
+            val artist = runCatching { MusicApi.findArtist(a) }.getOrNull() ?: continue
+            val page = runCatching { MusicApi.artistPage(artist) }.getOrNull() ?: continue
             page.topTracks.filter { History.keyOf(it.title, it.artistLine) !in known && History.keyOf(it.fullTitle, it.artistLine) !in known }
                 .shuffled().take(2)
                 .forEach { discover += Item(it.title, it.artistLine, it.coverUrl, "À découvrir chez ${artist.name}") }

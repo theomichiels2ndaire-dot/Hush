@@ -37,7 +37,7 @@ object PlaylistResume {
     }
 
     /** Appelé plusieurs fois par seconde par le lecteur. */
-    fun track(s: TidalRemote.State) {
+    fun track(s: Player.State) {
         val t = s.track ?: return
         val now = SystemClock.elapsedRealtime()
 
@@ -46,7 +46,7 @@ object PlaylistResume {
             if (now - pendingSince > 15_000) { pending = null; return@let }
             if (s.isPlaying && t.title.equals(sp.title, true)) {
                 val pos = s.livePosition()
-                if (pos < sp.posMs - 3000) TidalRemote.seekTo(sp.posMs)
+                if (pos < sp.posMs - 3000) Player.seekTo(sp.posMs)
                 pending = null
             }
         }
@@ -63,19 +63,19 @@ object PlaylistResume {
     }
 
     /** Relance la playlist au son et à la seconde gardés. */
-    fun resume(context: Context, id: String, list: List<TidalApi.Result>) {
+    fun resume(context: Context, id: String, list: List<MusicApi.Result>) {
         val sp = _spots.value[id] ?: return
         val i = indexIn(sp, list)
         if (i < 0) return
         NowPlaylist.set(id)
-        TidalRemote.setShuffle(false)
+        Player.setShuffle(false)
         pending = sp
         pendingSince = SystemClock.elapsedRealtime()
         // Hush enchaîne la suite de la playlist (pas de file d'attente)
         MixQueue.play(context, list.map { LocalMusic.Entry.T(it) }, i)
     }
 
-    fun indexIn(sp: Spot, list: List<TidalApi.Result>): Int =
+    fun indexIn(sp: Spot, list: List<MusicApi.Result>): Int =
         list.indexOfFirst { it.title.equals(sp.title, true) || it.fullTitle.equals(sp.title, true) }
 
     fun forget(id: String) { _spots.value = _spots.value - id; save() }

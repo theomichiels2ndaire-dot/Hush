@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * Lecteur de Hush pour tes fichiers locaux.
  * Il expose sa propre session média : tout Hush (lecteur, notif, stats) le pilote
- * exactement comme il pilote Tidal. Dès que Tidal reprend le son, il s'efface.
+ * exactement comme il pilote Spotify. Dès que Spotify reprend le son, il s'efface.
  */
 object LocalPlayer {
     private var ctx: Context? = null
@@ -58,12 +58,12 @@ object LocalPlayer {
         queue = list
         index = start.coerceIn(0, list.lastIndex)
         ensureSession()
-        if (autoStart && !requestFocus()) return TidalRemote.showToast("Impossible de prendre la main sur le son")
+        if (autoStart && !requestFocus()) return Player.showToast("Impossible de prendre la main sur le son")
         active = true
         wantsPlay = autoStart
         session?.isActive = true
         load(at, autoStart)
-        TidalRemote.reattach()
+        Player.reattach()
         prefs()?.edit()?.putBoolean("localLast", true)?.apply()
         main.removeCallbacks(saver); main.postDelayed(saver, 5000)
     }
@@ -170,8 +170,8 @@ object LocalPlayer {
         val list = ids.mapNotNull { LocalMusic.byId(it) }
         if (list.isEmpty()) return
         val i = p.getInt("localIndex", 0).coerceIn(0, list.lastIndex)
-        // Tidal joue déjà ? On ne touche à rien.
-        if (TidalRemote.state.value.isPlaying) return
+        // Spotify joue déjà ? On ne touche à rien.
+        if (Player.state.value.isPlaying) return
         playRun(context, list, i, p.getLong("localPos", 0L), autoStart = false)
     }
 
@@ -240,7 +240,7 @@ object LocalPlayer {
                 val d = t.durationMs
                 if (d > 15_000 && lastPos in 1_000 until d - 4_000 && retriedFor != t.id) {
                     retriedFor = t.id
-                    TidalRemote.note("Local · fin anormale à ${lastPos / 1000}/${d / 1000} s, on reprend")
+                    Player.note("Local · fin anormale à ${lastPos / 1000}/${d / 1000} s, on reprend")
                     main.post { load(lastPos) }
                     return@setOnCompletionListener
                 }
@@ -252,7 +252,7 @@ object LocalPlayer {
                 }
             }
             setOnErrorListener { _, what, extra ->
-                TidalRemote.note("Local · erreur $what/$extra sur « ${t.title} » à ${lastPos / 1000} s")
+                Player.note("Local · erreur $what/$extra sur « ${t.title} » à ${lastPos / 1000} s")
                 Diag.add(Diag.Kind.LocalError, t.title)
                 if (lastPos > 1_000 && retriedFor != t.id) {
                     // une fois : on relance le fichier à la même seconde
@@ -260,7 +260,7 @@ object LocalPlayer {
                     main.post { load(lastPos) }
                     return@setOnErrorListener true
                 }
-                TidalRemote.showToast("Lecture impossible : ${t.title}")
+                Player.showToast("Lecture impossible : ${t.title}")
                 if (index < queue.lastIndex) main.post { index++; load() }
                 true
             }
@@ -268,7 +268,7 @@ object LocalPlayer {
                 setDataSource(c, Uri.parse(t.uri))
                 prepareAsync()
             } catch (e: Exception) {
-                TidalRemote.showToast("Fichier introuvable : ${t.title}")
+                Player.showToast("Fichier introuvable : ${t.title}")
             }
         }
     }
@@ -342,7 +342,7 @@ object LocalPlayer {
         publishState()
     }
 
-    /** Arrête la lecture locale et rend la main à Tidal. */
+    /** Arrête la lecture locale et rend la main à Spotify. */
     fun stop() {
         if (!active && mp == null) return
         countCurrent()
@@ -360,10 +360,10 @@ object LocalPlayer {
         publishState(PlaybackState.STATE_STOPPED)
         session?.isActive = false
         focus?.let { f -> ctx?.getSystemService(AudioManager::class.java)?.abandonAudioFocusRequest(f) }
-        TidalRemote.reattach()
+        Player.reattach()
     }
 
-    /** On prend le son (Tidal se met en pause). Si Tidal le reprend, on s'arrête. */
+    /** On prend le son (Spotify se met en pause). Si Spotify le reprend, on s'arrête. */
     private fun requestFocus(): Boolean {
         val am = ctx?.getSystemService(AudioManager::class.java) ?: return false
         val req = focus ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
@@ -382,7 +382,7 @@ object LocalPlayer {
 }
 
 /**
- * Playlist mixte (fichiers locaux + sons Tidal) : on joue chaque bloc avec le bon lecteur,
+ * Playlist mixte (fichiers locaux + sons Spotify) : on joue chaque bloc avec le bon lecteur,
  * et on enchaîne sur le suivant quand l'un finit.
  */
 object MixQueue {
@@ -450,14 +450,13 @@ object MixQueue {
 
     /** La suite de la playlist arrive après le lancement (chargement en arrière-plan). */
     fun extend(more: List<LocalMusic.Entry>, shuffle: Boolean) {
-        if (HushPlaylist.activeId != null && all.isEmpty()) { HushPlaylist.append(more); return }
         if (all.isEmpty() || more.isEmpty()) return
         original = original?.plus(more)
         all = if (shuffle) all.take(cursor) + SmartShuffle.order(all.drop(cursor) + more, { title(it) }, { artist(it) }) else all + more
         publish()
     }
 
-    /** Où commence ce qui joue maintenant (un son Tidal, ou le début d'un passage local). */
+    /** Où commence ce qui joue maintenant (un son Spotify, ou le début d'un passage local). */
     private var lastStart = 0
 
     /** Ce qui joue maintenant dans la suite (pour DJ Hush : « plus de ça », « jamais ça »). */
@@ -468,7 +467,7 @@ object MixQueue {
     /** Le prochain son de la playlist (sans le lancer). */
     fun peekNext(): LocalMusic.Entry? = if (all.size < 2) null else all[if (cursor >= all.size) 0 else cursor]
 
-    /** Tidal a enchaîné lui-même le son qu'on lui avait glissé : on avance juste le curseur. */
+    /** Spotify a enchaîné lui-même le son qu'on lui avait glissé : on avance juste le curseur. */
     fun acceptNext() {
         if (all.isEmpty()) return
         val i = if (cursor >= all.size) 0 else cursor
@@ -482,7 +481,7 @@ object MixQueue {
         if (all.isEmpty()) return false
         val cur = lastStart + if (LocalPlayer.active) LocalPlayer.currentIndex() else 0
         val prev = if (cur > 0) cur - 1 else all.size - 1
-        TidalRemote.note("Précédent → ${title(all[prev])}")
+        Player.note("Précédent → ${title(all[prev])}")
         cursor = prev
         advance()
         return true
@@ -495,28 +494,22 @@ object MixQueue {
         advance()
     }
 
-    fun play(context: Context, entries: List<LocalMusic.Entry>, start: Int = 0, original: List<LocalMusic.Entry>? = null, viaTidal: Boolean = true) {
-        // 4.0 : que des sons Tidal → c'est Tidal qui enchaîne (« suivant » rapide), via la playlist « Hush · en cours »
-        if (viaTidal && HushPlaylist.take(context, entries, start) { playDirect(context, entries, start, original) }) {
-            all = emptyList(); cursor = 0; this.original = null; publish()
-            return
-        }
+    fun play(context: Context, entries: List<LocalMusic.Entry>, start: Int = 0, original: List<LocalMusic.Entry>? = null, viaSpotify: Boolean = true) {
         playDirect(context, entries, start, original)
     }
 
     private fun playDirect(context: Context, entries: List<LocalMusic.Entry>, start: Int, original: List<LocalMusic.Entry>?) {
-        HushPlaylist.reset()
         ctx = context.applicationContext
-        TidalRemote.startingPlaylist()
+        Player.startingPlaylist()
         all = entries
         this.original = original
         cursor = start.coerceIn(0, (entries.size - 1).coerceAtLeast(0))
         advancing = false
-        TidalRemote.note("Playlist mixte : ${entries.count { it is LocalMusic.Entry.T }} Tidal + ${entries.count { it is LocalMusic.Entry.L }} local")
+        Player.note("Playlist mixte : ${entries.count { it is LocalMusic.Entry.T }} Spotify + ${entries.count { it is LocalMusic.Entry.L }} local")
         advance()
     }
 
-    /** Lance le bloc suivant : tous les sons locaux d'affilée d'un coup, ou un son Tidal. Reboucle à la fin. */
+    /** Lance le bloc suivant : tous les sons locaux d'affilée d'un coup, ou un son Spotify. Reboucle à la fin. */
     fun advance() {
         val c = ctx ?: return
         if (all.isEmpty()) return
@@ -529,13 +522,13 @@ object MixQueue {
                 is LocalMusic.Entry.L -> {
                     val run = all.drop(cursor).takeWhile { it is LocalMusic.Entry.L }.map { (it as LocalMusic.Entry.L).t }
                     cursor += run.size
-                    TidalRemote.note("Mix → local : ${run.first().title}" + if (run.size > 1) " (+${run.size - 1})" else "")
+                    Player.note("Mix → local : ${run.first().title}" + if (run.size > 1) " (+${run.size - 1})" else "")
                     LocalPlayer.playRun(c, run, 0)
                 }
                 is LocalMusic.Entry.T -> {
                     cursor += 1
-                    TidalRemote.note("Mix → Tidal : ${first.r.title}")
-                    TidalRemote.play(first.r)
+                    Player.note("Mix → Spotify : ${first.r.title}")
+                    Player.play(first.r)
                 }
             }
         } finally {

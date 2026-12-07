@@ -77,7 +77,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.theo.remote.Blocked
 import com.theo.remote.History
-import com.theo.remote.TidalRemote
+import com.theo.remote.Player
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -191,7 +191,7 @@ fun TripPanel() {
                         Text("${l.size} sons · ${total / 60_000} min ${"%02d".format((total / 1000) % 60)} s", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
                         Text("Si tu lances maintenant : fin de la musique vers $arrive", color = Txt2, fontSize = 13.sp)
                         Spacer(Modifier.height(Space.s))
-                        PillButton("C'est parti") { TidalRemote.playExact(l.map { it.title to it.artist }); Panels.close() }
+                        PillButton("C'est parti") { Player.playExact(l.map { it.title to it.artist }); Panels.close() }
                     }
                     Spacer(Modifier.height(Space.s))
                 }
@@ -249,7 +249,7 @@ fun BassButton() {
                         haptic()
                         com.theo.remote.AudioFx.cycleBass()
                         val n = com.theo.remote.AudioFx.bass.value
-                        TidalRemote.showToast(if (n == 0) "Basses : normal" else "Basses +$n")
+                        Player.showToast(if (n == 0) "Basses : normal" else "Basses +$n")
                         return@awaitEachGesture
                     }
                     val start = com.theo.remote.AudioFx.bass.value
@@ -274,7 +274,7 @@ fun BassButton() {
                     }
                     holding = false
                     if (!moved) Panels.show(Panels.Kind.Sound)
-                    else TidalRemote.showToast(if (value == 0) "Basses : normal" else "Basses +$value")
+                    else Player.showToast(if (value == 0) "Basses : normal" else "Basses +$value")
                 }
             },
         contentAlignment = Alignment.Center,
@@ -327,9 +327,9 @@ fun SoundPanel() {
             Text(
                 when (status) {
                     com.theo.remote.AudioFx.Status.Off -> "Aucun effet en cours."
-                    com.theo.remote.AudioFx.Status.Tidal -> "✓ Branché sur le son de Tidal."
-                    com.theo.remote.AudioFx.Status.Global -> "Branché sur la sortie du téléphone. Si tu n'entends aucune différence, relance un son dans Tidal pour qu'il donne accès à son audio."
-                    com.theo.remote.AudioFx.Status.Blocked -> "Ton téléphone refuse les effets sur le son de Tidal pour l'instant. Relance un son dans Tidal puis réessaie."
+                    com.theo.remote.AudioFx.Status.Spotify -> "✓ Branché sur le son de Spotify."
+                    com.theo.remote.AudioFx.Status.Global -> "Branché sur la sortie du téléphone. Si tu n'entends aucune différence, relance un son dans Spotify pour qu'il donne accès à son audio."
+                    com.theo.remote.AudioFx.Status.Blocked -> "Ton téléphone refuse les effets sur le son de Spotify pour l'instant. Relance un son dans Spotify puis réessaie."
                 },
                 color = if (status == com.theo.remote.AudioFx.Status.Blocked) Ko else Txt2, fontSize = 13.sp, lineHeight = 20.sp,
             )
@@ -375,11 +375,8 @@ fun ToolsPanel() {
     val tools = buildList {
         if (f.discover) add(ToolItem(I.Style, "Découverte", "Des sons jamais écoutés, à glisser") { Panels.show(Panels.Kind.Discover) })
         add(ToolItem(I.GraphicEq, "Quel est ce son ?", "Reconnaître un son autour de toi") { Panels.show(Panels.Kind.Shazam) })
-        add(ToolItem(I.Quiz, "Blind test", "Devine tes sons") { Panels.show(Panels.Kind.BlindTest) })
         if (f.rewards) add(ToolItem(I.EmojiEvents, "Récompenses", "Ton niveau et ce que tu as débloqué") { Panels.show(Panels.Kind.Rewards) })
         if (f.lyricsQuiz) add(ToolItem(I.FormatQuote, "Quiz paroles", "Trouve la suite ou le titre de tes sons") { Panels.show(Panels.Kind.LyricsQuiz) })
-        add(ToolItem(I.Celebration, "Soirée", "Tes potes ajoutent des sons par QR code") { Panels.show(Panels.Kind.Party) })
-        add(ToolItem(I.Mic, "Karaoké", "Paroles en grand") { Panels.show(Panels.Kind.Karaoke) })
         add(ToolItem(I.DirectionsCar, "Voiture", "Gros boutons pour la route") { CarMode.open() })
         add(ToolItem(I.Alarm, "Réveil", "Te réveiller en musique") { Panels.show(Panels.Kind.Alarm) })
         if (f.trip) add(ToolItem(I.Timer, "Trajet", "Une file pile à la bonne durée") { Panels.show(Panels.Kind.Trip) })

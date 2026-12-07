@@ -52,8 +52,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.theo.remote.History
 import com.theo.remote.LastFm
-import com.theo.remote.TidalAuth
-import com.theo.remote.TidalRemote
+import com.theo.remote.SpotifyAuth
+import com.theo.remote.Player
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
@@ -138,7 +138,7 @@ private fun SmartView(s: SmartLists.Smart) {
     val entries by History.entries.collectAsState()
     val scrobbles by LastFm.scrobbles.collectAsState()
     val items by produceState<List<SmartLists.Item>?>(null, s, entries, scrobbles) { value = SmartLists.evaluate(s.rules) }
-    val canWrite by TidalAuth.canWrite.collectAsState()
+    val canWrite by SpotifyAuth.canWrite.collectAsState()
     var copying by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val list = rememberLazyListState()
@@ -158,15 +158,15 @@ private fun SmartView(s: SmartLists.Smart) {
             if (canWrite && l.isNotEmpty()) {
                 Spacer(Modifier.height(Space.s))
                 Text(
-                    copying ?: "Copier dans Tidal (playlist figée)",
+                    copying ?: "Copier dans Spotify (playlist figée)",
                     color = Txt2, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(RoundedCornerShape(8.dp)).bounceClick(pressedScale = 0.97f) {
                         if (copying != null) return@bounceClick
                         scope.launch {
                             runCatching {
-                                val n = SmartLists.copyToTidal(s.name, l) { i, total -> copying = "Recherche dans Tidal… $i / $total" }
-                                TidalRemote.showToast("« ${s.name} » copiée dans Tidal ($n sons)")
-                            }.onFailure { TidalRemote.showToast(it.message ?: "Copie impossible") }
+                                val n = SmartLists.copyToSpotify(s.name, l) { i, total -> copying = "Recherche dans Spotify… $i / $total" }
+                                Player.showToast("« ${s.name} » copiée dans Spotify ($n sons)")
+                            }.onFailure { Player.showToast(it.message ?: "Copie impossible") }
                             copying = null
                         }
                     }.padding(vertical = 6.dp),
@@ -186,7 +186,7 @@ private fun SmartView(s: SmartLists.Smart) {
                     .bounceClick(
                         pressedScale = 0.97f,
                         onLongClick = { TrackMenu.open(TrackMenu.Target(it.title, it.artist, it.cover)) },
-                    ) { TidalRemote.playSequence(items.orEmpty().drop(i).map { x -> x.title to x.artist }) }
+                    ) { Player.playSequence(items.orEmpty().drop(i).map { x -> x.title to x.artist }) }
                     .padding(vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

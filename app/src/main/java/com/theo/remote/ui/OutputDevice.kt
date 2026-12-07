@@ -36,15 +36,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.theo.remote.TidalRemote
+import com.theo.remote.Player
 import kotlinx.coroutines.delay
 
 /** Sur quoi le son sort en ce moment : nom à afficher + icône. */
 private data class Output(val name: String, val icon: ImageVector)
 
 private fun currentOutput(ctx: Context): Output {
-    // Tidal joue ailleurs (Tidal Connect, Chromecast…)
-    TidalRemote.remoteDevice()?.let { return Output(it, HI.Cast) }
+    // Spotify joue ailleurs (Spotify Connect, Chromecast…)
+    Player.remoteDevice()?.let { return Output(it, HI.Cast) }
     val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     val outs = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
     // priorité à ce qui est branché ou connecté (comme Android le fait pour la musique)
@@ -66,12 +66,12 @@ private fun currentOutput(ctx: Context): Output {
 }
 
 /**
- * Ouvre le sélecteur de sortie d'Android pour Tidal (écouteurs, enceinte Bluetooth, Cast…).
- * Selon le téléphone, ça passe par la fenêtre « Sortie multimédia » ; sinon on ouvre Tidal.
+ * Ouvre le sélecteur de sortie d'Android pour Spotify (écouteurs, enceinte Bluetooth, Cast…).
+ * Selon le téléphone, ça passe par la fenêtre « Sortie multimédia » ; sinon on ouvre Spotify.
  */
 fun openOutputSwitcher(ctx: Context) {
-    val pkg = TidalRemote.TIDAL_PACKAGE
-    // Android 12+ (AOSP / One UI) : fenêtre système « Sortie multimédia » pour l'appli Tidal
+    val pkg = Player.MUSIC_PACKAGE
+    // Android 12+ (AOSP / One UI) : fenêtre système « Sortie multimédia » pour l'appli Spotify
     val sent = runCatching {
         ctx.sendBroadcast(
             Intent("com.android.systemui.action.LAUNCH_MEDIA_OUTPUT_DIALOG")
@@ -87,10 +87,10 @@ fun openOutputSwitcher(ctx: Context) {
                 .putExtra("com.android.settings.panel.extra.PACKAGE_NAME", pkg)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
-    }.onFailure { TidalRemote.openTidal(ctx) }
+    }.onFailure { Player.openSpotify(ctx) }
 }
 
-/** Petite pastille dans le lecteur : sur quoi Tidal joue. Toucher = changer d'appareil. */
+/** Petite pastille dans le lecteur : sur quoi Spotify joue. Toucher = changer d'appareil. */
 @Composable
 fun DeviceChip(modifier: Modifier = Modifier) {
     val ctx = LocalContext.current

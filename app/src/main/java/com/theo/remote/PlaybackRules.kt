@@ -6,7 +6,7 @@ package com.theo.remote
  */
 object PlaybackRules {
     /**
-     * On ne croit la position que si Tidal l'a donnée APRÈS le changement de son (sinon c'est celle de l'ancien
+     * On ne croit la position que si Spotify l'a donnée APRÈS le changement de son (sinon c'est celle de l'ancien
      * son → fausse fin), que le son tourne depuis plus de 4 s, et qu'elle n'est pas extrapolée depuis trop longtemps.
      */
     fun trustPosition(positionUpdatedAt: Long, positionMs: Long, keyChangedAt: Long, durationMs: Long, now: Long): Boolean {
@@ -18,9 +18,9 @@ object PlaybackRules {
 
     /**
      * Le son est-il vraiment fini ?
-     * - en lecture : il reste moins de 1,2 s ET Tidal lui-même a donné une position proche de la fin
+     * - en lecture : il reste moins de 1,2 s ET Spotify lui-même a donné une position proche de la fin
      *   (l'horloge de Hush seule peut être en avance) ;
-     * - en pause/arrêt : Tidal s'est arrêté à moins de 5 s de la fin.
+     * - en pause/arrêt : Spotify s'est arrêté à moins de 5 s de la fin.
      */
     fun isEnding(
         isPlaying: Boolean, durationMs: Long, reportedPos: Long, livePos: Long,
@@ -33,7 +33,7 @@ object PlaybackRules {
     }
 
     /**
-     * Tidal a enchaîné tout seul sur son propre son à la fin du nôtre, alors que Hush avait prévu la suite :
+     * Spotify a enchaîné tout seul sur son propre son à la fin du nôtre, alors que Hush avait prévu la suite :
      * on rattrape (seulement si c'était bien la fin, pas un saut de ta part).
      */
     fun isMissedHandoff(hadPrevious: Boolean, prevRemaining: Long, firedForPrev: Boolean, launchedByHush: Boolean, hasPending: Boolean): Boolean =

@@ -59,7 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.theo.remote.Alarm
 import com.theo.remote.AlarmActivity
-import com.theo.remote.TidalRemote
+import com.theo.remote.Player
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -70,7 +70,7 @@ import java.util.Locale
 
 @Composable
 fun AlarmRingScreen(onWake: () -> Unit, onStop: () -> Unit, onSnooze: () -> Unit) {
-    val s by TidalRemote.state.collectAsState()
+    val s by Player.state.collectAsState()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(1000) } }
     val colors = rememberCoverColors(s.track?.art)
@@ -234,9 +234,9 @@ fun AlarmPanel() {
             PillButton(if (saved.enabled) "Enregistrer" else "Activer le réveil") {
                 val c = current(true)
                 Alarm.set(ctx, c)
-                Alarm.next(c)?.let { TidalRemote.showToast("Réveil ${untilText(it)}") }
+                Alarm.next(c)?.let { Player.showToast("Réveil ${untilText(it)}") }
             }
-            if (saved.enabled) PillButton("Couper", filled = false) { Alarm.set(ctx, current(false)); TidalRemote.showToast("Réveil coupé") }
+            if (saved.enabled) PillButton("Couper", filled = false) { Alarm.set(ctx, current(false)); Player.showToast("Réveil coupé") }
         }
         Text(
             "Tester maintenant",
@@ -247,7 +247,7 @@ fun AlarmPanel() {
             }.padding(vertical = 6.dp),
         )
         Text(
-            "Si Tidal ne lance rien (pas de réseau…), une sonnerie classique prend le relais au bout de 25 s.",
+            "Si Spotify ne lance rien (pas de réseau…), une sonnerie classique prend le relais au bout de 25 s.",
             color = Txt3, fontSize = 12.sp, lineHeight = 17.sp, textAlign = TextAlign.Start,
         )
     }

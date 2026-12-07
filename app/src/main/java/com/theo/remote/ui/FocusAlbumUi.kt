@@ -62,23 +62,23 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.theo.remote.Ratings
-import com.theo.remote.TidalApi
-import com.theo.remote.TidalRemote
+import com.theo.remote.MusicApi
+import com.theo.remote.Player
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /** Écoute d'un album sans distraction : plein écran, pas de saut, Ne pas déranger, la note à la fin. */
 object FocusAlbum {
-    data class Session(val title: String, val artist: String, val cover: String?, val tracks: List<TidalApi.Result>)
+    data class Session(val title: String, val artist: String, val cover: String?, val tracks: List<MusicApi.Result>)
 
     private val _session = MutableStateFlow<Session?>(null)
     val session: StateFlow<Session?> = _session
 
-    fun start(title: String, artist: String, cover: String?, tracks: List<TidalApi.Result>) {
+    fun start(title: String, artist: String, cover: String?, tracks: List<MusicApi.Result>) {
         if (tracks.isEmpty()) return
         _session.value = Session(title, artist, cover, tracks)
-        TidalRemote.setShuffle(false)
-        TidalRemote.playAlbum(title, artist)
+        Player.setShuffle(false)
+        Player.playAlbum(title, artist)
     }
 
     fun stop() { _session.value = null }
@@ -93,14 +93,14 @@ private fun Context.findActivity(): Activity? {
 }
 
 @Composable
-fun FocusAlbumHost(s: TidalRemote.State) {
+fun FocusAlbumHost(s: Player.State) {
     val sess by FocusAlbum.session.collectAsState()
     val x = sess ?: return
     FocusAlbumScreen(x, s)
 }
 
 @Composable
-private fun FocusAlbumScreen(x: FocusAlbum.Session, s: TidalRemote.State) {
+private fun FocusAlbumScreen(x: FocusAlbum.Session, s: Player.State) {
     val ctx = LocalContext.current
     val view = LocalView.current
     val colors = rememberUrlCoverColors(x.cover)
@@ -138,10 +138,10 @@ private fun FocusAlbumScreen(x: FocusAlbum.Session, s: TidalRemote.State) {
     LaunchedEffect(cur, s.track?.title) {
         if (finished) return@LaunchedEffect
         if (cur >= 0) { idx = cur; started = true }
-        // le dernier son est passé et Tidal enchaîne sur autre chose : l'album est fini
+        // le dernier son est passé et Spotify enchaîne sur autre chose : l'album est fini
         else if (started && idx == x.tracks.lastIndex && s.track != null) {
             finished = true
-            if (s.isPlaying) TidalRemote.playPause()
+            if (s.isPlaying) Player.playPause()
         }
     }
     LaunchedEffect(pos / 1000, s.isPlaying) {
@@ -172,7 +172,7 @@ private fun FocusAlbumScreen(x: FocusAlbum.Session, s: TidalRemote.State) {
                         ) { Icon(HI.Close, contentDescription = "Quitter l'écoute", tint = Txt, modifier = Modifier.size(22.dp)) }
                     }
                     Spacer(Modifier.height(8.dp))
-                    Cover(model = x.cover?.let { TidalApi.bigPicture(it) }, radius = 12.dp, modifier = Modifier.size(280.dp))
+                    Cover(model = x.cover?.let { MusicApi.bigPicture(it) }, radius = 12.dp, modifier = Modifier.size(280.dp))
                     Spacer(Modifier.height(20.dp))
                     Text(x.title, color = Txt, fontSize = 26.sp, lineHeight = 28.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(x.artist, color = Txt.copy(alpha = 0.75f), fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -228,7 +228,7 @@ private fun FocusAlbumScreen(x: FocusAlbum.Session, s: TidalRemote.State) {
         // un seul bouton : lecture / pause (pas de saut, c'est le principe)
         Box(
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 28.dp)
-                .size(72.dp).clip(RoundedCornerShape(12.dp)).background(accent).bounceClick { TidalRemote.playPause() },
+                .size(72.dp).clip(RoundedCornerShape(12.dp)).background(accent).bounceClick { Player.playPause() },
             contentAlignment = Alignment.Center,
         ) {
             Icon(if (s.isPlaying) HI.Pause else HI.Play, contentDescription = if (s.isPlaying) "Pause" else "Lecture", tint = Ink, modifier = Modifier.size(38.dp))

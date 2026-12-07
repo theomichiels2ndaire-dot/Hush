@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.theo.remote.History
 import com.theo.remote.LastFm
-import com.theo.remote.TidalRemote
+import com.theo.remote.Player
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -130,7 +130,7 @@ private fun WallTile(w: WallItem, modifier: Modifier) {
     val haptic = rememberHaptic()
     Box(
         modifier.fillMaxWidth().aspectRatio(1f).shadow(10.dp, shape).clip(shape)
-            .bounceClick(pressedScale = 0.93f) { haptic(); TidalRemote.playTitle(w.title, w.artist) },
+            .bounceClick(pressedScale = 0.93f) { haptic(); Player.playTitle(w.title, w.artist) },
     ) {
         Cover(model = w.cover, radius = 14.dp, modifier = Modifier.fillMaxSize())
         // titre en bas, sur un léger dégradé pour rester lisible

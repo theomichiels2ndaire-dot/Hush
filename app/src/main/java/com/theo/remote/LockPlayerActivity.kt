@@ -73,7 +73,7 @@ class LockPlayerActivity : ComponentActivity() {
             if (!Features.flags.value.lockPlayer || !allowed(ctx)) return
             val km = ctx.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
             if (!km.isKeyguardLocked) return
-            val s = TidalRemote.state.value
+            val s = Player.state.value
             if (!s.isPlaying || s.track == null) return
             runCatching {
                 ctx.startActivity(

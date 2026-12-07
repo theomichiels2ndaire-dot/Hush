@@ -29,7 +29,7 @@ object PlaylistPlays {
 
     private val _list = MutableStateFlow<List<Entry>>(emptyList())
     val list: StateFlow<List<Entry>> = _list
-    /** toutes tes playlists Tidal vues la dernière fois (pour le widget quand l'appli est fermée) */
+    /** toutes tes playlists Spotify vues la dernière fois (pour le widget quand l'appli est fermée) */
     private val _known = MutableStateFlow<List<Entry>>(emptyList())
     val known: StateFlow<List<Entry>> = _known
     private var prefs: android.content.SharedPreferences? = null
@@ -69,7 +69,7 @@ object PlaylistPlays {
         refreshShortcuts()
     }
 
-    /** Appelé quand la liste de tes playlists Tidal est chargée. */
+    /** Appelé quand la liste de tes playlists Spotify est chargée. */
     fun remember(all: List<Triple<String, String, String?>>) {
         val l = all.filter { !it.first.startsWith("__") }.map { Entry(it.first, it.second, it.third, 0) }
         if (l.map { it.id to it.cover } == _known.value.map { it.id to it.cover }) return
@@ -121,7 +121,7 @@ object PlaylistPlays {
         }
     }
 
-    /** Pochette en image : ta photo perso, sinon celle de Tidal (téléchargée), en carré. */
+    /** Pochette en image : ta photo perso, sinon celle de Spotify (téléchargée), en carré. */
     fun coverBitmap(id: String, cover: String?, size: Int): Bitmap? = runCatching {
         val art = PlaylistCovers.art(id, cover)
         val raw: Bitmap? = when (art) {

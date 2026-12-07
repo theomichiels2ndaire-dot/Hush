@@ -76,7 +76,7 @@ object Gestures {
         override fun onSensorChanged(e: SensorEvent) {
             val x = e.values[0]; val y = e.values[1]; val z = e.values[2]
             val now = SystemClock.elapsedRealtime()
-            val st = TidalRemote.state.value
+            val st = Player.state.value
             val s = _settings.value
 
             // ---- secouer : deux secousses fortes en moins d'une demi-seconde
@@ -89,7 +89,7 @@ object Gestures {
                         lastShakeAt = now
                         shakeCount = 0
                         buzz()
-                        TidalRemote.next("secousse")
+                        Player.next("secousse")
                     }
                 }
             }
@@ -103,13 +103,13 @@ object Gestures {
                     if (st.isPlaying && now - faceDownSince > 800 && pausedByFlipAt == 0L) {
                         pausedByFlipAt = now
                         buzz()
-                        TidalRemote.playPause()
+                        Player.playPause()
                     }
                 } else {
                     faceDownSince = 0L
                     if (faceUp && pausedByFlipAt > 0L) {
                         // retourné dans la minute : on reprend
-                        if (now - pausedByFlipAt < 60_000 && !st.isPlaying) TidalRemote.playPause()
+                        if (now - pausedByFlipAt < 60_000 && !st.isPlaying) Player.playPause()
                         pausedByFlipAt = 0L
                     }
                 }

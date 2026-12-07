@@ -79,14 +79,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.theo.remote.TidalApi
-import com.theo.remote.TidalAuth
-import com.theo.remote.TidalRemote
+import com.theo.remote.MusicApi
+import com.theo.remote.SpotifyAuth
+import com.theo.remote.Player
 
-/** Tes playlists Tidal, partagées entre l'Accueil et la Biblio (chargées une fois). */
+/** Tes playlists Spotify, partagées entre l'Accueil et la Biblio (chargées une fois). */
 object PlaylistStore {
-    private val _list = kotlinx.coroutines.flow.MutableStateFlow<List<TidalApi.Playlist>?>(null)
-    val list: kotlinx.coroutines.flow.StateFlow<List<TidalApi.Playlist>?> = _list
+    private val _list = kotlinx.coroutines.flow.MutableStateFlow<List<MusicApi.Playlist>?>(null)
+    val list: kotlinx.coroutines.flow.StateFlow<List<MusicApi.Playlist>?> = _list
     private val mutex = kotlinx.coroutines.sync.Mutex()
 
     suspend fun load(force: Boolean = false) {
@@ -96,7 +96,7 @@ object PlaylistStore {
         mutex.lock()
         try {
             // la playlist technique « Hush · en cours » n'apparaît pas dans ta liste
-            val fresh = TidalApi.myPlaylists().filter { it.name != com.theo.remote.HushPlaylist.NAME }
+            val fresh = MusicApi.myPlaylists()
             _list.value = fresh
             writeDisk(fresh)
         } finally {
@@ -104,19 +104,19 @@ object PlaylistStore {
         }
     }
 
-    private fun diskFile(): java.io.File? = com.theo.remote.TidalRemote.appContext?.let { java.io.File(it.filesDir, if (com.theo.remote.Svc.spotify) "playlists_cache_spotify.json" else "playlists_cache.json") }
+    private fun diskFile(): java.io.File? = com.theo.remote.Player.appContext?.let { java.io.File(it.filesDir, "playlists_cache_spotify.json") }
 
-    private suspend fun readDisk(): List<TidalApi.Playlist>? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    private suspend fun readDisk(): List<MusicApi.Playlist>? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         runCatching {
             val a = org.json.JSONArray(diskFile()?.takeIf { it.exists() }?.readText() ?: return@runCatching null)
             (0 until a.length()).map { i ->
                 val o = a.getJSONObject(i)
-                TidalApi.Playlist(o.getString("id"), o.getString("name"), o.optInt("count"), o.optString("cover").ifBlank { null })
+                MusicApi.Playlist(o.getString("id"), o.getString("name"), o.optInt("count"), o.optString("cover").ifBlank { null })
             }.ifEmpty { null }
         }.getOrNull()
     }
 
-    private suspend fun writeDisk(list: List<TidalApi.Playlist>) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    private suspend fun writeDisk(list: List<MusicApi.Playlist>) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         runCatching {
             val a = org.json.JSONArray()
             list.forEach { p -> a.put(org.json.JSONObject().put("id", p.id).put("name", p.name).put("count", p.count).put("cover", p.coverUrl ?: "")) }
@@ -128,20 +128,20 @@ object PlaylistStore {
 }
 
 // cache en mémoire pour ne pas tout recharger à chaque changement d'onglet
-private var cachedPlaylists: List<TidalApi.Playlist>?
+private var cachedPlaylists: List<MusicApi.Playlist>?
     get() = PlaylistStore.list.value
     set(v) { if (v == null) PlaylistStore.clear() }
-internal val cachedTracks = HashMap<String, List<TidalApi.Result>>()
+internal val cachedTracks = HashMap<String, List<MusicApi.Result>>()
 
 /** Copie des playlists sur le téléphone : elles s'affichent tout de suite, puis se mettent à jour. */
 internal const val OFFLINE_MSG = "Pas de connexion. Ça s'affichera dès que tu seras reconnecté."
 
 internal object PlaylistDisk {
     private fun file(ctx: android.content.Context, id: String) = java.io.File(ctx.cacheDir, "pl_" + id.replace(Regex("[^A-Za-z0-9_-]"), "_") + ".json")
-    suspend fun get(ctx: android.content.Context, id: String): List<TidalApi.Result> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    suspend fun get(ctx: android.content.Context, id: String): List<MusicApi.Result> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         runCatching { com.theo.remote.History.decodeResults(file(ctx, id).readText()) }.getOrDefault(emptyList())
     }
-    fun put(ctx: android.content.Context, id: String, list: List<TidalApi.Result>, cap: Int = 600) {
+    fun put(ctx: android.content.Context, id: String, list: List<MusicApi.Result>, cap: Int = 600) {
         val f = file(ctx, id)
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
             runCatching { f.writeText(com.theo.remote.History.encodeResults(list.take(cap))) }
@@ -155,25 +155,25 @@ internal object PlaylistDisk {
  * le mélange tire dans tous les sons sans faire attendre.
  */
 internal object PlaylistFull {
-    private val mem = java.util.concurrent.ConcurrentHashMap<String, List<TidalApi.Result>>()
-    private val inflight = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Deferred<List<TidalApi.Result>?>>()
+    private val mem = java.util.concurrent.ConcurrentHashMap<String, List<MusicApi.Result>>()
+    private val inflight = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Deferred<List<MusicApi.Result>?>>()
     private val bg = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
 
-    fun key(id: String, fav: Boolean) = if (fav) (if (com.theo.remote.Svc.spotify) "full_favorites_sp" else "full_favorites") else "full_$id"
+    fun key(id: String, fav: Boolean) = if (fav) "full_favorites_sp" else "full_$id"
 
     /** La playlist complète si elle est déjà en mémoire (sans rien charger). */
-    fun inMemory(id: String): List<TidalApi.Result>? = mem[key(id, false)] ?: mem[key(id, true)]
+    fun inMemory(id: String): List<MusicApi.Result>? = mem[key(id, false)] ?: mem[key(id, true)]
 
     /** Ce qu'on connaît déjà en entier (mémoire, sinon téléphone), sans réseau. */
-    suspend fun known(ctx: android.content.Context, key: String): List<TidalApi.Result>? =
+    suspend fun known(ctx: android.content.Context, key: String): List<MusicApi.Result>? =
         mem[key] ?: PlaylistDisk.get(ctx, key).ifEmpty { null }?.also { mem[key] = it }
 
     /** Charge toutes les pages (une seule fois à la fois par playlist). */
-    suspend fun fetch(ctx: android.content.Context, key: String, page: suspend (String?) -> TidalApi.TrackPage): List<TidalApi.Result>? {
+    suspend fun fetch(ctx: android.content.Context, key: String, page: suspend (String?) -> MusicApi.TrackPage): List<MusicApi.Result>? {
         val app = ctx.applicationContext
         val d = inflight[key] ?: bg.async {
             try {
-                var acc = ArrayList<TidalApi.Result>()
+                var acc = ArrayList<MusicApi.Result>()
                 var nn: String? = null
                 var guard = 0
                 var ok = true
@@ -193,11 +193,11 @@ internal object PlaylistFull {
 internal val cachedNext = HashMap<String, String?>()
 
 @Composable
-fun LibraryScreen(s: TidalRemote.State, onOpen: (TidalApi.Playlist) -> Unit) {
-    val loggedIn by TidalAuth.loggedIn.collectAsState()
-    val authError by TidalAuth.error.collectAsState()
+fun LibraryScreen(s: Player.State, onOpen: (MusicApi.Playlist) -> Unit) {
+    val loggedIn by SpotifyAuth.loggedIn.collectAsState()
+    val authError by SpotifyAuth.error.collectAsState()
     val playlists by PlaylistStore.list.collectAsState()
-    val canWrite by TidalAuth.canWrite.collectAsState()
+    val canWrite by SpotifyAuth.canWrite.collectAsState()
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableIntStateOf(0) }
@@ -284,14 +284,14 @@ fun LibraryScreen(s: TidalRemote.State, onOpen: (TidalApi.Playlist) -> Unit) {
             item {
                 val shape = Rounded(22)
                 Column(Modifier.fillMaxWidth().glass(shape).padding(18.dp)) {
-                    Text("Connecte ton compte ${com.theo.remote.Svc.name}", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text("Connecte ton compte Spotify", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "Pour retrouver tes playlists ici. Tu te connectes sur la page officielle de ${com.theo.remote.Svc.name} : Hush ne voit jamais ton mot de passe.",
+                        "Pour retrouver tes playlists ici. Tu te connectes sur la page officielle de Spotify : Hush ne voit jamais ton mot de passe.",
                         color = Txt2, fontSize = 13.sp, lineHeight = 20.sp,
                     )
                     Spacer(Modifier.height(16.dp))
-                    PillButton("Se connecter à ${com.theo.remote.Svc.name}") { TidalAuth.login(ctx) }
+                    PillButton("Se connecter à Spotify") { SpotifyAuth.login(ctx) }
                     authError?.let {
                         Spacer(Modifier.height(12.dp))
                         Text(it, color = Ko, fontSize = 13.sp, lineHeight = 18.sp)
@@ -308,7 +308,7 @@ fun LibraryScreen(s: TidalRemote.State, onOpen: (TidalApi.Playlist) -> Unit) {
                     Text(error!!, color = if (error == OFFLINE_MSG) Txt2 else Ko, fontSize = 13.sp, lineHeight = 18.sp)
                     Spacer(Modifier.height(12.dp))
                     if (error == OFFLINE_MSG) PillButton("Réessayer", filled = false) { reload++ }
-                    else PillButton("Se reconnecter", filled = false) { TidalAuth.logout(); TidalAuth.login(ctx) }
+                    else PillButton("Se reconnecter", filled = false) { SpotifyAuth.logout(); SpotifyAuth.login(ctx) }
                 }
             }
             playlists?.isEmpty() == true -> item { EmptyState("Aucune playlist", "Crée ta première playlist juste en dessous.") }
@@ -320,7 +320,7 @@ fun LibraryScreen(s: TidalRemote.State, onOpen: (TidalApi.Playlist) -> Unit) {
                 val localPls by com.theo.remote.LocalMusic.playlists.collectAsState()
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     LibTile(
-                        "Ma musique", "Favoris Tidal", HI.Heart,
+                        "Ma musique", "Favoris Spotify", HI.Heart,
                         flatOr(listOf(Color(0xFF5B3CF0), Color(0xFFE0458B)), flat = androidx.compose.ui.graphics.lerp(Ok, Color.Black, 0.55f)),
                         Modifier.weight(1f).cascadeIn(0, "tileFav"),
                     ) { onOpen(FavoritesPlaylist) }
@@ -343,7 +343,7 @@ fun LibraryScreen(s: TidalRemote.State, onOpen: (TidalApi.Playlist) -> Unit) {
                 Spacer(Modifier.height(4.dp))
                 Text("Reconnecte ton compte une fois pour donner ce droit à Hush.", color = Txt2, fontSize = 13.sp, lineHeight = 18.sp)
                 Spacer(Modifier.height(12.dp))
-                PillButton("Reconnecter ${com.theo.remote.Svc.name}", filled = false) { TidalAuth.logout(); PlaylistStore.clear(); TidalAuth.login(ctx) }
+                PillButton("Reconnecter Spotify", filled = false) { SpotifyAuth.logout(); PlaylistStore.clear(); SpotifyAuth.login(ctx) }
             }
         }
 
@@ -378,10 +378,10 @@ fun LibraryScreen(s: TidalRemote.State, onOpen: (TidalApi.Playlist) -> Unit) {
             item {
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    "Se déconnecter de Tidal",
+                    "Se déconnecter de Spotify",
                     color = Txt3, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(RoundedCornerShape(8.dp)).bounceClick(pressedScale = 0.96f) {
-                        TidalAuth.logout(); PlaylistStore.clear()
+                        SpotifyAuth.logout(); PlaylistStore.clear()
                     }.padding(vertical = 8.dp),
                 )
             }
@@ -422,7 +422,7 @@ private fun LibTile(title: String, sub: String, icon: androidx.compose.ui.graphi
     }
 }
 
-/** Grande carte « Ma musique » (tes favoris Tidal). */
+/** Grande carte « Ma musique » (tes favoris Spotify). */
 @Composable
 private fun FavoritesCard(onClick: () -> Unit) {
     val shape = Rounded(18)
@@ -440,16 +440,16 @@ private fun FavoritesCard(onClick: () -> Unit) {
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text("Ma musique", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Tes titres favoris sur Tidal", color = Txt.copy(alpha = 0.8f), fontSize = 13.sp)
+            Text("Tes titres favoris sur Spotify", color = Txt.copy(alpha = 0.8f), fontSize = 13.sp)
         }
     }
 }
 
 @Composable
-private fun PlaylistCard(p: TidalApi.Playlist, modifier: Modifier, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
+private fun PlaylistCard(p: MusicApi.Playlist, modifier: Modifier, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     val ctx = LocalContext.current
     val nowId by NowPlaylist.id.collectAsState()
-    val st by TidalRemote.state.collectAsState()
+    val st by Player.state.collectAsState()
     val isNow = nowId == p.id
     var mosaic by remember(p.id) { mutableStateOf<List<String>>(emptyList()) }
     val art = rememberPlaylistArt(p)
@@ -474,17 +474,17 @@ private fun PlaylistCard(p: TidalApi.Playlist, modifier: Modifier, onLong: (() -
 
 // ---------------------------------------------------------------- une playlist
 
-/** Identifiant spécial : « Ma musique » (tes favoris Tidal) s'ouvre comme une playlist. */
+/** Identifiant spécial : « Ma musique » (tes favoris Spotify) s'ouvre comme une playlist. */
 const val FAVORITES_ID = "__favorites"
-val FavoritesPlaylist = TidalApi.Playlist(FAVORITES_ID, "Ma musique", 0, null)
+val FavoritesPlaylist = MusicApi.Playlist(FAVORITES_ID, "Ma musique", 0, null)
 
 private enum class Sort(val label: String) { Recent("Ordre"), Newest("Plus récent"), Oldest("Plus ancien"), EnergyUp("Calme → énervé"), EnergyDown("Énervé → calme"), Title("Titre"), Artist("Artiste"), Album("Album"), Duration("Durée"), Rating("Ta note") }
 
 /**
- * Énergie d'un son, estimée d'après ce que Tidal donne : le tempo surtout, un peu plus pour une tonalité
- * majeure, un peu plus pour un son explicite. null = Tidal ne connaît pas son tempo (rangé à la fin).
+ * Énergie d'un son, estimée d'après ce que Spotify donne : le tempo surtout, un peu plus pour une tonalité
+ * majeure, un peu plus pour un son explicite. null = Spotify ne connaît pas son tempo (rangé à la fin).
  */
-private fun energyOf(r: TidalApi.Result): Float? {
+private fun energyOf(r: MusicApi.Result): Float? {
     val b = r.bpm ?: return null
     var e = b
     if (r.keyScale == "MAJOR") e += 4f
@@ -493,14 +493,14 @@ private fun energyOf(r: TidalApi.Result): Float? {
 }
 
 /** Tri par énergie (les sons sans tempo connu restent à la fin, dans leur ordre). */
-private fun byEnergy(list: List<TidalApi.Result>, up: Boolean): List<TidalApi.Result> {
+private fun byEnergy(list: List<MusicApi.Result>, up: Boolean): List<MusicApi.Result> {
     val (known, unknown) = list.partition { energyOf(it) != null }
     val sorted = if (up) known.sortedBy { energyOf(it) } else known.sortedByDescending { energyOf(it) }
     return sorted + unknown
 }
 
 @Composable
-fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Unit) {
+fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
     val isFav = p.id == FAVORITES_ID
     var tracks by remember(p.id) { mutableStateOf(cachedTracks[p.id] ?: emptyList()) }
     var next by remember(p.id) { mutableStateOf(cachedNext[p.id]) }
@@ -516,10 +516,10 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
     var confirmDelete by remember(p.id) { mutableStateOf(false) }
     var filter by remember(p.id) { mutableStateOf("") }
     var sort by remember(p.id) { mutableStateOf(Sort.Recent) }
-    val canWrite by TidalAuth.canWrite.collectAsState()
+    val canWrite by SpotifyAuth.canWrite.collectAsState()
     val flags by com.theo.remote.Features.flags.collectAsState()
     val pctx = LocalContext.current
-    var preview by remember(p.id) { mutableStateOf<List<TidalApi.Result>>(emptyList()) }
+    var preview by remember(p.id) { mutableStateOf<List<MusicApi.Result>>(emptyList()) }
     // tes fichiers locaux rangés dans cette playlist (visibles seulement dans Hush)
     val attachedMap by com.theo.remote.LocalMusic.attached.collectAsState()
     val locals = if (isFav) emptyList() else attachedMap[p.id].orEmpty().mapNotNull { com.theo.remote.LocalMusic.byId(it) }
@@ -535,8 +535,8 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
         error = null
         scope.launch {
             try {
-                val page = if (isFav) TidalApi.favoritesPage(if (started) next else null)
-                else TidalApi.playlistPage(p.id, if (started) next else null)
+                val page = if (isFav) MusicApi.favoritesPage(if (started) next else null)
+                else MusicApi.playlistPage(p.id, if (started) next else null)
                 tracks = tracks + page.tracks
                 next = page.next
                 started = true
@@ -562,25 +562,18 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
     LaunchedEffect(p.id) {
         kotlinx.coroutines.delay(500)
         val key = PlaylistFull.key(p.id, isFav)
-        PlaylistFull.fetch(pctx, key) { n -> if (isFav) TidalApi.favoritesPage(n) else TidalApi.playlistPage(p.id, n) }
+        PlaylistFull.fetch(pctx, key) { n -> if (isFav) MusicApi.favoritesPage(n) else MusicApi.playlistPage(p.id, n) }
     }
 
-    /** Playlist + fichiers locaux : on charge tout puis Hush enchaîne Tidal et local. */
-    fun playMixed(shuffle: Boolean, startLocal: Int = -1, startTrack: String? = null, viaTidal: Boolean = true) {
+    /** Playlist + fichiers locaux : on charge tout puis Hush enchaîne Spotify et local. */
+    fun playMixed(shuffle: Boolean, startLocal: Int = -1, startTrack: String? = null, viaSpotify: Boolean = true) {
         // Spotify : Ma musique = tes Titres likés, lus par Spotify comme une playlist (suivant instantané)
-        if (com.theo.remote.Svc.spotify && isFav && startLocal < 0 && locals.isEmpty()) {
+        if (isFav && startLocal < 0 && locals.isEmpty()) {
             NowPlaylist.set(null)
-            TidalRemote.spPlayLiked(shuffle, startTrack?.takeIf { com.theo.remote.Svc.isSpotifyId(it) })
+            Player.spPlayLiked(shuffle, startTrack?.takeIf { com.theo.remote.SpotifyApi.isId(it) })
             return
         }
-        // « Ma musique » : on demande d'abord à Tidal de la lire lui-même (suivant instantané), sinon Hush enchaîne
-        if (viaTidal && isFav && startLocal < 0 && com.theo.remote.Features.flags.value.favNative) {
-            val startTitle = startTrack?.let { id -> tracks.ifEmpty { preview }.firstOrNull { it.id == id }?.title }
-            NowPlaylist.set(null)
-            com.theo.remote.TidalBrowse.playFavorites(shuffle, startTitle) { playMixed(shuffle, startLocal, startTrack, viaTidal = false) }
-            return
-        }
-        fun T(r: TidalApi.Result) = com.theo.remote.LocalMusic.Entry.T(r)
+        fun T(r: MusicApi.Result) = com.theo.remote.LocalMusic.Entry.T(r)
         fun L(t: com.theo.remote.LocalMusic.Track) = com.theo.remote.LocalMusic.Entry.L(t)
         fun mix(l: List<com.theo.remote.LocalMusic.Entry>) = com.theo.remote.SmartShuffle.order(l,
             { e -> when (e) { is com.theo.remote.LocalMusic.Entry.L -> e.t.title; is com.theo.remote.LocalMusic.Entry.T -> e.r.title } },
@@ -588,7 +581,7 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
         // on lance tout de suite avec ce qui est déjà chargé, le reste arrive en arrière-plan
         val loaded = tracks.ifEmpty { preview }
         val needAll = startLocal >= 0 || loaded.isEmpty()
-        suspend fun page(n: String?) = if (isFav) TidalApi.favoritesPage(n) else TidalApi.playlistPage(p.id, n)
+        suspend fun page(n: String?) = if (isFav) MusicApi.favoritesPage(n) else MusicApi.playlistPage(p.id, n)
         scope.launch {
             // aléatoire : on tire dans TOUTE la playlist, pas seulement dans la première page chargée
             // (avant, le premier son sortait toujours des ~20 premiers, d'où les mêmes sons qui revenaient)
@@ -600,10 +593,10 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
                 // puis toute la playlist est mélangée dans la suite dès qu'elle arrive (pochettes dans la file, artistes espacés)
                 if (known == null && loaded.isNotEmpty()) {
                     val first = loaded.distinctBy { it.id }.map { T(it) } + locals.map { L(it) }
-                    TidalRemote.setShuffle(false)
+                    Player.setShuffle(false)
                     NowPlaylist.set(p.id)
                     com.theo.remote.MixQueue.play(pctx, mix(first), 0, original = first)
-                    TidalRemote.markShuffle(true)
+                    Player.markShuffle(true)
                     val full = PlaylistFull.fetch(pctx, key) { page(it) } ?: return@launch
                     val ids = loaded.map { it.id }.toHashSet()
                     val added = full.filter { it.id !in ids }
@@ -611,15 +604,15 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
                     return@launch
                 }
                 val all = known ?: run {
-                    TidalRemote.showToast("Mélange de toute la playlist…")
+                    Player.showToast("Mélange de toute la playlist…")
                     PlaylistFull.fetch(pctx, key) { page(it) } ?: loaded
                 }
                 if (all.isEmpty() && locals.isEmpty()) return@launch
                 val entries = all.distinctBy { it.id }.map { T(it) } + locals.map { L(it) }
-                TidalRemote.setShuffle(false)
+                Player.setShuffle(false)
                 NowPlaylist.set(p.id)
                 com.theo.remote.MixQueue.play(pctx, mix(entries), 0, original = entries)
-                TidalRemote.markShuffle(true)
+                Player.markShuffle(true)
                 // liste reprise de la mémoire : on vérifie en fond s'il y a de nouveaux sons et on les glisse dans la suite
                 if (known != null) {
                     val fresh = PlaylistFull.fetch(pctx, key) { page(it) } ?: return@launch
@@ -651,13 +644,13 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
                 startTrack != null -> first.indexOfFirst { it.id == startTrack }.coerceAtLeast(0)
                 else -> 0
             }
-            TidalRemote.setShuffle(false)
+            Player.setShuffle(false)
             NowPlaylist.set(p.id)
             com.theo.remote.MixQueue.play(pctx, list, if (shuffle) 0 else start, original = if (shuffle) entries else null)
-            TidalRemote.markShuffle(shuffle)
+            Player.markShuffle(shuffle)
             // la suite de la playlist (pages suivantes + tes fichiers locaux)
             if (n != null) {
-                var more = emptyList<TidalApi.Result>()
+                var more = emptyList<MusicApi.Result>()
                 var guard = 0
                 while (n != null && guard < 40) {
                     val pg = runCatching { page(n) }.getOrNull() ?: break
@@ -669,13 +662,13 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
     }
 
     /** Lit une liste dans l'ordre affiché (ex. tri par énergie), à partir d'un son. Hush enchaîne lui-même. */
-    fun playInOrder(list: List<TidalApi.Result>, start: Int) {
+    fun playInOrder(list: List<MusicApi.Result>, start: Int) {
         if (list.isEmpty()) return
         val entries = list.map { com.theo.remote.LocalMusic.Entry.T(it) as com.theo.remote.LocalMusic.Entry }
-        TidalRemote.setShuffle(false)
+        Player.setShuffle(false)
         NowPlaylist.set(p.id)
         com.theo.remote.MixQueue.play(pctx, entries, start.coerceIn(0, entries.lastIndex))
-        TidalRemote.markShuffle(false)
+        Player.markShuffle(false)
     }
 
     // favoris : on charge tout (pour trier et chercher) ; playlists : au fil du défilement
@@ -703,8 +696,8 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
         when (sort) {
             Sort.Recent -> f
             // par date d'ajout ; sans date, l'ordre de la playlist (les ajouts arrivent à la fin)
-            Sort.Newest -> f.withIndex().sortedWith(compareByDescending<IndexedValue<TidalApi.Result>> { it.value.addedAt ?: 0L }.thenByDescending { it.index }).map { it.value }
-            Sort.Oldest -> f.withIndex().sortedWith(compareBy<IndexedValue<TidalApi.Result>> { it.value.addedAt ?: 0L }.thenBy { it.index }).map { it.value }
+            Sort.Newest -> f.withIndex().sortedWith(compareByDescending<IndexedValue<MusicApi.Result>> { it.value.addedAt ?: 0L }.thenByDescending { it.index }).map { it.value }
+            Sort.Oldest -> f.withIndex().sortedWith(compareBy<IndexedValue<MusicApi.Result>> { it.value.addedAt ?: 0L }.thenBy { it.index }).map { it.value }
             Sort.Title -> f.sortedBy { it.title.lowercase() }
             Sort.Artist -> f.sortedBy { it.artistLine.lowercase() }
             Sort.Album -> f.sortedBy { (it.album ?: "").lowercase() }
@@ -715,28 +708,28 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
         }
     }
 
-    fun remove(r: TidalApi.Result) {
+    fun remove(r: MusicApi.Result) {
         val before = tracks
         tracks = tracks.filterNot { it === r }
         cachedTracks[p.id] = tracks
         scope.launch {
             try {
-                TidalApi.removeFromPlaylist(p.id, listOf(r))
+                MusicApi.removeFromPlaylist(p.id, listOf(r))
                 PlaylistEdit.refreshLater(null)
-                // « Annuler » : on remet le son dans la playlist (Tidal le range à la fin)
-                TidalRemote.offerUndo("Retiré : ${r.fullTitle}") {
+                // « Annuler » : on remet le son dans la playlist (Spotify le range à la fin)
+                Player.offerUndo("Retiré : ${r.fullTitle}") {
                     tracks = before
                     cachedTracks[p.id] = before
                     scope.launch {
-                        runCatching { TidalApi.addToPlaylist(p.id, listOf(r.id)) }
-                            .onFailure { TidalRemote.showToast("Impossible de le remettre") }
+                        runCatching { MusicApi.addToPlaylist(p.id, listOf(r.id)) }
+                            .onFailure { Player.showToast("Impossible de le remettre") }
                         PlaylistEdit.refreshLater(null)
                     }
                 }
             } catch (e: Exception) {
                 tracks = before
                 cachedTracks[p.id] = before
-                TidalRemote.showToast(e.message ?: "Échec")
+                Player.showToast(e.message ?: "Échec")
             }
         }
     }
@@ -747,12 +740,12 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
         if (n.isEmpty() || n == p.name) { name = p.name; return }
         scope.launch {
             try {
-                TidalApi.renamePlaylist(p.id, n)
-                TidalRemote.showToast("Playlist renommée")
+                MusicApi.renamePlaylist(p.id, n)
+                Player.showToast("Playlist renommée")
                 PlaylistEdit.refreshLater(null)
             } catch (e: Exception) {
                 name = p.name
-                TidalRemote.showToast(e.message ?: "Échec")
+                Player.showToast(e.message ?: "Échec")
             }
         }
     }
@@ -842,9 +835,9 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
                     // Hush enchaîne lui-même la playlist : ça démarre direct, et la file se réordonne au doigt
                     else if (locals.isNotEmpty() || isFav || com.theo.remote.Features.flags.value.hushChain) playMixed(false)
                     else {
-                        TidalRemote.setShuffle(false)
+                        Player.setShuffle(false)
                         NowPlaylist.set(p.id)
-                        TidalRemote.playPlaylist(p.name, p.id.takeIf { !isFav })
+                        Player.playPlaylist(p.name, p.id.takeIf { !isFav })
                     }
                 }
                 ActionPill(HI.Shuffle, "Aléatoire", filled = false, modifier = Modifier.weight(1f)) {
@@ -853,7 +846,7 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
                     if (locals.isNotEmpty() || isFav || (com.theo.remote.Features.flags.value.smartShuffle && all.size >= 3)) playMixed(true)
                     else {
                         NowPlaylist.set(p.id)
-                        TidalRemote.playPlaylistShuffled(p.name, p.id.takeIf { !isFav })
+                        Player.playPlaylistShuffled(p.name, p.id.takeIf { !isFav })
                     }
                 }
             }
@@ -865,12 +858,12 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
                     modifier = Modifier.clip(RoundedCornerShape(8.dp)).bounceClick(pressedScale = 0.96f) {
                         if (!confirmDelete) confirmDelete = true else scope.launch {
                             try {
-                                TidalApi.deletePlaylist(p.id)
-                                TidalRemote.showToast("Playlist supprimée")
+                                MusicApi.deletePlaylist(p.id)
+                                Player.showToast("Playlist supprimée")
                                 onBack()
                                 PlaylistEdit.refreshLater(p.id)
                             } catch (e: Exception) {
-                                TidalRemote.showToast(e.message ?: "Échec")
+                                Player.showToast(e.message ?: "Échec")
                             }
                         }
                     }.padding(vertical = 6.dp),
@@ -941,7 +934,7 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
         }
 
         itemsIndexed(shown, key = { i, r -> "$i-${r.id}-${r.itemId}" }) { idx, r ->
-            val playing = s.launch?.trackId == r.id && s.launch.status != TidalRemote.LaunchStatus.NoChange
+            val playing = s.launch?.trackId == r.id && s.launch.status != Player.LaunchStatus.NoChange
             val bg by animateColorAsState(if (playing) Color.White.copy(alpha = 0.08f) else Color.Transparent, tween(250), label = "rowBg")
             SwipeToQueue(r, Modifier.animateItem().cascadeIn(idx, p.id + idx), enabled = !editing) {
             Row(
@@ -956,12 +949,12 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
                         when {
                             // tri par énergie : la suite suit l'ordre affiché
                             sort != Sort.Recent -> playInOrder(shown, idx)
-                            at < 0 -> TidalRemote.play(r)
-                            // playlist Tidal simple : Tidal la lit dans son ordre, on saute juste au son touché
+                            at < 0 -> Player.play(r)
+                            // playlist Spotify simple : Spotify la lit dans son ordre, on saute juste au son touché
                             !isFav && locals.isEmpty() -> {
                                 NowPlaylist.set(p.id)
                                 val occ = all.take(at).count { it.title.equals(r.title, true) }
-                                TidalRemote.playPlaylistFrom(p.name, r.fullTitle, r.title, occ, p.id.takeIf { !isFav }, trackId = r.id) { playMixed(false, startTrack = r.id) }
+                                Player.playPlaylistFrom(p.name, r.fullTitle, r.title, occ, p.id.takeIf { !isFav }, trackId = r.id) { playMixed(false, startTrack = r.id) }
                             }
                             else -> playMixed(false, startTrack = r.id)
                         }
@@ -1057,7 +1050,7 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
                 Spacer(Modifier.width(8.dp))
                 GlassCircle(HI.Broom, "Docteur de playlist", backdrop = plGlass) {
                     PlaylistDoctorState.open(p) {
-                        // playlist nettoyée : on la recharge depuis Tidal
+                        // playlist nettoyée : on la recharge depuis Spotify
                         cachedTracks.remove(p.id); cachedNext.remove(p.id)
                         tracks = emptyList(); next = null; started = false
                         loadMore()
@@ -1074,13 +1067,13 @@ fun PlaylistScreen(p: TidalApi.Playlist, s: TidalRemote.State, onBack: () -> Uni
     }
 }
 
-private val recsCache = HashMap<String, List<TidalApi.Result>>()
+private val recsCache = HashMap<String, List<MusicApi.Result>>()
 /** Ce qu'on a déjà proposé (pour ne pas reproposer la même chose). */
 private val recsSeen = HashMap<String, MutableSet<String>>()
 
 /** « Recommandés » en bas d'une playlist, avec un bouton + pour ajouter direct. */
 @Composable
-private fun PlaylistRecs(p: TidalApi.Playlist, tracks: List<TidalApi.Result>, canWrite: Boolean, name: String, onAdded: (TidalApi.Result) -> Unit) {
+private fun PlaylistRecs(p: MusicApi.Playlist, tracks: List<MusicApi.Result>, canWrite: Boolean, name: String, onAdded: (MusicApi.Result) -> Unit) {
     var recs by remember(p.id) { mutableStateOf(recsCache[p.id]) }
     var round by remember(p.id) { mutableStateOf(0) }
     val adding = remember(p.id) { androidx.compose.runtime.mutableStateListOf<String>() }
@@ -1089,7 +1082,7 @@ private fun PlaylistRecs(p: TidalApi.Playlist, tracks: List<TidalApi.Result>, ca
         if (round == 0 && recs != null) return@LaunchedEffect
         recs = null
         val seen = recsSeen.getOrPut(p.id) { HashSet() }
-        val got = runCatching { TidalApi.playlistRecommendations(tracks, exclude = seen) }.getOrDefault(emptyList())
+        val got = runCatching { MusicApi.playlistRecommendations(tracks, exclude = seen) }.getOrDefault(emptyList())
         seen += got.map { it.id }
         recsCache[p.id] = got
         recs = got
@@ -1110,7 +1103,7 @@ private fun PlaylistRecs(p: TidalApi.Playlist, tracks: List<TidalApi.Result>, ca
             else -> l.forEach { r ->
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                        .bounceClick(pressedScale = 0.97f, onLongClick = { TrackMenu.open(r) }) { TidalRemote.play(r) }
+                        .bounceClick(pressedScale = 0.97f, onLongClick = { TrackMenu.open(r) }) { Player.play(r) }
                         .padding(horizontal = 6.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -1126,18 +1119,18 @@ private fun PlaylistRecs(p: TidalApi.Playlist, tracks: List<TidalApi.Result>, ca
                         Modifier.size(38.dp).glass(PillShape, fill = 0.12f, edge = 0.2f).clip(PillShape)
                             .bounceClick(pressedScale = 0.8f) {
                                 if (busy) return@bounceClick
-                                if (!canWrite) { TidalRemote.showToast("Reconnecte ton compte Tidal pour modifier tes playlists"); return@bounceClick }
+                                if (!canWrite) { Player.showToast("Reconnecte ton compte Spotify pour modifier tes playlists"); return@bounceClick }
                                 adding += r.id
                                 scope.launch {
                                     try {
-                                        TidalApi.addToPlaylist(p.id, listOf(r.id))
+                                        MusicApi.addToPlaylist(p.id, listOf(r.id))
                                         recs = recs?.filterNot { it.id == r.id }
                                         recsCache[p.id] = recs.orEmpty()
                                         onAdded(r)
-                                        TidalRemote.showToast("Ajouté à « $name »")
+                                        Player.showToast("Ajouté à « $name »")
                                         PlaylistEdit.refreshLater(null)
                                     } catch (e: Exception) {
-                                        TidalRemote.showToast(e.message ?: "Échec de l'ajout")
+                                        Player.showToast(e.message ?: "Échec de l'ajout")
                                     }
                                     adding -= r.id
                                 }

@@ -32,8 +32,8 @@ object HandWave {
     private val decide = Runnable {
         val n = waves
         waves = 0
-        if (n == 1) { TidalRemote.next("geste main"); Diag.skipFrom("geste main") }
-        else if (n >= 2) TidalRemote.previous()
+        if (n == 1) { Player.next("geste main"); Diag.skipFrom("geste main") }
+        else if (n >= 2) Player.previous()
     }
 
     private val listener = object : SensorEventListener {
@@ -48,7 +48,7 @@ object HandWave {
             // pendant un appel : rien
             val am = ctx?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
             if (am != null && am.mode != AudioManager.MODE_NORMAL) return
-            if (!TidalRemote.state.value.isPlaying && TidalRemote.state.value.track == null) return
+            if (!Player.state.value.isPlaying && Player.state.value.track == null) return
             waves++
             main.removeCallbacks(decide)
             main.postDelayed(decide, 700)

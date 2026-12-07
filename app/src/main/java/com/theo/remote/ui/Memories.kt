@@ -64,7 +64,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.theo.remote.History
 import com.theo.remote.LastFm
-import com.theo.remote.TidalRemote
+import com.theo.remote.Player
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -236,7 +236,7 @@ fun NotesPanel() {
                         PillButton("Enregistrer") {
                             TrackNotes.set(title, artist, text)
                             TrackNotes.editing.value = null
-                            TidalRemote.showToast(if (text.isBlank()) "Note effacée" else "Note enregistrée")
+                            Player.showToast(if (text.isBlank()) "Note effacée" else "Note enregistrée")
                         }
                         if (TrackNotes.get(title, artist) != null) PillButton("Effacer", filled = false) {
                             TrackNotes.set(title, artist, "")
@@ -254,7 +254,7 @@ fun NotesPanel() {
             val shape = Rounded(18)
             Column(
                 Modifier.fillMaxWidth().glass(shape, fill = 0.07f, edge = 0.12f)
-                    .bounceClick(pressedScale = 0.97f, onLongClick = { TrackNotes.edit(n.title, n.artist) }) { TidalRemote.playTitle(n.title, n.artist) }
+                    .bounceClick(pressedScale = 0.97f, onLongClick = { TrackNotes.edit(n.title, n.artist) }) { Player.playTitle(n.title, n.artist) }
                     .padding(Space.m),
             ) {
                 Text(n.text, color = Txt, fontSize = 15.sp, lineHeight = 21.sp)
@@ -309,7 +309,7 @@ fun YearAgoSection() {
             items(list, key = { "ya-" + it.key }) { e ->
                 Column(
                     Modifier.width(140.dp).clip(RoundedCornerShape(12.dp))
-                        .bounceClick(pressedScale = 0.96f, onLongClick = { TrackMenu.open(TrackMenu.Target(e.title, e.artist, e.cover)) }) { TidalRemote.playTitle(e.title, e.artist) },
+                        .bounceClick(pressedScale = 0.96f, onLongClick = { TrackMenu.open(TrackMenu.Target(e.title, e.artist, e.cover)) }) { Player.playTitle(e.title, e.artist) },
                 ) {
                     Cover(model = e.cover, radius = 10.dp, modifier = Modifier.size(140.dp))
                     Spacer(Modifier.height(Space.s))

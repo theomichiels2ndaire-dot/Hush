@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.sp
 import com.theo.remote.History
 import com.theo.remote.LocalMusic
 import com.theo.remote.MixQueue
-import com.theo.remote.TidalRemote
+import com.theo.remote.Player
 import kotlinx.coroutines.delay
 
 /**
@@ -50,11 +50,11 @@ import kotlinx.coroutines.delay
  * côte à côte. Pratique avec le téléphone posé sur un support.
  */
 @Composable
-fun LandscapePlayer(s: TidalRemote.State, onClose: () -> Unit) {
+fun LandscapePlayer(s: Player.State, onClose: () -> Unit) {
     val t = s.track
     var tab by remember { mutableStateOf(0) } // 0 paroles, 1 file
     val likes by History.likes.collectAsState()
-    val liked = t != null && (s.tidalFavorite ?: likes.contains(History.keyOf(t.title, t.artist)))
+    val liked = t != null && (s.appLiked ?: likes.contains(History.keyOf(t.title, t.artist)))
     var pos by remember { mutableLongStateOf(s.livePosition()) }
     LaunchedEffect(s) { while (true) { pos = s.livePosition(); delay(500) } }
 
@@ -89,13 +89,13 @@ fun LandscapePlayer(s: TidalRemote.State, onClose: () -> Unit) {
             }
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                LandButton(HI.Shuffle, "Aléatoire", tint = if (s.shuffle) Ok else Txt) { TidalRemote.toggleShuffle() }
-                LandButton(HI.Prev, "Précédent", Modifier.weight(1f)) { TidalRemote.previous() }
+                LandButton(HI.Shuffle, "Aléatoire", tint = if (s.shuffle) Ok else Txt) { Player.toggleShuffle() }
+                LandButton(HI.Prev, "Précédent", Modifier.weight(1f)) { Player.previous() }
                 Box(
-                    Modifier.weight(1.3f).height(64.dp).clip(RoundPill).background(Color.White).bounceClick(pressedScale = 0.94f) { TidalRemote.playPause() },
+                    Modifier.weight(1.3f).height(64.dp).clip(RoundPill).background(Color.White).bounceClick(pressedScale = 0.94f) { Player.playPause() },
                     contentAlignment = Alignment.Center,
                 ) { Icon(if (s.isPlaying) HI.Pause else HI.Play, contentDescription = if (s.isPlaying) "Pause" else "Lecture", tint = Color.Black, modifier = Modifier.size(32.dp)) }
-                LandButton(HI.Next, "Suivant", Modifier.weight(1f)) { TidalRemote.next("landscape") }
+                LandButton(HI.Next, "Suivant", Modifier.weight(1f)) { Player.next("landscape") }
                 LandButton(if (liked) HI.Heart else HI.HeartOutline, "J'aime", tint = if (liked) Ok else Txt) { t?.let { toggleHeart(s, it) } }
             }
         }
@@ -132,8 +132,8 @@ private fun LandButton(
 
 /** La suite, en liste simple : toucher un son y saute. */
 @Composable
-private fun LandscapeQueue(s: TidalRemote.State) {
-    val upNext by TidalRemote.upNext.collectAsState()
+private fun LandscapeQueue(s: Player.State) {
+    val upNext by Player.upNext.collectAsState()
     val mix by MixQueue.upcoming.collectAsState()
     data class Row3(val title: String, val artist: String, val cover: Any?, val go: (() -> Unit)?)
     val rows = remember(upNext, mix, s.queue, s.activeQueueId) {
@@ -146,7 +146,7 @@ private fun LandscapeQueue(s: TidalRemote.State) {
                 }
             } else {
                 val idx = s.queue.indexOfFirst { it.id == s.activeQueueId }
-                s.queue.drop(idx + 1).forEach { q -> add(Row3(q.title, q.subtitle, q.icon) { TidalRemote.skipToQueueItem(q.id) }) }
+                s.queue.drop(idx + 1).forEach { q -> add(Row3(q.title, q.subtitle, q.icon) { Player.skipToQueueItem(q.id) }) }
             }
         }
     }

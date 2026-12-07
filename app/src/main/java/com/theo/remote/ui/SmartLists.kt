@@ -6,8 +6,8 @@ import android.content.Context
 import com.theo.remote.Blocked
 import com.theo.remote.History
 import com.theo.remote.LastFm
-import com.theo.remote.TidalApi
-import com.theo.remote.TidalRemote
+import com.theo.remote.MusicApi
+import com.theo.remote.Player
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -154,26 +154,26 @@ object SmartLists {
         return t.contains("feat") || t.contains("ft.") || t.contains(" with ") || artist.contains(",") || artist.contains("&")
     }
 
-    /** Copie la playlist dans Tidal (on retrouve chaque son dans le catalogue). */
-    suspend fun copyToTidal(name: String, items: List<Item>, progress: (Int, Int) -> Unit): Int {
+    /** Copie la playlist dans Spotify (on retrouve chaque son dans le catalogue). */
+    suspend fun copyToSpotify(name: String, items: List<Item>, progress: (Int, Int) -> Unit): Int {
         val ids = ArrayList<String>()
         items.take(100).forEachIndexed { i, it ->
             progress(i + 1, items.size.coerceAtMost(100))
-            val found = runCatching { TidalApi.search("${it.title} ${mainArtist(it.artist)}") }.getOrNull()
+            val found = runCatching { MusicApi.search("${it.title} ${mainArtist(it.artist)}") }.getOrNull()
             fun n(x: String) = x.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
             val r = found?.firstOrNull { f -> n(f.title) == n(it.title) || n(f.fullTitle) == n(it.title) } ?: found?.firstOrNull()
             r?.let { ids += it.id }
             delay(220)
         }
-        val p = TidalApi.createPlaylist(name, "Playlist intelligente Hush")
-        TidalApi.addToPlaylist(p.id, ids.distinct())
+        val p = MusicApi.createPlaylist(name, "Playlist intelligente Hush")
+        MusicApi.addToPlaylist(p.id, ids.distinct())
         PlaylistEdit.refreshLater(p.id)
         return ids.size
     }
 
     fun play(items: List<Item>, shuffled: Boolean) {
         val l = if (shuffled) com.theo.remote.SmartShuffle.order(items, { it.title }, { it.artist }) else items
-        TidalRemote.playSequence(l.map { it.title to it.artist })
+        Player.playSequence(l.map { it.title to it.artist })
     }
 
     private fun save() {

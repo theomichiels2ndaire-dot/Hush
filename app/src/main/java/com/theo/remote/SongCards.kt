@@ -72,29 +72,29 @@ object SongCards {
     private val _promo = MutableStateFlow<Promo?>(null)
     val promo: StateFlow<Promo?> = _promo
     private val pending = ArrayDeque<Promo>()
-    /** Pochettes trouvées dans le catalogue Tidal, par son. */
+    /** Pochettes trouvées dans le catalogue Spotify, par son. */
     private val covers = java.util.concurrent.ConcurrentHashMap<String, String>()
     private val coverMiss = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<String, Boolean>())
     private val resolving = java.util.concurrent.atomic.AtomicBoolean(false)
 
-    /** Une bonne pochette : celle de Tidal d'abord, sinon une image web, sinon un fichier qui existe vraiment. */
+    /** Une bonne pochette : celle de Spotify d'abord, sinon une image web, sinon un fichier qui existe vraiment. */
     private fun bestCover(key: String, list: List<Ev>): Any? {
         covers[key]?.let { return it }
         val urls = list.mapNotNull { it.cover as? String }.filter { it.startsWith("http") }
-        urls.firstOrNull { it.contains("tidal") }?.let { return it }
+        urls.firstOrNull { it.contains("spotify") }?.let { return it }
         urls.firstOrNull()?.let { return it }
         return list.mapNotNull { it.cover as? java.io.File }.firstOrNull { it.exists() && it.length() > 0 }
     }
 
-    /** Va chercher sur Tidal les pochettes qui manquent (un son à la fois, pour ne pas se faire bloquer). */
+    /** Va chercher sur Spotify les pochettes qui manquent (un son à la fois, pour ne pas se faire bloquer). */
     suspend fun resolveCovers() {
-        if (!TidalApi.isConfigured || !resolving.compareAndSet(false, true)) return
+        if (!MusicApi.isConfigured || !resolving.compareAndSet(false, true)) return
         try {
             while (true) {
                 val c = _cards.value.firstOrNull { (it.cover !is String) && it.key !in coverMiss && !covers.containsKey(it.key) } ?: break
                 val url = runCatching {
                     fun n(x: String) = x.lowercase(java.util.Locale.ROOT).replace(Regex("[^\\p{L}\\p{N}]"), "")
-                    val r = TidalApi.search("${c.title} ${c.artist.split(",", "&").first()}")
+                    val r = MusicApi.search("${c.title} ${c.artist.split(",", "&").first()}")
                     val an = n(c.artist.split(",", "&").first())
                     (r.firstOrNull { (n(it.fullTitle) == n(c.title) || n(it.title) == n(c.title)) && it.artists.any { a -> n(a).contains(an) || an.contains(n(a)) } }
                         ?: r.firstOrNull { n(it.title) == n(c.title) })?.coverUrl

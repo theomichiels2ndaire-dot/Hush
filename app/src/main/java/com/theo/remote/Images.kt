@@ -21,16 +21,6 @@ object Images {
         return runCatching { cm.isActiveNetworkMetered }.getOrDefault(false)
     }
 
-    /** Petite pochette sur données mobiles : la version 160 px suffit largement pour une vignette. */
-    private val smallCovers = coil.intercept.Interceptor { chain ->
-        val req = chain.request
-        val data = req.data as? String
-        val w = (chain.size.width as? coil.size.Dimension.Pixels)?.px ?: Int.MAX_VALUE
-        if (data != null && data.contains("resources.tidal.com/images/") && data.contains("320x320") && w <= 200 && saveData()) {
-            chain.proceed(req.newBuilder().data(data.replace("320x320", "160x160")).build())
-        } else chain.proceed(req)
-    }
-
     fun install(context: Context) {
         if (installed) return
         synchronized(this) {
@@ -41,12 +31,12 @@ object Images {
                 ImageLoader.Builder(ctx)
                     .memoryCache { MemoryCache.Builder(ctx).maxSizePercent(0.25).build() }
                     .diskCache { DiskCache.Builder().directory(ctx.cacheDir.resolve("covers_cache")).maxSizeBytes(300L * 1024 * 1024).build() }
-                    // les pochettes Tidal ne changent jamais : pas besoin de redemander au serveur
+                    // les pochettes Spotify ne changent jamais : pas besoin de redemander au serveur
                     .respectCacheHeaders(false)
                     // moitié moins de mémoire par pochette (pas de transparence dans une pochette)
                     .allowRgb565(true)
                     .crossfade(120)
-                    .components { add(smallCovers) }
+                    
                     .build(),
             )
             installed = true

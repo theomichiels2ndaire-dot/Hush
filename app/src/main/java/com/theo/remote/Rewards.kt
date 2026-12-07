@@ -134,7 +134,7 @@ object Rewards {
                 if (id != null) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                 PackageManager.DONT_KILL_APP,
             )
-            if (id != null) TidalRemote.showToast("Le widget « Hush disque » est dans la liste des widgets")
+            if (id != null) Player.showToast("Le widget « Hush disque » est dans la liste des widgets")
         }
         if (cat == "accent") {
             val f = Features.flags.value
@@ -158,7 +158,7 @@ object Rewards {
                 )
             }
         }
-        TidalRemote.showToast("Nouvelle icône : elle apparaît sur ton écran d'accueil dans quelques secondes")
+        Player.showToast("Nouvelle icône : elle apparaît sur ton écran d'accueil dans quelques secondes")
     }
 
     /** XP gagnée en jeu (blind test, quiz paroles) : tes points ÷ 10. */
@@ -169,7 +169,7 @@ object Rewards {
         val p = prefs ?: return
         p.edit().putLong("xpGames", p.getLong("xpGames", 0) + gained).apply()
         _xp.value = _xp.value?.let { it.copy(games = it.games + gained) }
-        TidalRemote.showToast("+$gained XP")
+        Player.showToast("+$gained XP")
     }
 
     /** Recalcule toute l'XP depuis ton historique (hors du fil principal). */

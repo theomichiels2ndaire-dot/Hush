@@ -64,8 +64,8 @@ import com.theo.remote.Blocked
 import com.theo.remote.History
 import com.theo.remote.LastFm
 import com.theo.remote.Lyrics
-import com.theo.remote.TidalApi
-import com.theo.remote.TidalRemote
+import com.theo.remote.MusicApi
+import com.theo.remote.Player
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -82,7 +82,7 @@ import kotlin.random.Random
 
 private const val DAY_MS = 24L * 3600_000
 
-/** Titre « nettoyé » pour comparer un son de Tidal avec ton historique. */
+/** Titre « nettoyé » pour comparer un son de Spotify avec ton historique. */
 fun normTitle(t: String): String = t.lowercase()
     .replace(Regex("""\s*[(\[].*?[)\]]"""), "")
     .replace(Regex("""\s+-\s+.*$"""), "")
@@ -103,7 +103,7 @@ object HiddenGem {
     ) {
         val artistLine get() = artists.joinToString(", ")
         val fullTitle get() = if (version.isNullOrBlank()) title else "$title ($version)"
-        fun toResult() = TidalApi.Result(id, title, version, artists, album, cover, 0L, false)
+        fun toResult() = MusicApi.Result(id, title, version, artists, album, cover, 0L, false)
     }
 
     val gem = MutableStateFlow<Gem?>(null)
@@ -138,7 +138,7 @@ object HiddenGem {
     fun refresh(force: Boolean = false) {
         if (loading.value) return
         if (!force && gem.value?.day == today()) return
-        if (!TidalApi.isConfigured) return
+        if (!MusicApi.isConfigured) return
         loading.value = true
         discoverScope.launch {
             try {
@@ -150,11 +150,11 @@ object HiddenGem {
                     .sortedByDescending { it.value }.take(15).map { it.key }
                 val rnd = Random(today() * 31 + if (force) System.currentTimeMillis().toInt() else 0)
                 for (a in artists.shuffled(rnd).take(4)) {
-                    val art = runCatching { TidalApi.findArtist(a) }.getOrNull() ?: continue
-                    val page = runCatching { TidalApi.artistPage(art) }.getOrNull() ?: continue
+                    val art = runCatching { MusicApi.findArtist(a) }.getOrNull() ?: continue
+                    val page = runCatching { MusicApi.artistPage(art) }.getOrNull() ?: continue
                     val cands = ArrayList(page.topTracks)
                     for (al in page.albums.shuffled(rnd).take(3)) {
-                        runCatching { TidalApi.albumPage(al).tracks }.getOrNull()?.let { cands += it }
+                        runCatching { MusicApi.albumPage(al).tracks }.getOrNull()?.let { cands += it }
                         delay(150)
                     }
                     val fresh = cands.filter { normTitle(it.title) !in heard && !Blocked.isBlocked(it.fullTitle, it.artistLine) }
@@ -189,7 +189,7 @@ fun HiddenGemCard() {
                 .background(flatOr(listOf(lerp(Ok, Color.Black, 0.55f).copy(alpha = 0.6f), Color.White.copy(alpha = 0.05f))))
                 .glass(shape, fill = 0.04f, edge = 0.14f)
                 .bounceClick(pressedScale = 0.97f, onLongClick = { TrackMenu.open(TrackMenu.Target(x.fullTitle, x.artistLine, x.cover, x.toResult())) }) {
-                    TidalRemote.play(x.toResult())
+                    Player.play(x.toResult())
                 }
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -224,17 +224,17 @@ fun HiddenGemCard() {
 // Discographie complète
 // =====================================================================================
 
-private data class Disco(val heard: Int, val total: Int, val unheard: List<TidalApi.Result>)
+private data class Disco(val heard: Int, val total: Int, val unheard: List<MusicApi.Result>)
 
 @Composable
-fun DiscographyBar(name: String, page: TidalApi.ArtistPage) {
+fun DiscographyBar(name: String, page: MusicApi.ArtistPage) {
     val d by produceState<Disco?>(null, page) {
         value = runCatching {
             withContext(Dispatchers.IO) {
-                val all = LinkedHashMap<String, TidalApi.Result>()
+                val all = LinkedHashMap<String, MusicApi.Result>()
                 page.topTracks.forEach { all.putIfAbsent(normTitle(it.title), it) }
                 for (al in page.albums.take(30)) {
-                    runCatching { TidalApi.albumPage(al).tracks }.getOrNull()?.forEach { all.putIfAbsent(normTitle(it.title), it) }
+                    runCatching { MusicApi.albumPage(al).tracks }.getOrNull()?.forEach { all.putIfAbsent(normTitle(it.title), it) }
                     delay(120)
                 }
                 val low = name.lowercase()
@@ -266,7 +266,7 @@ fun DiscographyBar(name: String, page: TidalApi.ArtistPage) {
         if (x.unheard.isNotEmpty()) {
             Spacer(Modifier.height(Space.s))
             PillButton("Écouter ceux que tu ne connais pas (${x.unheard.size})", filled = false) {
-                TidalRemote.playSequence(x.unheard.take(100).map { it.fullTitle to it.artistLine })
+                Player.playSequence(x.unheard.take(100).map { it.fullTitle to it.artistLine })
             }
         }
     }
@@ -346,7 +346,7 @@ fun FeatsPanel() {
             val shape = Rounded(16)
             Row(
                 Modifier.fillMaxWidth().glass(shape, fill = 0.07f, edge = 0.12f)
-                    .bounceClick(pressedScale = 0.97f) { TidalRemote.playSequence(f.tracks.map { it.title to it.artist }) }
+                    .bounceClick(pressedScale = 0.97f) { Player.playSequence(f.tracks.map { it.title to it.artist }) }
                     .padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

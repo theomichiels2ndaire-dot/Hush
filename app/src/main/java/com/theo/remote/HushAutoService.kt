@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
 /**
  * Hush dans Android Auto (2.0) : ta file d'attente, tes playlists (dans l'ordre ou avec l'aléatoire de Hush),
  * tes favoris, tes récents et tes fichiers locaux sur l'écran de la voiture ; la recherche vocale
- * (« joue Ninho sur Hush ») ; et les boutons aléatoire et j'aime. Tout pilote Tidal, comme sur le téléphone.
+ * (« joue Ninho sur Hush ») ; et les boutons aléatoire et j'aime. Tout pilote Spotify, comme sur le téléphone.
  */
 class HushAutoService : MediaBrowserService() {
     private lateinit var session: MediaSession
@@ -34,21 +34,21 @@ class HushAutoService : MediaBrowserService() {
         History.init(ctx)
         LocalMusic.init(ctx)
         Features.init(ctx)
-        TidalRemote.start(ctx)
+        Player.start(ctx)
         session = MediaSession(ctx, "HushAuto").apply {
             setCallback(object : MediaSession.Callback() {
-                override fun onPlay() { if (!TidalRemote.state.value.isPlaying) TidalRemote.playPause() }
-                override fun onPause() { if (TidalRemote.state.value.isPlaying) TidalRemote.playPause() }
-                override fun onSkipToNext() = TidalRemote.next("Android Auto")
-                override fun onSkipToPrevious() = TidalRemote.previous()
-                override fun onSeekTo(pos: Long) = TidalRemote.seekTo(pos)
+                override fun onPlay() { if (!Player.state.value.isPlaying) Player.playPause() }
+                override fun onPause() { if (Player.state.value.isPlaying) Player.playPause() }
+                override fun onSkipToNext() = Player.next("Android Auto")
+                override fun onSkipToPrevious() = Player.previous()
+                override fun onSeekTo(pos: Long) = Player.seekTo(pos)
                 override fun onPlayFromSearch(query: String?, extras: Bundle?) = voiceSearch(query.orEmpty(), extras)
                 override fun onPlayFromMediaId(mediaId: String, extras: Bundle?) = playId(mediaId)
                 override fun onSkipToQueueItem(id: Long) = jumpInQueue(id)
                 override fun onCustomAction(action: String, extras: Bundle?) {
-                    val s = TidalRemote.state.value
+                    val s = Player.state.value
                     when (action) {
-                        CA_SHUFFLE -> TidalRemote.toggleShuffle()
+                        CA_SHUFFLE -> Player.toggleShuffle()
                         CA_HEART -> s.track?.let { com.theo.remote.ui.toggleHeart(s, it) }
                     }
                 }
@@ -58,10 +58,10 @@ class HushAutoService : MediaBrowserService() {
         sessionToken = session.sessionToken
         // l'écran de la voiture suit ce qui joue, et sa file
         scope.launch {
-            TidalRemote.state.collect { st -> syncPlayback(st) }
+            Player.state.collect { st -> syncPlayback(st) }
         }
         scope.launch {
-            combine(TidalRemote.upNext, MixQueue.upcoming) { up, mix -> up to mix }.collect { (up, mix) ->
+            combine(Player.upNext, MixQueue.upcoming) { up, mix -> up to mix }.collect { (up, mix) ->
                 val items = ArrayList<MediaSession.QueueItem>()
                 up.take(50).forEachIndexed { i, r -> items += queueItem(i.toLong(), r.fullTitle, r.artistLine) }
                 mix.take(100).forEachIndexed { i, e ->
@@ -81,7 +81,7 @@ class HushAutoService : MediaBrowserService() {
     private fun queueItem(id: Long, title: String, artist: String) =
         MediaSession.QueueItem(MediaDescription.Builder().setMediaId("q:$id").setTitle(title).setSubtitle(artist).build(), id)
 
-    private fun syncPlayback(st: TidalRemote.State) {
+    private fun syncPlayback(st: Player.State) {
         val t = st.track
         if (t != null) {
             session.setMetadata(
@@ -94,7 +94,7 @@ class HushAutoService : MediaBrowserService() {
                     .build()
             )
         }
-        val liked = st.tidalFavorite ?: (t != null && History.isLiked(t.title, t.artist))
+        val liked = st.appLiked ?: (t != null && History.isLiked(t.title, t.artist))
         val updated = if (st.positionUpdatedAt > 0) st.positionUpdatedAt else SystemClock.elapsedRealtime()
         session.setPlaybackState(
             PlaybackState.Builder()
@@ -141,7 +141,7 @@ class HushAutoService : MediaBrowserService() {
                 )
             )
             "queue" -> {
-                val up = TidalRemote.upNext.value.take(50).mapIndexed { i, r -> playable("q:$i", r.fullTitle, r.artistLine) }
+                val up = Player.upNext.value.take(50).mapIndexed { i, r -> playable("q:$i", r.fullTitle, r.artistLine) }
                 val mix = MixQueue.upcoming.value.take(100).mapIndexed { i, e ->
                     when (e) {
                         is LocalMusic.Entry.T -> playable("q:${MIX_BASE + i}", e.r.fullTitle, e.r.artistLine)
@@ -199,7 +199,7 @@ class HushAutoService : MediaBrowserService() {
             }
             id.startsWith("rec:") -> {
                 val (title, artist) = id.removePrefix("rec:").split(SEP).let { it[0] to it.getOrElse(1) { "" } }
-                TidalRemote.playTitle(title, artist)
+                Player.playTitle(title, artist)
             }
         }
     }
@@ -208,16 +208,16 @@ class HushAutoService : MediaBrowserService() {
     private fun jumpInQueue(id: Long) {
         if (id >= MIX_BASE) { MixQueue.jumpTo((id - MIX_BASE).toInt()); return }
         val i = id.toInt()
-        val up = TidalRemote.upNext.value
+        val up = Player.upNext.value
         val r = up.getOrNull(i) ?: return
         // on lance ce son et on garde ceux d'après dans la file
-        TidalRemote.replaceQueue(up.drop(i + 1))
-        TidalRemote.play(r)
+        Player.replaceQueue(up.drop(i + 1))
+        Player.play(r)
     }
 
     /**
      * « Ok Google, joue … sur Hush » : une de tes playlists si le nom correspond, sinon l'artiste,
-     * sinon le meilleur son trouvé sur Tidal. Rien de précis demandé : tes favoris en aléatoire.
+     * sinon le meilleur son trouvé sur Spotify. Rien de précis demandé : tes favoris en aléatoire.
      */
     private fun voiceSearch(query: String, extras: Bundle?) {
         val ctx: Context = this
@@ -230,12 +230,12 @@ class HushAutoService : MediaBrowserService() {
             if (pl != null && (focus == null || focus == "vnd.android.cursor.item/playlist" || Fuzzy.norm(pl.name) == Fuzzy.norm(q))) {
                 PlaylistPlay.start(ctx, pl.id, pl.name, shuffle = true); return@launch
             }
-            val found = runCatching { TidalApi.searchAll(q) }.getOrNull()
+            val found = runCatching { MusicApi.searchAll(q) }.getOrNull()
             val artist = found?.artists?.firstOrNull { Fuzzy.score(q, it.name) >= 80 }
             when {
-                artist != null && focus != MediaStore.Audio.Media.ENTRY_CONTENT_TYPE -> TidalRemote.playArtist(artist.name)
-                found?.tracks?.isNotEmpty() == true -> TidalRemote.play(found.tracks.first())
-                else -> TidalRemote.playArtist(q)
+                artist != null && focus != MediaStore.Audio.Media.ENTRY_CONTENT_TYPE -> Player.playArtist(artist.name)
+                found?.tracks?.isNotEmpty() == true -> Player.play(found.tracks.first())
+                else -> Player.playArtist(q)
             }
         }
     }

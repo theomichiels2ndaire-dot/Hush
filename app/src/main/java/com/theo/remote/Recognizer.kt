@@ -25,11 +25,11 @@ import kotlin.math.sqrt
 
 /**
  * « Shazam » de Hush : écoute 8 secondes au micro, reconnaît le son (service AudD),
- * puis le retrouve dans Tidal pour le lancer ou l'ajouter.
+ * puis le retrouve dans Spotify pour le lancer ou l'ajouter.
  */
 object Recognizer {
 
-    data class Found(val title: String, val artist: String, val album: String, val tidal: TidalApi.Result?, val at: Long)
+    data class Found(val title: String, val artist: String, val album: String, val spotify: MusicApi.Result?, val at: Long)
 
     sealed class Status {
         data object Idle : Status()
@@ -94,9 +94,9 @@ object Recognizer {
                     return@launch
                 }
                 val (title, artist, album) = res
-                val tidal = runCatching { TidalApi.search("$title ${artist.split(",", "&", " feat").first()}") }.getOrNull()
+                val spotify = runCatching { MusicApi.search("$title ${artist.split(",", "&", " feat").first()}") }.getOrNull()
                 fun n(x: String) = x.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
-                val best = tidal?.firstOrNull { n(it.title) == n(title) } ?: tidal?.firstOrNull()
+                val best = spotify?.firstOrNull { n(it.title) == n(title) } ?: spotify?.firstOrNull()
                 val found = Found(title, artist, album, best, System.currentTimeMillis())
                 _history.value = (listOf(found) + _history.value.filterNot { n(it.title) == n(title) && n(it.artist) == n(artist) }).take(30)
                 save()
@@ -285,7 +285,7 @@ object Recognizer {
         val arr = JSONArray()
         _history.value.forEach { f ->
             val o = JSONObject().put("t", f.title).put("a", f.artist).put("al", f.album).put("at", f.at)
-            f.tidal?.let { o.put("r", History.encodeResults(listOf(it))) }
+            f.spotify?.let { o.put("r", History.encodeResults(listOf(it))) }
             arr.put(o)
         }
         prefs?.edit()?.putString("recognized", arr.toString())?.apply()

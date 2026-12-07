@@ -67,7 +67,7 @@ import androidx.compose.ui.unit.sp
 import com.theo.remote.LocalMusic
 import com.theo.remote.LocalPlayer
 import com.theo.remote.SmartShuffle
-import com.theo.remote.TidalRemote
+import com.theo.remote.Player
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -86,7 +86,7 @@ fun LocalStatsCard() {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text("Fichiers locaux", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
-        Text("$plays écoute${if (plays > 1) "s" else ""} · $mins min (à part de tes stats Tidal)", color = Txt2, fontSize = 13.sp)
+        Text("$plays écoute${if (plays > 1) "s" else ""} · $mins min (à part de tes stats Spotify)", color = Txt2, fontSize = 13.sp)
         top.forEachIndexed { i, (t, n) ->
             Text("${i + 1}. ${t.title} · ${t.artist} — $n×", color = Txt, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -144,7 +144,7 @@ fun LocalPanel() {
         scope.launch {
             val n = LocalMusic.importFiles(ctx, uris)
             importing = false
-            TidalRemote.showToast(if (n == 0) "Aucun nouveau son" else "$n son${if (n > 1) "s" else ""} ajouté${if (n > 1) "s" else ""}")
+            Player.showToast(if (n == 0) "Aucun nouveau son" else "$n son${if (n > 1) "s" else ""} ajouté${if (n > 1) "s" else ""}")
         }
     }
     val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -153,7 +153,7 @@ fun LocalPanel() {
         scope.launch {
             val n = LocalMusic.importFolder(ctx, uri)
             importing = false
-            TidalRemote.showToast(if (n == 0) "Aucun nouveau son dans ce dossier" else "$n son${if (n > 1) "s" else ""} ajouté${if (n > 1) "s" else ""}")
+            Player.showToast(if (n == 0) "Aucun nouveau son dans ce dossier" else "$n son${if (n > 1) "s" else ""} ajouté${if (n > 1) "s" else ""}")
         }
     }
 
@@ -180,13 +180,13 @@ fun LocalPanel() {
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (open != null) {
-                // ---------------- une playlist Hush (fichiers locaux + sons Tidal)
+                // ---------------- une playlist Hush (fichiers locaux + sons Spotify)
                 val entries = LocalMusic.entriesOf(open)
                 item(key = "plh") {
                     PanelTitle(open.name)
                     val nT = entries.count { it is LocalMusic.Entry.T }
                     Text(
-                        "${entries.size} son${if (entries.size > 1) "s" else ""}" + if (nT > 0) " · dont $nT de Tidal" else " · playlist Hush",
+                        "${entries.size} son${if (entries.size > 1) "s" else ""}" + if (nT > 0) " · dont $nT de Spotify" else " · playlist Hush",
                         color = Txt2, fontSize = 13.sp,
                     )
                     Spacer(Modifier.height(16.dp))
@@ -202,7 +202,7 @@ fun LocalPanel() {
                         TextAction("+ Ajouter des sons") { addingTo = open.id }
                         TextAction("Supprimer la playlist", Ko) { LocalMusic.deletePlaylist(open.id); openId = null }
                     }
-                    Text("Pour y mettre un son Tidal : ⋯ sur le son → Ajouter à une playlist → section Hush.", color = Txt3, fontSize = 12.sp, lineHeight = 16.sp)
+                    Text("Pour y mettre un son Spotify : ⋯ sur le son → Ajouter à une playlist → section Hush.", color = Txt3, fontSize = 12.sp, lineHeight = 16.sp)
                     Spacer(Modifier.height(12.dp))
                     if (entries.isEmpty()) Text("Playlist vide : ajoute des sons.", color = Txt2, fontSize = 13.sp)
                 }
@@ -214,13 +214,13 @@ fun LocalPanel() {
                     }
                     when (e) {
                         is LocalMusic.Entry.L -> LocalRow(e.t, playing = now == e.t.id, onClick = { com.theo.remote.MixQueue.play(ctx, entries, i) }, trailing = remove)
-                        is LocalMusic.Entry.T -> TidalEntryRow(e.r, onClick = { com.theo.remote.MixQueue.play(ctx, entries, i) }, trailing = remove)
+                        is LocalMusic.Entry.T -> SpotifyEntryRow(e.r, onClick = { com.theo.remote.MixQueue.play(ctx, entries, i) }, trailing = remove)
                     }
                 }
             } else {
                 item(key = "h") {
                     PanelTitle("Fichiers locaux")
-                    Text("Les sons de ton téléphone, lus par Hush. Tidal se met en pause pendant ce temps.", color = Txt2, fontSize = 13.sp, lineHeight = 18.sp)
+                    Text("Les sons de ton téléphone, lus par Hush. Spotify se met en pause pendant ce temps.", color = Txt2, fontSize = 13.sp, lineHeight = 18.sp)
                     Spacer(Modifier.height(16.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         LocalPill(Icons.Rounded.UploadFile, "Ajouter des sons", true, Modifier.weight(1f)) { pickFiles.launch(arrayOf("audio/*")) }
@@ -328,7 +328,7 @@ fun LocalPanel() {
                 GlassCircle(HI.PlaylistAdd, "Ajouter à des playlists") { picking = selected.toList() }
                 Spacer(Modifier.width(8.dp))
                 GlassCircle(HI.Delete, "Retirer de Hush") {
-                    LocalMusic.remove(selected); TidalRemote.showToast("Retiré de Hush (le fichier reste sur ton téléphone)"); selected = emptySet()
+                    LocalMusic.remove(selected); Player.showToast("Retiré de Hush (le fichier reste sur ton téléphone)"); selected = emptySet()
                 }
                 Spacer(Modifier.width(8.dp))
                 GlassCircle(HI.Close, "Annuler") { selected = emptySet() }
@@ -352,30 +352,30 @@ fun LocalPanel() {
     }
 }
 
-/** Choisir une ou plusieurs playlists (Hush ou Tidal) pour y ranger des sons locaux. */
+/** Choisir une ou plusieurs playlists (Hush ou Spotify) pour y ranger des sons locaux. */
 @Composable
 private fun LocalPlaylistPicker(ids: List<String>, onClose: () -> Unit, onDone: () -> Unit) {
     val pls by LocalMusic.playlists.collectAsState()
-    val tidalPls by PlaylistStore.list.collectAsState()
-    val loggedIn by com.theo.remote.TidalAuth.loggedIn.collectAsState()
-    val canWrite by com.theo.remote.TidalAuth.canWrite.collectAsState()
+    val spotifyPls by PlaylistStore.list.collectAsState()
+    val loggedIn by com.theo.remote.SpotifyAuth.loggedIn.collectAsState()
+    val canWrite by com.theo.remote.SpotifyAuth.canWrite.collectAsState()
     var chosen by remember { mutableStateOf<Set<String>>(emptySet()) }
     androidx.compose.runtime.LaunchedEffect(loggedIn) { if (loggedIn) runCatching { PlaylistStore.load() } }
-    val tidalList = if (loggedIn && canWrite) tidalPls.orEmpty() else emptyList()
+    val spotifyList = if (loggedIn && canWrite) spotifyPls.orEmpty() else emptyList()
 
     fun confirm() {
         val hush = pls.filter { it.id in chosen }.map { it.id }
-        val tidal = tidalList.filter { it.id in chosen }
+        val spotify = spotifyList.filter { it.id in chosen }
         if (hush.isNotEmpty()) LocalMusic.addTo(hush, ids)
-        if (tidal.isEmpty()) {
-            TidalRemote.showToast(if (hush.size == 1) "Ajouté à « ${pls.firstOrNull { it.id in chosen }?.name} »" else "Ajouté à ${hush.size} playlists")
+        if (spotify.isEmpty()) {
+            Player.showToast(if (hush.size == 1) "Ajouté à « ${pls.firstOrNull { it.id in chosen }?.name} »" else "Ajouté à ${hush.size} playlists")
             onDone(); onClose(); return
         }
-        // Tidal ne peut pas stocker tes fichiers : Hush les range dans la playlist de son côté
-        LocalMusic.attach(tidal.map { it.id }, ids)
-        val n = hush.size + tidal.size
-        val one = tidal.firstOrNull()?.name ?: pls.firstOrNull { it.id in chosen }?.name
-        TidalRemote.showToast(if (n == 1) "Ajouté à « $one »" else "Ajouté à $n playlists")
+        // Spotify ne peut pas stocker tes fichiers : Hush les range dans la playlist de son côté
+        LocalMusic.attach(spotify.map { it.id }, ids)
+        val n = hush.size + spotify.size
+        val one = spotify.firstOrNull()?.name ?: pls.firstOrNull { it.id in chosen }?.name
+        Player.showToast(if (n == 1) "Ajouté à « $one »" else "Ajouté à $n playlists")
         onDone(); onClose()
     }
 
@@ -407,7 +407,7 @@ private fun LocalPlaylistPicker(ids: List<String>, onClose: () -> Unit, onDone: 
         Spacer(Modifier.height(Space.s))
         NewPlaylistRow { name ->
             LocalMusic.createPlaylist(name, ids)
-            TidalRemote.showToast("Playlist « $name » créée")
+            Player.showToast("Playlist « $name » créée")
             onDone(); onClose()
         }
         LazyColumn(Modifier.heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -415,13 +415,13 @@ private fun LocalPlaylistPicker(ids: List<String>, onClose: () -> Unit, onDone: 
             items(pls, key = { "h" + it.id }) { p ->
                 PickRow(p.id, p.name, "${p.ids.size} son${if (p.ids.size > 1) "s" else ""}") { LocalCover(LocalMusic.tracksOf(p).firstOrNull { it.art != null }, 48) }
             }
-            if (tidalList.isNotEmpty()) {
+            if (spotifyList.isNotEmpty()) {
                 item(key = "th") {
-                    Text("Playlists Tidal", color = Txt2, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 8.dp))
-                    Text("Ton fichier y apparaît dans Hush (pas dans l'appli Tidal).", color = Txt3, fontSize = 11.sp, modifier = Modifier.padding(bottom = 2.dp))
+                    Text("Playlists Spotify", color = Txt2, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 8.dp))
+                    Text("Ton fichier y apparaît dans Hush (pas dans l'appli Spotify).", color = Txt3, fontSize = 11.sp, modifier = Modifier.padding(bottom = 2.dp))
                 }
-                items(tidalList, key = { "t" + it.id }) { p ->
-                    PickRow(p.id, p.name, "${p.count} titre${if (p.count > 1) "s" else ""} · Tidal") { PlaylistThumb(p) }
+                items(spotifyList, key = { "t" + it.id }) { p ->
+                    PickRow(p.id, p.name, "${p.count} titre${if (p.count > 1) "s" else ""} · Spotify") { PlaylistThumb(p) }
                 }
             }
         }
@@ -470,7 +470,7 @@ object PlayerOpen {
 /** Mini-lecteur en bas des Fichiers locaux. */
 @Composable
 fun PanelMiniPlayer(modifier: Modifier = Modifier) {
-    val s by TidalRemote.state.collectAsState()
+    val s by Player.state.collectAsState()
     val t = s.track
     androidx.compose.animation.AnimatedVisibility(
         visible = s.connected && t != null, modifier = modifier,
@@ -497,9 +497,9 @@ fun PanelMiniPlayer(modifier: Modifier = Modifier) {
                     Text(tr.title, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(tr.artist, color = Txt2, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                MiniBtn(HI.Prev, "Précédent", 24) { TidalRemote.previous() }
-                MiniBtn(if (s.isPlaying) HI.Pause else HI.Play, if (s.isPlaying) "Pause" else "Lecture", 28) { TidalRemote.playPause() }
-                MiniBtn(HI.Next, "Suivant", 24) { TidalRemote.next() }
+                MiniBtn(HI.Prev, "Précédent", 24) { Player.previous() }
+                MiniBtn(if (s.isPlaying) HI.Pause else HI.Play, if (s.isPlaying) "Pause" else "Lecture", 28) { Player.playPause() }
+                MiniBtn(HI.Next, "Suivant", 24) { Player.next() }
             }
             Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 12.dp).fillMaxWidth().height(2.dp).background(Color.White.copy(alpha = 0.15f))) {
                 Box(Modifier.fillMaxHeight().fillMaxWidth(progress).background(Txt))
@@ -518,9 +518,9 @@ private fun MiniBtn(icon: ImageVector, label: String, size: Int, onClick: () -> 
 private fun entryTitle(e: LocalMusic.Entry) = when (e) { is LocalMusic.Entry.L -> e.t.title; is LocalMusic.Entry.T -> e.r.fullTitle }
 private fun entryArtist(e: LocalMusic.Entry) = when (e) { is LocalMusic.Entry.L -> e.t.artist; is LocalMusic.Entry.T -> e.r.artistLine }
 
-/** Un son Tidal dans une playlist Hush. */
+/** Un son Spotify dans une playlist Hush. */
 @Composable
-private fun TidalEntryRow(r: com.theo.remote.TidalApi.Result, onClick: () -> Unit, trailing: @Composable () -> Unit) {
+private fun SpotifyEntryRow(r: com.theo.remote.MusicApi.Result, onClick: () -> Unit, trailing: @Composable () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
             .bounceClick(pressedScale = 0.97f, onLongClick = { TrackMenu.open(r) }, onClick = onClick)
@@ -532,7 +532,7 @@ private fun TidalEntryRow(r: com.theo.remote.TidalApi.Result, onClick: () -> Uni
         Column(Modifier.weight(1f)) {
             Text(r.fullTitle, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Tidal", color = Ink, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold,
+                Text("Spotify", color = Ink, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold,
                     modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Txt2).padding(horizontal = 4.dp, vertical = 1.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(r.artistLine, color = Txt2, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -543,7 +543,7 @@ private fun TidalEntryRow(r: com.theo.remote.TidalApi.Result, onClick: () -> Uni
     }
 }
 
-/** Le menu ⋯ d'un son local : les mêmes actions qu'un son Tidal, au même endroit. */
+/** Le menu ⋯ d'un son local : les mêmes actions qu'un son Spotify, au même endroit. */
 @Composable
 private fun LocalTrackMenu(t: LocalMusic.Track, onClose: () -> Unit, onPlaylist: () -> Unit, onEdit: () -> Unit) {
     val ctx = LocalContext.current
@@ -558,11 +558,11 @@ private fun LocalTrackMenu(t: LocalMusic.Track, onClose: () -> Unit, onPlaylist:
         }
         Spacer(Modifier.height(Space.s))
         MenuAction(HI.Play, "Lire") { onClose(); LocalPlayer.play(ctx, listOf(t), 0) }
-        MenuAction(HI.Queue, "Lire ensuite") { onClose(); LocalPlayer.playNext(ctx, listOf(t)); TidalRemote.showToast("Joué juste après") }
+        MenuAction(HI.Queue, "Lire ensuite") { onClose(); LocalPlayer.playNext(ctx, listOf(t)); Player.showToast("Joué juste après") }
         MenuAction(HI.PlaylistAdd, "Ajouter à une playlist") { onPlaylist() }
         MenuAction(HI.Edit, "Modifier les infos") { onEdit() }
         MenuAction(HI.Delete, "Retirer de Hush", Ko) {
-            onClose(); LocalMusic.remove(listOf(t.id)); TidalRemote.showToast("Retiré de Hush (le fichier reste sur ton téléphone)")
+            onClose(); LocalMusic.remove(listOf(t.id)); Player.showToast("Retiré de Hush (le fichier reste sur ton téléphone)")
         }
     }
 }
@@ -587,7 +587,7 @@ private fun EditInfoSheet(t: LocalMusic.Track, onClose: () -> Unit) {
     Sheet(onClose) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Modifier les infos", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
-            PillButton("OK") { LocalMusic.edit(t.id, title.trim(), artist.trim()); TidalRemote.showToast("Infos enregistrées"); onClose() }
+            PillButton("OK") { LocalMusic.edit(t.id, title.trim(), artist.trim()); Player.showToast("Infos enregistrées"); onClose() }
         }
         Spacer(Modifier.height(Space.s))
         Text("Titre", color = Txt2, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -649,7 +649,7 @@ private fun LocalRow(
     ) {
         Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp))) {
             LocalCover(t, 48)
-            if (playing) PlayingOverlay(TidalRemote.state.collectAsState().value.isPlaying, Modifier.matchParentSize())
+            if (playing) PlayingOverlay(Player.state.collectAsState().value.isPlaying, Modifier.matchParentSize())
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -664,7 +664,7 @@ private fun LocalRow(
     }
 }
 
-/** Un fichier local dans une playlist Tidal (écran de playlist). */
+/** Un fichier local dans une playlist Spotify (écran de playlist). */
 @Composable
 fun AttachedLocalRow(t: LocalMusic.Track, playing: Boolean, onClick: () -> Unit, trailing: @Composable () -> Unit) {
     LocalRow(t, playing = playing, onClick = onClick, trailing = {

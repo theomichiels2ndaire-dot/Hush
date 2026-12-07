@@ -43,7 +43,7 @@ object PartyServer {
     private var token = ""
     private var page = ""
     private val main = Handler(Looper.getMainLooper())
-    private val known = ConcurrentHashMap<String, TidalApi.Result>() // résultats de recherche déjà vus
+    private val known = ConcurrentHashMap<String, MusicApi.Result>() // résultats de recherche déjà vus
     private val byWho = ConcurrentHashMap<String, String>() // id du son → prénom de celui qui l'a ajouté
     private val guests = ConcurrentHashMap<String, Long>() // ip → dernière visite
     private val lastAdd = ConcurrentHashMap<String, Long>()
@@ -128,7 +128,7 @@ object PartyServer {
             method == "GET" && path == "/" -> send(out, 200, "text/html; charset=utf-8", page.toByteArray())
             method == "GET" && path == "/api/state" -> send(out, 200, "application/json", state().toString().toByteArray())
             method == "GET" && path == "/api/cover" -> {
-                val art = TidalRemote.state.value.track?.art
+                val art = Player.state.value.track?.art
                 if (art == null) send(out, 404, "text/plain", ByteArray(0)) else {
                     val bos = ByteArrayOutputStream()
                     val small = if (art.width > 400) Bitmap.createScaledBitmap(art, 400, 400 * art.height / art.width, true) else art
@@ -138,7 +138,7 @@ object PartyServer {
             }
             method == "GET" && path == "/api/search" -> {
                 val q = query["q"].orEmpty().trim().take(100)
-                val res = if (q.isBlank()) emptyList() else runCatching { runBlocking { TidalApi.search(q) } }.getOrDefault(emptyList())
+                val res = if (q.isBlank()) emptyList() else runCatching { runBlocking { MusicApi.search(q) } }.getOrDefault(emptyList())
                 res.forEach { known[it.id] = it }
                 val arr = JSONArray()
                 res.take(15).forEach { r ->
@@ -155,15 +155,15 @@ object PartyServer {
                 when {
                     r == null -> send(out, 400, "application/json", """{"error":"Son introuvable, recherche-le à nouveau"}""".toByteArray())
                     now - (lastAdd[ip] ?: 0) < 8_000 -> send(out, 429, "application/json", """{"error":"Doucement ! Attends quelques secondes"}""".toByteArray())
-                    TidalRemote.upNext.value.count { byWho[it.id] == by } >= 3 ->
+                    Player.upNext.value.count { byWho[it.id] == by } >= 3 ->
                         send(out, 429, "application/json", """{"error":"Tu as déjà 3 sons dans la file, attends qu'ils passent"}""".toByteArray())
-                    TidalRemote.upNext.value.any { it.id == r.id } -> send(out, 409, "application/json", """{"error":"Ce son est déjà dans la file"}""".toByteArray())
+                    Player.upNext.value.any { it.id == r.id } -> send(out, 409, "application/json", """{"error":"Ce son est déjà dans la file"}""".toByteArray())
                     else -> {
                         lastAdd[ip] = now
                         byWho[r.id] = by
                         main.post {
-                            TidalRemote.addToQueue(r)
-                            TidalRemote.showToast("$by a ajouté ${r.fullTitle}")
+                            Player.addToQueue(r)
+                            Player.showToast("$by a ajouté ${r.fullTitle}")
                         }
                         _added.value = (listOf(Added(by, r.fullTitle, r.artistLine, now)) + _added.value).take(30)
                         send(out, 200, "application/json", """{"ok":true}""".toByteArray())
@@ -210,11 +210,11 @@ object PartyServer {
     }
 
     private fun state(): JSONObject {
-        val st = TidalRemote.state.value
+        val st = Player.state.value
         val o = JSONObject()
         st.track?.let { o.put("now", JSONObject().put("title", it.title).put("artist", it.artist).put("playing", st.isPlaying).put("key", it.title + it.artist)) }
         val q = JSONArray()
-        TidalRemote.upNext.value.take(20).forEach { r ->
+        Player.upNext.value.take(20).forEach { r ->
             q.put(JSONObject().put("title", r.fullTitle).put("artist", r.artistLine).put("cover", r.coverUrl ?: "").put("by", byWho[r.id] ?: ""))
         }
         o.put("queue", q)

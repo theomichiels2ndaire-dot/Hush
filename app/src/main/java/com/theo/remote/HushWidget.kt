@@ -57,14 +57,14 @@ class HushWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         History.init(context)
-        TidalRemote.start(context)
-        val s = TidalRemote.state.value
+        Player.start(context)
+        val s = Player.state.value
         val art = s.track?.art
         val cover = art?.let { scaled(it, 260) }
         // 3.0 : Noir ou Clair (uni), ou Pochette (les lumières de la pochette, comme avant)
         val style = Features.flags.value.widgetStyle
         val blurred = if (style == "pochette") glowBitmap(art, 560, 260) else null
-        val liked = s.track?.let { s.tidalFavorite ?: History.isLiked(it.title, it.artist) } ?: false
+        val liked = s.track?.let { s.appLiked ?: History.isLiked(it.title, it.artist) } ?: false
         provideContent { Content(s.track?.title, s.track?.artist, s.isPlaying, liked, cover, blurred, style == "clair") }
     }
 
@@ -94,7 +94,7 @@ class HushWidget : GlanceAppWidget() {
                     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(GlanceModifier.defaultWeight()) {
                             Text(title ?: "Hush", maxLines = 1, style = TextStyle(color = ColorProvider(ink), fontSize = if (wide) 18.sp else 15.sp, fontWeight = FontWeight.Bold))
-                            Text(artist ?: "Lance un son dans Tidal", maxLines = 1, style = TextStyle(color = ColorProvider(sub), fontSize = if (wide) 14.sp else 12.sp))
+                            Text(artist ?: "Lance un son dans Spotify", maxLines = 1, style = TextStyle(color = ColorProvider(sub), fontSize = if (wide) 14.sp else 12.sp))
                         }
                         if (wide && title != null) Box(
                             GlanceModifier.size(36.dp).cornerRadius(18.dp).clickable(actionRunCallback<LikeAction>()),
@@ -161,7 +161,7 @@ class HushWidget : GlanceAppWidget() {
             watching = true
             val ctx = context.applicationContext
             scope.launch {
-                TidalRemote.state
+                Player.state
                     .map { Triple(it.track?.title to it.track?.artist, it.isPlaying, it.track?.art?.let { a -> System.identityHashCode(a) }) }
                     .distinctUntilChanged()
                     .debounce(150) // le nouveau son s'affiche plus vite sur les widgets (avant : 400 ms d'attente)
@@ -188,8 +188,8 @@ class HushWidget : GlanceAppWidget() {
 class HushSquareWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         History.init(context)
-        TidalRemote.start(context)
-        val s = TidalRemote.state.value
+        Player.start(context)
+        val s = Player.state.value
         val art = s.track?.art?.let { b ->
             val r = 360f / maxOf(b.width, b.height)
             if (r >= 1f) b else Bitmap.createScaledBitmap(b, (b.width * r).toInt().coerceAtLeast(1), (b.height * r).toInt().coerceAtLeast(1), true)
@@ -227,8 +227,8 @@ class HushSquareWidget : GlanceAppWidget() {
 class HushDiscWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         History.init(context)
-        TidalRemote.start(context)
-        val s = TidalRemote.state.value
+        Player.start(context)
+        val s = Player.state.value
         val disc = discBitmap(s.track?.art)
         val playing = s.isPlaying
         provideContent {
@@ -290,21 +290,21 @@ class HushWidgetReceiver : GlanceAppWidgetReceiver() {
 
 class PrevAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        kotlinx.coroutines.withContext(Dispatchers.Main) { if (TidalRemote.controller == null) { History.init(context); TidalRemote.start(context) }; TidalRemote.previous() }
+        kotlinx.coroutines.withContext(Dispatchers.Main) { if (Player.controller == null) { History.init(context); Player.start(context) }; Player.previous() }
     }
 }
 
 class NextAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        kotlinx.coroutines.withContext(Dispatchers.Main) { if (TidalRemote.controller == null) { History.init(context); TidalRemote.start(context) }; TidalRemote.next("widget") }
+        kotlinx.coroutines.withContext(Dispatchers.Main) { if (Player.controller == null) { History.init(context); Player.start(context) }; Player.next("widget") }
     }
 }
 
 class LikeAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         kotlinx.coroutines.withContext(Dispatchers.Main) {
-            History.init(context); TidalRemote.start(context)
-            val s = TidalRemote.state.value
+            History.init(context); Player.start(context)
+            val s = Player.state.value
             s.track?.let { com.theo.remote.ui.toggleHeart(s, it) }
             runCatching { HushWidget().updateAll(context) }
         }
@@ -313,7 +313,7 @@ class LikeAction : ActionCallback {
 
 class PlayPauseAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        kotlinx.coroutines.withContext(Dispatchers.Main) { if (TidalRemote.controller == null) { History.init(context); TidalRemote.start(context) }; TidalRemote.playPause() }
+        kotlinx.coroutines.withContext(Dispatchers.Main) { if (Player.controller == null) { History.init(context); Player.start(context) }; Player.playPause() }
     }
 }
 

@@ -3,7 +3,7 @@ package com.theo.remote.ui
 import com.theo.remote.toggleShuffle
 import com.theo.remote.moveInContext
 import com.theo.remote.removeFromContext
-import com.theo.remote.takeOverTidalQueue
+import com.theo.remote.takeOverSpotifyQueue
 
 import com.theo.remote.clearQueue
 import com.theo.remote.moveInQueue
@@ -123,15 +123,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.theo.remote.History
-import com.theo.remote.TidalRemote
+import com.theo.remote.Player
 import kotlinx.coroutines.delay
 
 // File d'attente du lecteur : la liste « À suivre », réorganisable et glissable.
 
 @Composable
-internal fun QueueOverlay(s: TidalRemote.State, onLyrics: (() -> Unit)? = null, onClose: () -> Unit) {
-    val upNext by TidalRemote.upNext.collectAsState()
-    val ctxQueue by TidalRemote.context.collectAsState()
+internal fun QueueOverlay(s: Player.State, onLyrics: (() -> Unit)? = null, onClose: () -> Unit) {
+    val upNext by Player.upNext.collectAsState()
+    val ctxQueue by Player.context.collectAsState()
     val mixUp by com.theo.remote.MixQueue.upcoming.collectAsState()
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
@@ -184,7 +184,7 @@ internal fun QueueOverlay(s: TidalRemote.State, onLyrics: (() -> Unit)? = null, 
                         Text(out.first, color = Ok, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     }
                     Spacer(Modifier.height(12.dp))
-                    // pochettes des sons de la file Tidal : donnée par Tidal, sinon retrouvée dans la playlist en cours ou ton historique
+                    // pochettes des sons de la file Spotify : donnée par Spotify, sinon retrouvée dans la playlist en cours ou ton historique
                     val nowPl by NowPlaylist.id.collectAsState()
                     val heard by com.theo.remote.History.entries.collectAsState()
                     val coverOf = remember(nowPl, heard) {
@@ -193,18 +193,18 @@ internal fun QueueOverlay(s: TidalRemote.State, onLyrics: (() -> Unit)? = null, 
                         nowPl?.let { PlaylistFull.inMemory(it) }?.forEach { r -> r.coverUrl?.let { c -> m[com.theo.remote.QueueLogic.norm(r.title)] = c; m[com.theo.remote.QueueLogic.norm(r.fullTitle)] = c } }
                         m
                     }
-                    fun tidalCover(q: com.theo.remote.TidalRemote.QueueEntry): String? = q.icon ?: coverOf[com.theo.remote.QueueLogic.norm(q.title)]
-                    // la file Tidal à partir du son d'après celui en cours
+                    fun spotifyCover(q: com.theo.remote.Player.QueueEntry): String? = q.icon ?: coverOf[com.theo.remote.QueueLogic.norm(q.title)]
+                    // la file Spotify à partir du son d'après celui en cours
                     val activeIdx = s.queue.indexOfFirst { it.id == s.activeQueueId }
-                    val tidalAhead = s.queue.drop(activeIdx + 1)
-                    val nextFromTidal = upNext.isEmpty() && mixUp.isEmpty() && ctxQueue.isEmpty()
+                    val spotifyAhead = s.queue.drop(activeIdx + 1)
+                    val nextFromSpotify = upNext.isEmpty() && mixUp.isEmpty() && ctxQueue.isEmpty()
                     // le prochain son, mis en avant en grand
                     val nextUp: Triple<String, String, String?>? = upNext.firstOrNull()?.let { Triple(it.fullTitle, it.artistLine, it.coverUrl) }
                         ?: when (val e = mixUp.firstOrNull()) {
                             is com.theo.remote.LocalMusic.Entry.T -> Triple(e.r.fullTitle, e.r.artistLine, e.r.coverUrl)
                             is com.theo.remote.LocalMusic.Entry.L -> Triple(e.t.title, e.t.artist, null)
                             null -> ctxQueue.firstOrNull()?.let { Triple(it.title, it.artist, null) }
-                                ?: tidalAhead.firstOrNull()?.let { Triple(it.title, it.subtitle, tidalCover(it)) }
+                                ?: spotifyAhead.firstOrNull()?.let { Triple(it.title, it.subtitle, spotifyCover(it)) }
                         }
                     // le son en cours : titre en couleur, bouton lecture rond à droite
                     s.track?.let { cur ->
@@ -217,7 +217,7 @@ internal fun QueueOverlay(s: TidalRemote.State, onLyrics: (() -> Unit)? = null, 
                             }
                             Spacer(Modifier.width(8.dp))
                             Box(
-                                Modifier.size(46.dp).clip(RoundPill).background(Color.White).bounceClick(pressedScale = 0.88f) { TidalRemote.playPause() },
+                                Modifier.size(46.dp).clip(RoundPill).background(Color.White).bounceClick(pressedScale = 0.88f) { Player.playPause() },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(if (s.isPlaying) HI.Pause else HI.Play, contentDescription = if (s.isPlaying) "Pause" else "Lecture", tint = Color.Black, modifier = Modifier.size(24.dp))
@@ -236,12 +236,12 @@ internal fun QueueOverlay(s: TidalRemote.State, onLyrics: (() -> Unit)? = null, 
                             LaunchedEffect(confirm) { if (confirm) { delay(3000); confirm = false } }
                             Text(
                                 if (confirm) "Sûr ?" else "Effacer", color = Txt2, fontSize = 15.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.clip(RoundPill).bounceClick { if (confirm) { TidalRemote.clearQueue(); confirm = false } else confirm = true }.padding(horizontal = 8.dp, vertical = 6.dp),
+                                modifier = Modifier.clip(RoundPill).bounceClick { if (confirm) { Player.clearQueue(); confirm = false } else confirm = true }.padding(horizontal = 8.dp, vertical = 6.dp),
                             )
                         }
                         Spacer(Modifier.height(if (qf.queueCovers) 10.dp else 4.dp))
                         if (qf.queueCovers) CoverQueueGrid(upNext) else ReorderableUpNext(upNext)
-                        val after = if (mixUp.isNotEmpty()) mixUp.size else if (ctxQueue.isNotEmpty()) ctxQueue.size else tidalAhead.size
+                        val after = if (mixUp.isNotEmpty()) mixUp.size else if (ctxQueue.isNotEmpty()) ctxQueue.size else spotifyAhead.size
                         if (after > 0) {
                             Spacer(Modifier.height(14.dp))
                             FromHeader(s.shuffle, plName)
@@ -249,7 +249,7 @@ internal fun QueueOverlay(s: TidalRemote.State, onLyrics: (() -> Unit)? = null, 
                         }
                     }
                     if (mixUp.isNotEmpty()) {
-                        // playlist lancée par Hush : on montre la vraie suite de la playlist (pas la file interne de Tidal)
+                        // playlist lancée par Hush : on montre la vraie suite de la playlist (pas la file interne de Spotify)
                         if (upNext.isEmpty()) {
                             FromHeader(s.shuffle, plName)
                             Spacer(Modifier.height(4.dp))
@@ -275,7 +275,7 @@ internal fun QueueOverlay(s: TidalRemote.State, onLyrics: (() -> Unit)? = null, 
                             onRemove = { k ->
                                 val snap = com.theo.remote.MixQueue.snapshot()
                                 com.theo.remote.MixQueue.removeAt(k)
-                                TidalRemote.offerUndo("Retiré de la suite", "mixRemove") { com.theo.remote.MixQueue.restore(snap) }
+                                Player.offerUndo("Retiré de la suite", "mixRemove") { com.theo.remote.MixQueue.restore(snap) }
                             },
                             onTap = { k -> com.theo.remote.MixQueue.jumpTo(k) },
                         )
@@ -294,8 +294,8 @@ internal fun QueueOverlay(s: TidalRemote.State, onLyrics: (() -> Unit)? = null, 
                                 val n = seenC.merge(k, 1, Int::plus) ?: 1
                                 QRow("c$k#$n", c.title, c.artist, coverOf[com.theo.remote.QueueLogic.norm(c.title)])
                             },
-                            onMove = { f, t -> TidalRemote.moveInContext(f, t) },
-                            onRemove = { k -> TidalRemote.removeFromContext(k) },
+                            onMove = { f, t -> Player.moveInContext(f, t) },
+                            onRemove = { k -> Player.removeFromContext(k) },
                             onTap = null,
                         )
                     } else if (s.queue.isEmpty()) {
@@ -306,20 +306,20 @@ internal fun QueueOverlay(s: TidalRemote.State, onLyrics: (() -> Unit)? = null, 
                         Spacer(Modifier.height(20.dp))
                     } else {
                         // le premier est déjà en grand au-dessus : la liste commence au suivant
-                        val rest = tidalAhead
+                        val rest = spotifyAhead
                         if (upNext.isEmpty() && rest.isNotEmpty()) {
                             FromHeader(s.shuffle, plName)
                             Spacer(Modifier.height(if (qf.queueCovers) 10.dp else 4.dp))
                         }
-                        if (qf.queueCovers) CoverStaticGrid(rest.map { Triple(it.title, it.subtitle, tidalCover(it)) }) { i -> rest.getOrNull(i)?.let { TidalRemote.skipToQueueItem(it.id) } }
+                        if (qf.queueCovers) CoverStaticGrid(rest.map { Triple(it.title, it.subtitle, spotifyCover(it)) }) { i -> rest.getOrNull(i)?.let { Player.skipToQueueItem(it.id) } }
                         else {
-                            // la file de Tidal : la toucher (déplacer, retirer) fait passer la suite à Hush,
-                            // sinon Tidal enchaîne lui-même (suivant instantané)
+                            // la file de Spotify : la toucher (déplacer, retirer) fait passer la suite à Hush,
+                            // sinon Spotify enchaîne lui-même (suivant instantané)
                             ReorderableRows(
-                                rest.map { q -> QRow("t" + q.id, q.title, q.subtitle, tidalCover(q)) },
-                                onMove = { f, t -> TidalRemote.takeOverTidalQueue(rest); TidalRemote.moveInContext(f, t) },
-                                onRemove = { k -> TidalRemote.takeOverTidalQueue(rest); TidalRemote.removeFromContext(k) },
-                                onTap = { k -> rest.getOrNull(k)?.let { TidalRemote.skipToQueueItem(it.id) } },
+                                rest.map { q -> QRow("t" + q.id, q.title, q.subtitle, spotifyCover(q)) },
+                                onMove = { f, t -> Player.takeOverSpotifyQueue(rest); Player.moveInContext(f, t) },
+                                onRemove = { k -> Player.takeOverSpotifyQueue(rest); Player.removeFromContext(k) },
+                                onTap = { k -> rest.getOrNull(k)?.let { Player.skipToQueueItem(it.id) } },
                             )
                         }
                     }
@@ -338,7 +338,7 @@ internal fun QueueOverlay(s: TidalRemote.State, onLyrics: (() -> Unit)? = null, 
                     val qscope = rememberCoroutineScope()
                     var filling by remember { mutableStateOf(false) }
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        QueueBigButton(HI.Shuffle, "Aléatoire", if (on) Ok else Txt) { TidalRemote.toggleShuffle() }
+                        QueueBigButton(HI.Shuffle, "Aléatoire", if (on) Ok else Txt) { Player.toggleShuffle() }
                         // +10 : dix sons proches de celui en cours, tirés de tes favoris
                         QueueBigButton(HI.Add, if (filling) "…" else "+10", Txt, width = 86.dp) {
                             val cur = s.track ?: return@QueueBigButton
@@ -346,14 +346,14 @@ internal fun QueueOverlay(s: TidalRemote.State, onLyrics: (() -> Unit)? = null, 
                             filling = true
                             qscope.launch {
                                 val ex = upNext.map { it.id }.toSet()
-                                // rapide d'abord (catalogue Tidal), sinon tes favoris comme avant
+                                // rapide d'abord (catalogue Spotify), sinon tes favoris comme avant
                                 val got = runCatching {
                                     kotlinx.coroutines.withTimeoutOrNull(6_000) { InstantPlaylist.quickSimilar(cur.title, cur.artist, ex) }
                                 }.getOrNull().orEmpty().ifEmpty {
                                     runCatching { InstantPlaylist.similar(qctx, cur.title, cur.artist, ex) }.getOrDefault(emptyList())
                                 }
-                                if (got.isNotEmpty()) TidalRemote.replaceQueue(TidalRemote.upNext.value + got)
-                                TidalRemote.showToast(if (got.isEmpty()) "Rien de proche trouvé" else "${got.size} sons ajoutés à la file")
+                                if (got.isNotEmpty()) Player.replaceQueue(Player.upNext.value + got)
+                                Player.showToast(if (got.isEmpty()) "Rien de proche trouvé" else "${got.size} sons ajoutés à la file")
                                 filling = false
                             }
                         }
@@ -373,7 +373,7 @@ internal fun QueueOverlay(s: TidalRemote.State, onLyrics: (() -> Unit)? = null, 
  * à sa nouvelle place, les autres se poussent ; la petite croix la retire de la file.
  */
 @Composable
-private fun CoverQueueGrid(list: List<com.theo.remote.TidalApi.Result>) {
+private fun CoverQueueGrid(list: List<com.theo.remote.MusicApi.Result>) {
     val haptic = rememberHaptic()
     val gate = LocalDismissGate.current
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -426,7 +426,7 @@ private fun CoverQueueGrid(list: List<com.theo.remote.TidalApi.Result>) {
                                     onDragStart = { dragFrom = i; drag = androidx.compose.ui.geometry.Offset.Zero; haptic(); gate?.let { it.blocked++ } },
                                     onDragEnd = {
                                         val to = targetOf(dragFrom, drag)
-                                        if (to >= 0 && to != dragFrom && dragFrom >= 0) { TidalRemote.moveInQueue(dragFrom, to); haptic() }
+                                        if (to >= 0 && to != dragFrom && dragFrom >= 0) { Player.moveInQueue(dragFrom, to); haptic() }
                                         dragFrom = -1; drag = androidx.compose.ui.geometry.Offset.Zero
                                         gate?.let { it.blocked-- }
                                     },
@@ -445,7 +445,7 @@ private fun CoverQueueGrid(list: List<com.theo.remote.TidalApi.Result>) {
                             // retirer de la file
                             Box(
                                 Modifier.align(Alignment.TopEnd).padding(4.dp).size(30.dp).clip(PillShape)
-                                    .bounceClick { TidalRemote.removeFromQueue(i); haptic() },
+                                    .bounceClick { Player.removeFromQueue(i); haptic() },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Box(Modifier.size(22.dp).clip(PillShape).background(Color.Black.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
@@ -493,17 +493,17 @@ private val SheetBg = Color.Black
  * et on le retire en le glissant vers la gauche ou la droite.
  */
 @Composable
-private fun ReorderableUpNext(list: List<com.theo.remote.TidalApi.Result>) {
+private fun ReorderableUpNext(list: List<com.theo.remote.MusicApi.Result>) {
     ReorderableRows(
         list.map { QRow(it.id, it.fullTitle, it.artistLine, it.coverUrl, it) },
-        onMove = { f, t -> TidalRemote.moveInQueue(f, t) },
-        onRemove = { i -> TidalRemote.removeFromQueue(i) },
+        onMove = { f, t -> Player.moveInQueue(f, t) },
+        onRemove = { i -> Player.removeFromQueue(i) },
         onTap = null,
     )
 }
 
 /** Une ligne de la file (son de « À suivre » ou de la suite). */
-internal data class QRow(val key: Any, val title: String, val artist: String, val cover: Any?, val result: com.theo.remote.TidalApi.Result? = null)
+internal data class QRow(val key: Any, val title: String, val artist: String, val cover: Any?, val result: com.theo.remote.MusicApi.Result? = null)
 
 /**
  * Liste qu'on réordonne au doigt : maintiens un son (n'importe où sur la ligne, ou la poignée ≡)

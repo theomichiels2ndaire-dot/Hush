@@ -14,15 +14,15 @@ import java.net.URLEncoder
 
 /**
  * « Partager → Hush » : un lien Spotify, YouTube, Deezer ou Apple Music (ou juste un texte « artiste - titre »)
- * est retrouvé sur Tidal, prêt à lire, mettre en file ou ranger dans une playlist.
+ * est retrouvé sur Spotify, prêt à lire, mettre en file ou ranger dans une playlist.
  */
 object SharedLink {
     data class Ui(
         val source: String,
         val asked: String,
         val loading: Boolean = true,
-        val best: TidalApi.Result? = null,
-        val others: List<TidalApi.Result> = emptyList(),
+        val best: MusicApi.Result? = null,
+        val others: List<MusicApi.Result> = emptyList(),
         val error: String? = null,
         /** Les plateformes où le son est dispo (Spotify, Apple Music…) : nom → lien. */
         val platforms: List<Pair<String, String>> = emptyList(),
@@ -41,7 +41,7 @@ object SharedLink {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     fun close() { _ui.value = null }
-    fun pick(r: TidalApi.Result) { _ui.value = _ui.value?.let { it.copy(best = r, others = (listOfNotNull(it.best) + it.others).filter { o -> o.id != r.id }) } }
+    fun pick(r: MusicApi.Result) { _ui.value = _ui.value?.let { it.copy(best = r, others = (listOfNotNull(it.best) + it.others).filter { o -> o.id != r.id }) } }
 
     /** Texte reçu par « Partager ». */
     fun handle(text: String) {
@@ -58,9 +58,9 @@ object SharedLink {
             }
             val (title, artist) = found
             _ui.value = _ui.value?.copy(how = how)
-            val res = runCatching { TidalApi.search("$title $artist".trim()) }.getOrDefault(emptyList())
+            val res = runCatching { MusicApi.search("$title $artist".trim()) }.getOrDefault(emptyList())
             if (res.isEmpty()) {
-                _ui.value = _ui.value?.copy(loading = false, asked = listOf(artist, title).filter { it.isNotBlank() }.joinToString(" - "), error = "Pas sur Tidal", platformsLoading = true)
+                _ui.value = _ui.value?.copy(loading = false, asked = listOf(artist, title).filter { it.isNotBlank() }.joinToString(" - "), error = "Pas sur Spotify", platformsLoading = true)
                 findPlatforms(null, title, artist)
                 return@launch
             }
@@ -86,14 +86,14 @@ object SharedLink {
      * song.link (toutes les plateformes d'un coup), puis Deezer et Apple Music en direct,
      * et des liens de recherche pour Spotify, YouTube Music et SoundCloud.
      */
-    private suspend fun findPlatforms(best: TidalApi.Result?, title: String, artist: String) {
+    private suspend fun findPlatforms(best: MusicApi.Result?, title: String, artist: String) {
         val t = best?.title ?: title
         val a = best?.artists?.firstOrNull() ?: artist.split(",", "&", " feat").first().trim()
         val q = "$t $a".trim()
         val enc = URLEncoder.encode(q, "UTF-8")
         val found = linkedMapOf<String, String>()
         withContext(Dispatchers.IO) {
-            if (best != null) found["Tidal"] = "https://tidal.com/browse/track/${best.id}"
+            if (best != null) found["Spotify"] = "https://open.spotify.com/track/${best.id}"
             // Apple Music (recherche iTunes, publique)
             val apple = runCatching {
                 val j = JSONObject(fetch("https://itunes.apple.com/search?term=$enc&entity=song&limit=5&country=FR") ?: return@runCatching null)
@@ -102,14 +102,14 @@ object SharedLink {
                     .firstOrNull { n(it.optString("trackName")).startsWith(n(t)) || n(t).startsWith(n(it.optString("trackName"))) }
                     ?.optString("trackViewUrl")?.ifBlank { null }
             }.getOrNull()
-            // song.link : toutes les plateformes à partir de Tidal ou d'Apple Music
-            val from = found["Tidal"] ?: apple
+            // song.link : toutes les plateformes à partir de Spotify ou d'Apple Music
+            val from = found["Spotify"] ?: apple
             if (from != null) runCatching {
                 val j = JSONObject(fetch("https://api.song.link/v1-alpha.1/links?userCountry=FR&url=" + URLEncoder.encode(from, "UTF-8")) ?: return@runCatching)
                 val links = j.optJSONObject("linksByPlatform") ?: return@runCatching
                 linkedMapOf(
                     "spotify" to "Spotify", "appleMusic" to "Apple Music", "deezer" to "Deezer", "youtubeMusic" to "YouTube Music",
-                    "youtube" to "YouTube", "soundcloud" to "SoundCloud", "amazonMusic" to "Amazon Music", "audiomack" to "Audiomack", "tidal" to "Tidal",
+                    "youtube" to "YouTube", "soundcloud" to "SoundCloud", "amazonMusic" to "Amazon Music", "audiomack" to "Audiomack", "spotify" to "Spotify",
                 ).forEach { (k, name) -> links.optJSONObject(k)?.optString("url")?.ifBlank { null }?.let { if (name !in found) found[name] = it } }
             }
             if (apple != null && "Apple Music" !in found) found["Apple Music"] = apple
@@ -128,10 +128,10 @@ object SharedLink {
         if (list.none { it.first.startsWith("YouTube") }) list += "YouTube Music (chercher)" to "https://music.youtube.com/search?q=$enc"
         if (list.none { it.first == "SoundCloud" }) list += "SoundCloud (chercher)" to "https://soundcloud.com/search?q=$enc"
 
-        // pas trouvé par la recherche Tidal, mais song.link connaît le son sur Tidal : on le récupère
-        if (best == null && found["Tidal"] != null) {
-            val id = Regex("track/(\\d+)").find(found["Tidal"]!!)?.groupValues?.get(1)
-            val res = runCatching { TidalApi.search(q.ifBlank { title }) }.getOrDefault(emptyList())
+        // pas trouvé par la recherche Spotify, mais song.link connaît le son sur Spotify : on le récupère
+        if (best == null && found["Spotify"] != null) {
+            val id = Regex("track/(\\d+)").find(found["Spotify"]!!)?.groupValues?.get(1)
+            val res = runCatching { MusicApi.search(q.ifBlank { title }) }.getOrDefault(emptyList())
             res.firstOrNull { it.id == id }?.let { r ->
                 _ui.value = _ui.value?.copy(best = r, others = res.filter { it.id != r.id }.take(4), error = null)
             }
@@ -192,9 +192,9 @@ object SharedLink {
     private fun tiktok(url: String): Pair<String, String>? {
         val full = finalUrl(url) ?: url
         // 1) on récupère la vidéo, on en tire des extraits audio de 12 s et on les « shazame »
-        TidalRemote.appContext?.let { Recognizer.init(it) }
+        Player.appContext?.let { Recognizer.init(it) }
         var recErr: String? = null
-        val ctx = TidalRemote.appContext
+        val ctx = Player.appContext
         val video = downloadTikTok(full)
         if (video != null && ctx != null) {
             var clips = 0

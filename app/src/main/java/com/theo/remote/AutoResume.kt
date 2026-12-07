@@ -126,9 +126,9 @@ object AutoResume {
         main.postDelayed({
             if (d.resume) {
                 val pl = d.playlist
-                if (pl != null && !TidalRemote.state.value.isPlaying) {
-                    // une playlist choisie pour cet appareil : on la lance (Tidal réveillé en arrière-plan si besoin)
-                    TidalRemote.wakeInBackground(ctx)
+                if (pl != null && !Player.state.value.isPlaying) {
+                    // une playlist choisie pour cet appareil : on la lance (Spotify réveillé en arrière-plan si besoin)
+                    Player.wakeInBackground(ctx)
                     // par son lien exact (TA playlist, pas une autre du même nom trouvée par recherche)
                     kotlinx.coroutines.MainScope().launch {
                         val t0 = System.currentTimeMillis()
@@ -139,9 +139,9 @@ object AutoResume {
                             .firstOrNull { QueueLogic.norm(it.name) == QueueLogic.norm(pl) }?.id
                         kotlinx.coroutines.delay((1200 - (System.currentTimeMillis() - t0)).coerceAtLeast(0))
                         if (id != null) com.theo.remote.ui.NowPlaylist.set(id)
-                        TidalRemote.playPlaylist(pl, id)
+                        Player.playPlaylist(pl, id)
                     }
-                } else TidalRemote.resume(ctx)
+                } else Player.resume(ctx)
             }
             if (d.car) openCarMode(ctx, name)
         }, 1800)
@@ -160,7 +160,7 @@ object AutoResume {
             }
             if (Features.flags.value.bass) d.bass?.let { AudioFx.setBass(it) }
             if (Features.flags.value.spatial) d.spatial?.let { AudioFx.setSpatial(it) }
-            TidalRemote.showToast("Profil « ${d.name} » appliqué")
+            Player.showToast("Profil « ${d.name} » appliqué")
         }, 1500)
     }
 

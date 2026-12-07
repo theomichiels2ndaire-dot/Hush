@@ -60,8 +60,8 @@ import com.theo.remote.Follow
 import com.theo.remote.History
 import com.theo.remote.LastFm
 import com.theo.remote.StatsExclude
-import com.theo.remote.TidalApi
-import com.theo.remote.TidalRemote
+import com.theo.remote.MusicApi
+import com.theo.remote.Player
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -230,17 +230,17 @@ fun AlbumsPanel() {
 
 @Composable
 private fun AlbumRow(rank: Int, a: AlbumRank, completion: Boolean) {
-    // nombre de sons de l'album (pour les premiers seulement : ça demande Tidal)
+    // nombre de sons de l'album (pour les premiers seulement : ça demande Spotify)
     val total by produceState<Int?>(null, a.album, a.artist, completion) {
         if (!completion) return@produceState
         value = withContext(Dispatchers.IO) {
-            runCatching { TidalApi.findAlbum(a.album, a.artist)?.let { TidalApi.albumPage(it).tracks.map { t -> normTitle(t.title) }.toSet() } }.getOrNull()
+            runCatching { MusicApi.findAlbum(a.album, a.artist)?.let { MusicApi.albumPage(it).tracks.map { t -> normTitle(t.title) }.toSet() } }.getOrNull()
                 ?.let { all -> if (all.isEmpty()) null else all.size * 1000 + all.count { it in a.heard } }
         }
     }
     val t = total
     Row(
-        Modifier.fillMaxWidth().clip(Rounded(14)).bounceClick(pressedScale = 0.97f) { TidalRemote.playAlbum(a.album, a.artist) }.padding(vertical = 6.dp),
+        Modifier.fillMaxWidth().clip(Rounded(14)).bounceClick(pressedScale = 0.97f) { Player.playAlbum(a.album, a.artist) }.padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text("$rank", color = Txt3, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(28.dp))
@@ -553,7 +553,7 @@ fun ConcertsKeyCard() {
                 textStyle = TextStyle(color = Txt, fontSize = 13.sp), cursorBrush = SolidColor(Txt), modifier = Modifier.fillMaxWidth(),
             )
         }
-        PillButton("Enregistrer") { Concerts.setKey(text); Follow.schedule(ctx); moreScope.launch { Concerts.refresh() }; TidalRemote.showToast("Clé enregistrée") }
+        PillButton("Enregistrer") { Concerts.setKey(text); Follow.schedule(ctx); moreScope.launch { Concerts.refresh() }; Player.showToast("Clé enregistrée") }
     }
 }
 
@@ -641,7 +641,7 @@ fun ChartsAgoCard() {
     val shape = Rounded(20)
     Row(
         Modifier.padding(horizontal = Space.gutter).fillMaxWidth().glass(shape, fill = 0.07f, edge = 0.12f)
-            .bounceClick(pressedScale = 0.97f) { TidalRemote.playTitle(x.title, x.artist) }.padding(14.dp),
+            .bounceClick(pressedScale = 0.97f) { Player.playTitle(x.title, x.artist) }.padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text("", fontSize = 30.sp)

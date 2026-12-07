@@ -18,7 +18,7 @@ import java.io.File
 
 /**
  * Tes fichiers audio du téléphone, et tes playlists « locales » (rangées dans Hush,
- * puisque Tidal ne peut pas stocker de fichiers locaux dans ses playlists).
+ * puisque Spotify ne peut pas stocker de fichiers locaux dans ses playlists).
  */
 object LocalMusic {
     data class Track(
@@ -34,36 +34,36 @@ object LocalMusic {
 
     data class Playlist(val id: String, val name: String, val ids: List<String>)
 
-    /** Une ligne de playlist Hush : un fichier local ou un son Tidal (playlists mixtes). */
+    /** Une ligne de playlist Hush : un fichier local ou un son Spotify (playlists mixtes). */
     sealed class Entry {
         abstract val key: String
         data class L(val t: Track) : Entry() { override val key get() = t.id }
-        data class T(val r: TidalApi.Result) : Entry() { override val key get() = TIDAL + r.id }
+        data class T(val r: MusicApi.Result) : Entry() { override val key get() = TRACK_PREFIX + r.id }
     }
-    const val TIDAL = "t:"
+    const val TRACK_PREFIX = "t:"
 
-    /** Tes fichiers locaux ajoutés à des playlists Tidal (id de playlist Tidal → sons locaux). Visibles dans Hush. */
+    /** Tes fichiers locaux ajoutés à des playlists Spotify (id de playlist Spotify → sons locaux). Visibles dans Hush. */
     private val _attached = MutableStateFlow<Map<String, List<String>>>(emptyMap())
     val attached: StateFlow<Map<String, List<String>>> = _attached
 
-    fun attachedTo(tidalPlaylistId: String): List<Track> = _attached.value[tidalPlaylistId].orEmpty().mapNotNull { byId(it) }
+    fun attachedTo(spotifyPlaylistId: String): List<Track> = _attached.value[spotifyPlaylistId].orEmpty().mapNotNull { byId(it) }
 
-    fun attach(tidalPlaylistIds: Collection<String>, ids: List<String>) {
+    fun attach(spotifyPlaylistIds: Collection<String>, ids: List<String>) {
         var m = _attached.value
-        tidalPlaylistIds.forEach { pid -> m = m + (pid to (m[pid].orEmpty() + ids).distinct()) }
+        spotifyPlaylistIds.forEach { pid -> m = m + (pid to (m[pid].orEmpty() + ids).distinct()) }
         _attached.value = m
         save()
     }
 
-    fun detach(tidalPlaylistId: String, id: String) {
-        _attached.value = _attached.value + (tidalPlaylistId to _attached.value[tidalPlaylistId].orEmpty().minus(id))
+    fun detach(spotifyPlaylistId: String, id: String) {
+        _attached.value = _attached.value + (spotifyPlaylistId to _attached.value[spotifyPlaylistId].orEmpty().minus(id))
         save()
     }
 
-    /** Sons Tidal rangés dans des playlists Hush (id → infos). */
-    private val tidalItems = HashMap<String, TidalApi.Result>()
+    /** Sons Spotify rangés dans des playlists Hush (id → infos). */
+    private val spotifyItems = HashMap<String, MusicApi.Result>()
 
-    /** Écoutes locales, comptées à part des stats Tidal. */
+    /** Écoutes locales, comptées à part des stats Spotify. */
     data class Stat(val plays: Int, val ms: Long)
     private val _stats = MutableStateFlow<Map<String, Stat>>(emptyMap())
     val stats: StateFlow<Map<String, Stat>> = _stats
@@ -103,7 +103,7 @@ object LocalMusic {
                 val ids = j.optJSONArray("ids") ?: JSONArray()
                 Playlist(j.getString("id"), j.optString("name"), (0 until ids.length()).map { ids.getString(it) })
             }
-            History.decodeResults(o.optString("tidal").ifBlank { null }).forEach { tidalItems[it.id] = it }
+            History.decodeResults(o.optString("spotify").ifBlank { null }).forEach { spotifyItems[it.id] = it }
             val at = o.optJSONObject("attached")
             if (at != null) _attached.value = at.keys().asSequence().associateWith { k ->
                 val a = at.getJSONArray(k); (0 until a.length()).map { a.getString(it) }
@@ -131,9 +131,9 @@ object LocalMusic {
         o.put("playlists", JSONArray().apply {
             _playlists.value.forEach { p -> put(JSONObject().put("id", p.id).put("name", p.name).put("ids", JSONArray(p.ids))) }
         })
-        // on ne garde que les sons Tidal encore utilisés
-        val used = _playlists.value.flatMap { it.ids }.filter { it.startsWith(TIDAL) }.map { it.removePrefix(TIDAL) }.toSet()
-        o.put("tidal", History.encodeResults(used.mapNotNull { tidalItems[it] }))
+        // on ne garde que les sons Spotify encore utilisés
+        val used = _playlists.value.flatMap { it.ids }.filter { it.startsWith(TRACK_PREFIX) }.map { it.removePrefix(TRACK_PREFIX) }.toSet()
+        o.put("spotify", History.encodeResults(used.mapNotNull { spotifyItems[it] }))
         o.put("attached", JSONObject().apply { _attached.value.forEach { (k, v) -> if (v.isNotEmpty()) put(k, JSONArray(v)) } })
         o.put("stats", JSONObject().apply { _stats.value.forEach { (k, v) -> put(k, JSONArray().put(v.plays).put(v.ms)) } })
         val body = o.toString()
@@ -142,13 +142,13 @@ object LocalMusic {
     }
 
     fun entriesOf(p: Playlist): List<Entry> = p.ids.mapNotNull { id ->
-        if (id.startsWith(TIDAL)) tidalItems[id.removePrefix(TIDAL)]?.let { Entry.T(it) } else byId(id)?.let { Entry.L(it) }
+        if (id.startsWith(TRACK_PREFIX)) spotifyItems[id.removePrefix(TRACK_PREFIX)]?.let { Entry.T(it) } else byId(id)?.let { Entry.L(it) }
     }
 
-    /** Ajoute des sons Tidal dans des playlists Hush. */
-    fun addTidal(playlistIds: Collection<String>, results: List<TidalApi.Result>) {
-        results.forEach { tidalItems[it.id] = it }
-        addTo(playlistIds, results.map { TIDAL + it.id })
+    /** Ajoute des sons Spotify dans des playlists Hush. */
+    fun addSpotify(playlistIds: Collection<String>, results: List<MusicApi.Result>) {
+        results.forEach { spotifyItems[it.id] = it }
+        addTo(playlistIds, results.map { TRACK_PREFIX + it.id })
     }
 
     /** Corrige le titre / l'artiste d'un son local. */
@@ -166,14 +166,14 @@ object LocalMusic {
 
     private var artTried = false
 
-    /** Les sons sans pochette : on la cherche sur Tidal (une fois par lancement). */
+    /** Les sons sans pochette : on la cherche sur Spotify (une fois par lancement). */
     suspend fun fetchMissingArt() = withContext(Dispatchers.IO) {
         if (artTried || !Features.flags.value.autoLocalArt) return@withContext
         artTried = true
         fun n(x: String) = x.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
         val missing = _tracks.value.filter { it.art == null }.take(60)
         for (t in missing) {
-            val res = runCatching { TidalApi.search("${t.title} ${t.artist}".take(80)) }.getOrNull().orEmpty().filter { it.coverUrl != null }
+            val res = runCatching { MusicApi.search("${t.title} ${t.artist}".take(80)) }.getOrNull().orEmpty().filter { it.coverUrl != null }
             // on prend le bon titre en priorité (sinon le premier résultat)
             val found = res.firstOrNull { n(it.title) == n(t.title) } ?: res.firstOrNull { n(t.title).contains(n(it.title)) && n(it.title).length > 3 } ?: res.firstOrNull()
             val url = found?.coverUrl ?: continue

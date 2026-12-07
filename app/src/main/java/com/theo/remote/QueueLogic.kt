@@ -21,7 +21,7 @@ object QueueLogic {
     fun sameTitle(actual: String, expected: String) = norm(actual) == norm(expected)
 
     /**
-     * Le son lancé par Tidal est-il bien celui demandé ? Même titre, et même artiste
+     * Le son lancé par Spotify est-il bien celui demandé ? Même titre, et même artiste
      * (un son du même nom par quelqu'un d'autre n'est pas le bon).
      */
     fun isRightSong(actualTitle: String, actualArtist: String, expectedTitle: String, expectedArtist: String): Boolean {

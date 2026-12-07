@@ -40,8 +40,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.theo.remote.Features
-import com.theo.remote.TidalApi
-import com.theo.remote.TidalRemote
+import com.theo.remote.MusicApi
+import com.theo.remote.Player
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -141,25 +141,25 @@ object PlaylistCleanup {
         save()
     }
 
-    /** Retrouve les sons dans la playlist Tidal et les retire (avec « Annuler »). */
+    /** Retrouve les sons dans la playlist Spotify et les retire (avec « Annuler »). */
     suspend fun remove(c: Candidate, songs: List<Song>): Int {
         val wanted = songs.map { key(it.title, it.artist) }.toSet()
-        val found = ArrayList<TidalApi.Result>()
+        val found = ArrayList<MusicApi.Result>()
         var next: String? = null
         var pages = 0
         do {
-            val pg = TidalApi.playlistPage(c.playlistId, next)
+            val pg = MusicApi.playlistPage(c.playlistId, next)
             found += pg.tracks.filter { r -> key(r.title, r.artists.firstOrNull().orEmpty()) in wanted || key(r.fullTitle, r.artistLine) in wanted }
             next = pg.next; pages++
         } while (next != null && pages < 120)
         if (found.isEmpty()) return 0
-        TidalApi.removeFromPlaylist(c.playlistId, found)
+        MusicApi.removeFromPlaylist(c.playlistId, found)
         forgetSkips(c.playlistId, songs)
         cachedTracks.remove(c.playlistId)
         PlaylistEdit.refreshLater(c.playlistId)
-        TidalRemote.offerUndo("${found.size} son${if (found.size > 1) "s" else ""} retiré${if (found.size > 1) "s" else ""} de « ${c.name} »") {
+        Player.offerUndo("${found.size} son${if (found.size > 1) "s" else ""} retiré${if (found.size > 1) "s" else ""} de « ${c.name} »") {
             kotlinx.coroutines.MainScope().launch {
-                runCatching { TidalApi.addToPlaylist(c.playlistId, found.map { it.id }) }
+                runCatching { MusicApi.addToPlaylist(c.playlistId, found.map { it.id }) }
                 PlaylistEdit.refreshLater(c.playlistId)
             }
         }
@@ -247,8 +247,8 @@ fun CleanupHost() {
                         scope.launch {
                             val r = runCatching { PlaylistCleanup.remove(cand, toRemove) }
                             busy = false
-                            r.onFailure { TidalRemote.showToast("Le nettoyage a échoué : ${it.message ?: "réseau"}") }
-                            r.onSuccess { if (it == 0) TidalRemote.showToast("Ces sons ne sont plus dans la playlist") }
+                            r.onFailure { Player.showToast("Le nettoyage a échoué : ${it.message ?: "réseau"}") }
+                            r.onSuccess { if (it == 0) Player.showToast("Ces sons ne sont plus dans la playlist") }
                             PlaylistCleanup.snooze()
                             PlaylistCleanup.close()
                         }
@@ -270,7 +270,7 @@ fun CleanupNowCard() {
         PillButton("Voir maintenant") {
             PlaylistCleanup.init(ctx)
             val c = PlaylistCleanup.candidates().firstOrNull()
-            if (c == null) TidalRemote.showToast("Rien à nettoyer pour l'instant") else PlaylistCleanup.show(c)
+            if (c == null) Player.showToast("Rien à nettoyer pour l'instant") else PlaylistCleanup.show(c)
         }
     }
 }

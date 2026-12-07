@@ -129,11 +129,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.theo.remote.History
-import com.theo.remote.TidalRemote
+import com.theo.remote.Player
 import kotlinx.coroutines.delay
 
 @Composable
-fun PlayerScreen(s: TidalRemote.State, onClose: () -> Unit, onLyrics: () -> Unit) {
+fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
     // option : le lecteur en verre (mix des maquettes B et C)
     if (com.theo.remote.Features.flags.collectAsState().value.glassPlayer) { GlassMixPlayer(s, onClose, onLyrics); return }
     val openDetail = LocalOpenDetail.current
@@ -267,7 +267,7 @@ fun PlayerScreen(s: TidalRemote.State, onClose: () -> Unit, onLyrics: () -> Unit
                     }
                 }
                 Spacer(Modifier.width(12.dp))
-                HeartButton(s.tidalFavorite ?: liked) { t?.let { toggleHeart(s, it) } }
+                HeartButton(s.appLiked ?: liked) { t?.let { toggleHeart(s, it) } }
                 Spacer(Modifier.width(10.dp))
                 Box {
                     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
@@ -373,18 +373,18 @@ fun PlayerScreen(s: TidalRemote.State, onClose: () -> Unit, onLyrics: () -> Unit
             value = progress,
             playing = s.isPlaying,
             onChange = { dragPos = it },
-            onFinished = { v -> TidalRemote.seekTo((v * duration).toLong()); dragPos = null },
+            onFinished = { v -> Player.seekTo((v * duration).toLong()); dragPos = null },
             enabled = duration > 0,
         ) else if (com.theo.remote.Features.flags.collectAsState().value.wavyBar) WavyBar(
             value = progress,
             playing = s.isPlaying,
             onChange = { dragPos = it },
-            onFinished = { v -> TidalRemote.seekTo((v * duration).toLong()); dragPos = null },
+            onFinished = { v -> Player.seekTo((v * duration).toLong()); dragPos = null },
             enabled = duration > 0,
         ) else ThickBar(
             value = progress,
             onChange = { dragPos = it },
-            onFinished = { v -> TidalRemote.seekTo((v * duration).toLong()); dragPos = null },
+            onFinished = { v -> Player.seekTo((v * duration).toLong()); dragPos = null },
             enabled = duration > 0,
         )
         val shownPos = dragPos?.let { (it * duration).toLong() } ?: pos
@@ -413,9 +413,9 @@ fun PlayerScreen(s: TidalRemote.State, onClose: () -> Unit, onLyrics: () -> Unit
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BigButton(Icons.Rounded.FastRewind, "Précédent", 52.dp) { TidalRemote.previous() }
+            BigButton(Icons.Rounded.FastRewind, "Précédent", 52.dp) { Player.previous() }
             PlayPauseButton(s.isPlaying, 76.dp)
-            BigButton(Icons.Rounded.FastForward, "Suivant", 52.dp) { TidalRemote.next() }
+            BigButton(Icons.Rounded.FastForward, "Suivant", 52.dp) { Player.next() }
         }
 
         // volume (caché quand les paroles sont ouvertes : plus de place pour elles)
@@ -499,7 +499,7 @@ fun PlayerScreen(s: TidalRemote.State, onClose: () -> Unit, onLyrics: () -> Unit
 
 /** Contenu du menu ⋯ du lecteur. */
 @Composable
-internal fun PlayerMoreMenu(t: TidalRemote.Track?, ctx: android.content.Context, close: () -> Unit) {
+internal fun PlayerMoreMenu(t: Player.Track?, ctx: android.content.Context, close: () -> Unit) {
     val pf = com.theo.remote.Features.flags.value
     MenuHeader("Ce son")
     MenuLine(HI.PlaylistAdd, "Ajouter à une playlist") {
@@ -517,7 +517,7 @@ internal fun PlayerMoreMenu(t: TidalRemote.Track?, ctx: android.content.Context,
     }
     MenuHeader("Outils")
     MenuLine(Icons.Rounded.DirectionsCar, "Mode voiture") { close(); CarMode.open() }
-    MenuLine(Icons.AutoMirrored.Rounded.OpenInNew, "Ouvrir dans Tidal") { close(); TidalRemote.openTidal(ctx) }
+    MenuLine(Icons.AutoMirrored.Rounded.OpenInNew, "Ouvrir dans Spotify") { close(); Player.openSpotify(ctx) }
 }
 
 @Composable
@@ -579,7 +579,7 @@ fun LyricsPill(active: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Volume média du téléphone (celui que Tidal utilise). */
+/** Volume média du téléphone (celui que Spotify utilise). */
 @Composable
 private fun VolumeBar() {
     val ctx = LocalContext.current
@@ -677,7 +677,7 @@ fun PlayPauseButton(playing: Boolean, size: Dp) {
     val iconSize = if (liquidBd != null) size * 0.62f else size
     Box(
         Modifier.size(size + 20.dp).then(if (liquidBd != null) Modifier.shadow(16.dp, RoundPill) else Modifier)
-            .clip(RoundPill).bounceClick(pressedScale = 0.82f) { haptic(); TidalRemote.playPause() },
+            .clip(RoundPill).bounceClick(pressedScale = 0.82f) { haptic(); Player.playPause() },
         contentAlignment = Alignment.Center,
     ) {
         if (liquidBd != null) {
@@ -708,7 +708,7 @@ fun ShuffleButton(on: Boolean) {
     val bg by animateColorAsState(if (on) Txt else Color.Transparent, tween(220), label = "shuffleBg")
     val fg by animateColorAsState(if (on) Ink else Txt.copy(alpha = 0.75f), tween(220), label = "shuffleFg")
     Box(
-        Modifier.size(44.dp).clip(RoundPill).background(bg).bounceClick(pressedScale = 0.85f) { haptic(); TidalRemote.toggleShuffle() },
+        Modifier.size(44.dp).clip(RoundPill).background(bg).bounceClick(pressedScale = 0.85f) { haptic(); Player.toggleShuffle() },
         contentAlignment = Alignment.Center,
     ) {
         Icon(HI.Shuffle, contentDescription = if (on) "Désactiver l'aléatoire" else "Lecture aléatoire", tint = fg, modifier = Modifier.size(22.dp))
@@ -721,7 +721,7 @@ fun ShuffleButton(on: Boolean) {
  * Le geste est lu AVANT la couche qui bouge (ordre des modificateurs), donc il ne tremble pas.
  */
 @Composable
-private fun SwipeableCover(s: TidalRemote.State, onTap: () -> Unit = {}) {
+private fun SwipeableCover(s: Player.State, onTap: () -> Unit = {}) {
     val haptic = rememberHaptic(strong = true)
     val t = s.track
     val scope = rememberCoroutineScope()
@@ -778,7 +778,7 @@ private fun SwipeableCover(s: TidalRemote.State, onTap: () -> Unit = {}) {
     // changement de son en douceur (option) : quand le son change tout seul ou par un bouton,
     // la nouvelle pochette arrive en glissant depuis la droite (comme quand on la balaie soi-même)
     var selfSwipe by remember { mutableStateOf(false) }
-    // (le titre seul : l'aperçu du son suivant puis le vrai son de Tidal ne font plus glisser la pochette deux fois)
+    // (le titre seul : l'aperçu du son suivant puis le vrai son de Spotify ne font plus glisser la pochette deux fois)
     val trackKey = t?.title?.let { com.theo.remote.QueueLogic.norm(it) }
     var lastTrackKey by remember { mutableStateOf(trackKey) }
     LaunchedEffect(trackKey) {
@@ -814,13 +814,13 @@ private fun SwipeableCover(s: TidalRemote.State, onTap: () -> Unit = {}) {
                             haptic()
                             val fwd = side > 0.7f
                             val d = tr.durationMs.coerceAtLeast(1)
-                            TidalRemote.seekTo((posNow.value + if (fwd) 10_000 else -10_000).coerceIn(0, d - 1500))
+                            Player.seekTo((posNow.value + if (fwd) 10_000 else -10_000).coerceIn(0, d - 1500))
                             seekFlash = if (fwd) 1 else -1
                             seekKey++
                         } else if (flagsNow.value.doubleTapLike && tr != null) {
                             haptic()
                             heartKey++
-                            val liked = st.tidalFavorite ?: com.theo.remote.History.isLiked(tr.title, tr.artist)
+                            val liked = st.appLiked ?: com.theo.remote.History.isLiked(tr.title, tr.artist)
                             if (!liked) toggleHeart(st, tr)
                         }
                     },
@@ -840,17 +840,17 @@ private fun SwipeableCover(s: TidalRemote.State, onTap: () -> Unit = {}) {
                                     haptic()
                                     selfSwipe = true
                                     // l'ordre part avant l'animation (170 ms de gagnées) ; l'aperçu du suivant attend que l'ancienne pochette soit sortie
-                                    val before = TidalRemote.state.value.track?.title
-                                    TidalRemote.next(showPreview = false)
+                                    val before = Player.state.value.track?.title
+                                    Player.next(showPreview = false)
                                     offset.animateTo(-w * 1.15f, tween(170))
-                                    if (TidalRemote.state.value.track?.title == before) com.theo.remote.NextPreview.show()
+                                    if (Player.state.value.track?.title == before) com.theo.remote.NextPreview.show()
                                     offset.snapTo(w * 0.6f)
                                     offset.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 300f))
                                 }
                                 offset.value > w * 0.28f || (v > 1100f && offset.value > 24f) -> {
                                     haptic()
                                     selfSwipe = true
-                                    TidalRemote.previous() // l'ordre part avant l'animation (170 ms de gagnées)
+                                    Player.previous() // l'ordre part avant l'animation (170 ms de gagnées)
                                     offset.animateTo(w * 1.15f, tween(170))
                                     offset.snapTo(-w * 0.6f)
                                     offset.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 300f))
@@ -905,7 +905,7 @@ private fun SwipeableCover(s: TidalRemote.State, onTap: () -> Unit = {}) {
                 }
             }
         } else {
-        // pochette vidéo de l'album, si Tidal en a une
+        // pochette vidéo de l'album, si Spotify en a une
         val videoUrl by androidx.compose.runtime.produceState<String?>(null, t?.title, t?.album, flags.videoCovers, flags.eco) {
             value = null
             val tr = t
@@ -1017,7 +1017,7 @@ fun ToggleChip(label: String, on: Boolean, onClick: () -> Unit) {
 
 /** 2 lignes de paroles sous la pochette ; on touche pour ouvrir les paroles en grand. */
 @Composable
-private fun LyricsPreview(s: TidalRemote.State, onOpen: () -> Unit, maxLines: Int = 2) {
+private fun LyricsPreview(s: Player.State, onOpen: () -> Unit, maxLines: Int = 2) {
     val t = s.track ?: return
     var lyrics by remember(t.title, t.artist) { mutableStateOf<com.theo.remote.Lyrics.Result?>(null) }
     LaunchedEffect(t.title, t.artist) {
@@ -1055,12 +1055,12 @@ private fun LyricsPreview(s: TidalRemote.State, onOpen: () -> Unit, maxLines: In
     }
 }
 
-/** Badge de qualité (Hi-Res, Lossless, Dolby Atmos) d'après le catalogue Tidal. */
+/** Badge de qualité (Hi-Res, Lossless, Dolby Atmos) d'après le catalogue Spotify. */
 @Composable
 internal fun QualityBadge(title: String?, artist: String?) {
     if (title == null) return
     var tags by remember(title, artist) { mutableStateOf<List<String>>(emptyList()) }
-    LaunchedEffect(title, artist) { tags = com.theo.remote.TidalApi.qualityOf(title, artist.orEmpty()) }
+    LaunchedEffect(title, artist) { tags = com.theo.remote.MusicApi.qualityOf(title, artist.orEmpty()) }
     val labels = buildList {
         when {
             "HIRES_LOSSLESS" in tags -> add("MAX · Hi-Res")
@@ -1086,14 +1086,14 @@ internal fun QualityBadge(title: String?, artist: String?) {
 
 
 /**
- * Cœur : ajoute/retire le son de « Ma musique » sur Tidal quand c'est possible,
+ * Cœur : ajoute/retire le son de « Ma musique » sur Spotify quand c'est possible,
  * et garde la liste « Titres likés » de Hush synchronisée.
  */
-fun toggleHeart(s: TidalRemote.State, t: TidalRemote.Track) {
-    val before = s.tidalFavorite ?: History.isLiked(t.title, t.artist)
-    if (TidalRemote.toggleTidalFavorite()) {
+fun toggleHeart(s: Player.State, t: Player.Track) {
+    val before = s.appLiked ?: History.isLiked(t.title, t.artist)
+    if (Player.toggleAppLike()) {
         History.setLike(t.title, t.artist, !before)
-        TidalRemote.showToast(if (before) "Retiré de Ma musique" else "Ajouté à Ma musique")
+        Player.showToast(if (before) "Retiré de Ma musique" else "Ajouté à Ma musique")
     } else {
         History.toggleLike(t.title, t.artist)
     }
@@ -1102,7 +1102,7 @@ fun toggleHeart(s: TidalRemote.State, t: TidalRemote.Track) {
 
 /** Pochette en plein écran : rien que la pochette, géante. Toucher pour revenir, glisser pour changer de son. */
 @Composable
-private fun BigCover(s: TidalRemote.State, onClose: () -> Unit) {
+private fun BigCover(s: Player.State, onClose: () -> Unit) {
     val t = s.track
     val colors = rememberCoverColors(t?.art)
     androidx.activity.compose.BackHandler(onBack = onClose)
@@ -1113,7 +1113,7 @@ private fun BigCover(s: TidalRemote.State, onClose: () -> Unit) {
                 var total = 0f
                 detectHorizontalDragGestures(
                     onDragStart = { total = 0f },
-                    onDragEnd = { if (total < -120f) TidalRemote.next() else if (total > 120f) TidalRemote.previous() },
+                    onDragEnd = { if (total < -120f) Player.next() else if (total > 120f) Player.previous() },
                 ) { _, d -> total += d }
             },
         contentAlignment = Alignment.Center,

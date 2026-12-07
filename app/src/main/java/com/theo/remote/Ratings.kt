@@ -81,11 +81,11 @@ object Ratings {
         val e = Entry(t.kind, t.title, t.artist, t.cover ?: old?.cover, stars.coerceIn(0.5f, 5f), review.trim(), old?.at ?: System.currentTimeMillis())
         _items.value = _items.value + (e.key to e)
         save()
-        // pas de pochette (son lancé depuis Tidal) : on la retrouve sur Tidal
+        // pas de pochette (son lancé depuis Spotify) : on la retrouve sur Spotify
         if (e.cover == null) scope.launch {
             val url = runCatching {
-                if (t.kind == Kind.Album) TidalApi.findAlbum(t.title, t.artist)?.coverUrl
-                else TidalApi.search("${t.title} ${t.artist}").firstOrNull()?.coverUrl
+                if (t.kind == Kind.Album) MusicApi.findAlbum(t.title, t.artist)?.coverUrl
+                else MusicApi.search("${t.title} ${t.artist}").firstOrNull()?.coverUrl
             }.getOrNull() ?: return@launch
             _items.value[e.key]?.let { cur -> _items.value = _items.value + (e.key to cur.copy(cover = url)); save() }
         }

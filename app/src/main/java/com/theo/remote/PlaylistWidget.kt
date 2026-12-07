@@ -125,12 +125,12 @@ class PlayPlaylistAction : ActionCallback {
         val name = parameters[NAME] ?: return
         withContext(Dispatchers.Main) {
             History.init(context); Features.init(context); PlaylistPlays.init(context)
-            TidalRemote.start(context)
-            TidalRemote.wakeInBackground(context)
-            TidalRemote.setShuffle(false)
+            Player.start(context)
+            Player.wakeInBackground(context)
+            Player.setShuffle(false)
             com.theo.remote.ui.NowPlaylist.set(id)
             kotlinx.coroutines.delay(600)
-            TidalRemote.playPlaylist(name, id)
+            Player.playPlaylist(name, id)
         }
     }
 

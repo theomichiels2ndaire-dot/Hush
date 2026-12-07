@@ -49,7 +49,7 @@ import androidx.compose.ui.unit.sp
 import com.theo.remote.Features
 import com.theo.remote.History
 import com.theo.remote.Rewards
-import com.theo.remote.TidalRemote
+import com.theo.remote.Player
 import kotlinx.coroutines.delay
 
 private fun fmtXp(x: Long) = "%,d".format(x).replace(',', ' ')
@@ -131,7 +131,7 @@ fun RewardsPanel() {
                         .then(if (on) Modifier.background(Ok.copy(alpha = 0.18f)) else Modifier)
                         .glass(shape, fill = 0.06f, edge = if (on) 0.4f else 0.10f)
                         .bounceClick(pressedScale = 0.97f) {
-                            if (!open) TidalRemote.showToast("Débloqué au niveau ${u.level}")
+                            if (!open) Player.showToast("Débloqué au niveau ${u.level}")
                             else Rewards.equip(ctx, cat, if (on) null else u.id)
                         }
                         .padding(12.dp),

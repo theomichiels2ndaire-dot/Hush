@@ -16,7 +16,7 @@ import org.json.JSONObject
 
 /**
  * DJ Hush : une radio infinie à ton goût. Elle passe par la file mixte de Hush
- * (les sons sont lancés dans Tidal comme d'habitude) et se rallonge toute seule.
+ * (les sons sont lancés dans Spotify comme d'habitude) et se rallonge toute seule.
  */
 object DjHush {
     data class State(
@@ -36,7 +36,7 @@ object DjHush {
     private var taste = DjLogic.Taste()
     private val strikes = HashMap<String, Int>()
     @Volatile private var pool: List<DjLogic.Cand> = emptyList()
-    private val results = java.util.concurrent.ConcurrentHashMap<String, TidalApi.Result>()
+    private val results = java.util.concurrent.ConcurrentHashMap<String, MusicApi.Result>()
     private val played = LinkedHashSet<String>()
     private val recentArtists = ArrayList<String>()
     private val picked = HashMap<String, DjLogic.Cand>()
@@ -68,7 +68,7 @@ object DjHush {
     }
 
     /** Remet à zéro les « plus de ça » et « jamais ça ». */
-    fun resetTaste(c: Context) { taste = DjLogic.Taste(); strikes.clear(); saveTaste(c); TidalRemote.showToast("DJ Hush a tout oublié") }
+    fun resetTaste(c: Context) { taste = DjLogic.Taste(); strikes.clear(); saveTaste(c); Player.showToast("DJ Hush a tout oublié") }
 
     val bannedCount get() = taste.bannedKeys.size + taste.bannedArtists.size
 
@@ -82,14 +82,14 @@ object DjHush {
         loadTaste(c)
         scope.launch {
             _state.value = _state.value.copy(busy = "Je regarde tes favoris…")
-            val ok = runCatching { buildPool(c) }.onFailure { TidalRemote.showToast(com.theo.remote.ui.netError(it)) }.isSuccess
-            if (!ok || pool.isEmpty()) { _state.value = _state.value.copy(busy = null); if (ok) TidalRemote.showToast("Pas encore assez de favoris pour DJ Hush"); return@launch }
+            val ok = runCatching { buildPool(c) }.onFailure { Player.showToast(com.theo.remote.ui.netError(it)) }.isSuccess
+            if (!ok || pool.isEmpty()) { _state.value = _state.value.copy(busy = null); if (ok) Player.showToast("Pas encore assez de favoris pour DJ Hush"); return@launch }
             played.clear(); recentArtists.clear(); picked.clear(); slot = 0
             val first = next(8)
             if (first.isEmpty()) { _state.value = _state.value.copy(busy = null); return@launch }
             _state.value = _state.value.copy(busy = null, on = true)
-            MixQueue.play(c, first, viaTidal = false) // la radio se rallonge toute seule : Hush garde la main
-            TidalRemote.note("DJ Hush lancé (${pool.size} sons en réserve)")
+            MixQueue.play(c, first, viaSpotify = false) // la radio se rallonge toute seule : Hush garde la main
+            Player.note("DJ Hush lancé (${pool.size} sons en réserve)")
             watch()
         }
     }
@@ -108,23 +108,23 @@ object DjHush {
     /** « Plus de ça » : plus de cet artiste, et des sons proches ajoutés à la réserve. */
     fun moreOfThis() {
         val c = ctx ?: return
-        val cur = currentCand() ?: run { TidalRemote.showToast("Lance DJ Hush d'abord"); return }
+        val cur = currentCand() ?: run { Player.showToast("Lance DJ Hush d'abord"); return }
         taste = DjLogic.moreOf(taste, cur.artist)
         saveTaste(c)
-        TidalRemote.showToast("Plus de ${cur.artist}")
+        Player.showToast("Plus de ${cur.artist}")
         scope.launch { runCatching { addSimilar(cur.id) } }
     }
 
     /** « Jamais ça » : le son ne repasse plus et on passe au suivant. */
     fun neverThis() {
         val c = ctx ?: return
-        val cur = currentCand() ?: run { TidalRemote.showToast("Lance DJ Hush d'abord"); return }
+        val cur = currentCand() ?: run { Player.showToast("Lance DJ Hush d'abord"); return }
         val k = cur.artistKey
         strikes[k] = (strikes[k] ?: 0) + 1
         taste = DjLogic.never(taste, cur, strikes[k] ?: 1)
         saveTaste(c)
-        TidalRemote.showToast(if (cur.artistKey in taste.bannedArtists) "Plus jamais ${cur.artist}" else "Ce son ne repassera plus")
-        TidalRemote.next("dj")
+        Player.showToast(if (cur.artistKey in taste.bannedArtists) "Plus jamais ${cur.artist}" else "Ce son ne repassera plus")
+        Player.next("dj")
     }
 
     // ---------------------------------------------------------------- réserve
@@ -145,7 +145,7 @@ object DjHush {
             out += DjLogic.Cand(r.id, r.title, r.artistLine, src, r.bpm)
         }
         pool = out
-        // découvertes : des sons proches de quelques favoris au hasard (jamais d'API privée : catalogue public de Tidal)
+        // découvertes : des sons proches de quelques favoris au hasard (jamais d'API privée : catalogue public de Spotify)
         _state.value = _state.value.copy(busy = "Je cherche des découvertes…")
         favs.shuffled().take(4).forEach { runCatching { addSimilar(it.id) } }
         publishCounts()
@@ -153,7 +153,7 @@ object DjHush {
 
     private suspend fun addSimilar(trackId: String) = withContext(Dispatchers.IO) {
         val favIds = pool.filter { it.src != DjLogic.Src.Discovery }.map { it.id }.toSet()
-        val sim = TidalApi.similarTracks(trackId).filter { it.id !in favIds && !results.containsKey(it.id) }
+        val sim = MusicApi.similarTracks(trackId).filter { it.id !in favIds && !results.containsKey(it.id) }
         sim.forEach { results[it.id] = it }
         pool = pool + sim.map { DjLogic.Cand(it.id, it.title, it.artistLine, DjLogic.Src.Discovery, it.bpm) }
         publishCounts()

@@ -51,7 +51,7 @@ object Updater {
             c.setRequestProperty("User-Agent", "Hush/${BuildConfig.VERSION_NAME}")
             c.connectTimeout = 10_000; c.readTimeout = 10_000
             if (c.responseCode != 200) {
-                if (force) TidalRemote.showToast("Impossible de vérifier (erreur ${c.responseCode})")
+                if (force) Player.showToast("Impossible de vérifier (erreur ${c.responseCode})")
                 return@runCatching
             }
             val j = JSONObject(c.inputStream.bufferedReader().readText())
@@ -63,9 +63,9 @@ object Updater {
                 val rel = Release(n, j.optString("name", "Hush 1.$n"), apk.optString("browser_download_url"), apk.optLong("size"))
                 _available.value = rel
                 // en Wi-Fi : on télécharge déjà en fond, « Installer » sera immédiat
-                TidalRemote.appContext?.let { prefetch(it, rel) }
-            } else if (force) TidalRemote.showToast("Hush est à jour")
-        }.onFailure { if (force) TidalRemote.showToast("Impossible de vérifier : pas de connexion ?") }
+                Player.appContext?.let { prefetch(it, rel) }
+            } else if (force) Player.showToast("Hush est à jour")
+        }.onFailure { if (force) Player.showToast("Impossible de vérifier : pas de connexion ?") }
     }
 
     private fun apkFile(app: Context, r: Release) = java.io.File(java.io.File(app.cacheDir, "share").apply { mkdirs() }, "Hush-update-${r.number}.apk")
@@ -134,11 +134,11 @@ object Updater {
             }.getOrNull()
         }
         _progress.value = null
-        if (file == null) { TidalRemote.showToast("Téléchargement raté, réessaie"); return }
+        if (file == null) { Player.showToast("Téléchargement raté, réessaie"); return }
         withContext(Dispatchers.Main) {
             // Android demande une fois l'autorisation d'installer depuis Hush
             if (Build.VERSION.SDK_INT >= 26 && !app.packageManager.canRequestPackageInstalls()) {
-                TidalRemote.showToast("Autorise Hush à installer des applis, puis retouche Installer")
+                Player.showToast("Autorise Hush à installer des applis, puis retouche Installer")
                 app.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${app.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 return@withContext
             }
