@@ -232,8 +232,10 @@ fun BassButton() {
     var holding by remember { mutableStateOf(false) }
     var value by remember { mutableStateOf(0) }
     val max = com.theo.remote.AudioFx.BASS_MAX
+    // refonte : basses actives = une pilule « Basses +n » teintée
+    val pill = com.theo.remote.Features.flags.collectAsState().value.refonte && bass > 0
     Box(
-        Modifier.size(48.dp).clip(PillShape)
+        Modifier.then(if (pill) Modifier.height(44.dp).clip(PillShape).background(Ok.copy(alpha = 0.2f)) else Modifier.size(48.dp).clip(PillShape))
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
@@ -279,7 +281,11 @@ fun BassButton() {
             },
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        if (pill) Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.Icon(HI.Eq, contentDescription = "Basses +$bass", tint = Ok, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Basses +$bass", color = Ok, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
             androidx.compose.material3.Icon(
                 HI.Eq, contentDescription = "Basses",
                 tint = if (bass > 0) Ok else Txt.copy(alpha = 0.75f), modifier = Modifier.size(24.dp),

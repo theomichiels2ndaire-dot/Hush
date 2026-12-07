@@ -1,0 +1,255 @@
+package com.theo.remote.ui
+
+import com.theo.remote.playTitle
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.theo.remote.History
+import com.theo.remote.MusicApi
+import com.theo.remote.Player
+import com.theo.remote.SpotifyAuth
+
+// ---------------------------------------------------------------- refonte 6.0 : briques communes
+
+/** Couleurs de la refonte (fond uni très sombre, surfaces grises, textes secondaires lisibles). */
+object R6 {
+    val Bg = Color(0xFF0A0A0C)
+    val Surface = Color(0xFF17171B)
+    val Field = Color(0xFF1C1C21)
+    val Txt2 = Color(0xFFA1A1AA)
+    val Txt3 = Color(0xFF8E8E96)
+}
+
+/** Grand titre d'écran (Accueil, Recherche, Bibliothèque…), avec un bouton à droite si besoin. */
+@Composable
+fun LargeTitle(text: String, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null) {
+    Row(modifier.fillMaxWidth().padding(horizontal = Space.gutter), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text, color = Txt, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.7).sp,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+        )
+        trailing?.invoke()
+    }
+}
+
+/** Titre de section, avec un lien à droite (« Tout voir »). */
+@Composable
+fun SectionHeader(title: String, action: String? = null, onAction: (() -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = Space.gutter), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, color = Txt, fontSize = 21.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp, modifier = Modifier.weight(1f))
+        if (action != null && onAction != null) Text(
+            action, color = Ok, fontSize = 15.sp, fontWeight = FontWeight.Medium,
+            modifier = Modifier.clip(RoundedCornerShape(8.dp)).bounceClick(pressedScale = 0.95f, onClick = onAction).padding(horizontal = 4.dp, vertical = 6.dp),
+        )
+    }
+}
+
+/** Pochette « Titres likés » : un aplat de la couleur d'accent avec un cœur. */
+@Composable
+fun LikedArt(radius: Dp, modifier: Modifier) {
+    BoxWithConstraints(modifier.clip(RoundedCornerShape(radius)).background(Ok), contentAlignment = Alignment.Center) {
+        Icon(HI.Heart, contentDescription = null, tint = R6.Bg, modifier = Modifier.size(maxWidth * 0.38f))
+    }
+}
+
+/** Pochette d'une playlist (image, sinon mosaïque de ses sons ; « Titres likés » à part). */
+@Composable
+fun PlaylistArt(p: MusicApi.Playlist, radius: Dp, modifier: Modifier) {
+    if (p.id == FAVORITES_ID) { LikedArt(radius, modifier); return }
+    val ctx = LocalContext.current
+    var mosaic by remember(p.id) { mutableStateOf<List<String>>(emptyList()) }
+    val art = rememberPlaylistArt(p)
+    if (art == null) LaunchedEffect(p.id) { mosaic = MosaicCache.get(ctx, p.id) }
+    if (art != null) Cover(model = art, radius = radius, modifier = modifier)
+    else Mosaic(mosaic, radius, modifier)
+}
+
+// ---------------------------------------------------------------- Accueil
+
+@Composable
+fun HomeRefonte(
+    s: Player.State,
+    onOpenPlaylist: (MusicApi.Playlist) -> Unit,
+    onOpenLibrary: () -> Unit,
+) {
+    val entries by History.entries.collectAsState()
+    val loggedIn by SpotifyAuth.loggedIn.collectAsState()
+    val playlists by PlaylistStore.list.collectAsState()
+    val plays by com.theo.remote.PlaylistPlays.list.collectAsState()
+    val blocked by com.theo.remote.Blocked.items.collectAsState()
+    val releases by NewReleases.list.collectAsState()
+    val features by com.theo.remote.Features.flags.collectAsState()
+    val ctx = LocalContext.current
+    val openDetail = LocalOpenDetail.current
+
+    // pochettes manquantes, playlists et nouveautés : chargées comme sur l'ancien Accueil
+    val missing = entries.count { it.coverUrl == null }
+    LaunchedEffect(missing) { if (missing > 0) History.resolveCovers() }
+    LaunchedEffect(loggedIn) { if (loggedIn) runCatching { PlaylistStore.load() } }
+    LaunchedEffect(entries.isNotEmpty()) { if (entries.isNotEmpty()) runCatching { NewReleases.refresh(ctx) } }
+
+    val visible = remember(entries, blocked) { entries.filterNot { com.theo.remote.Blocked.isBlocked(it.title, it.artist) } }
+    val all = playlists.orEmpty()
+    // « À reprendre » : les playlists lancées en dernier (sinon les premières), et Titres likés juste après
+    val resume = remember(all, plays, loggedIn) {
+        if (!loggedIn) emptyList() else {
+            val byId = all.associateBy { it.id }
+            val recent = plays.sortedByDescending { it.lastAt }.mapNotNull { byId[it.id] }.take(4)
+            val base = recent.ifEmpty { all.take(3) }
+            base.take(1) + FavoritesPlaylist + base.drop(1)
+        }
+    }
+    val rest = remember(all, resume) { all.filter { p -> resume.none { it.id == p.id } }.take(12) }
+    val recents = remember(visible) { visible.take(16) }
+
+    val scroll = rememberSteadyScrollState()
+    LaunchedEffect(Unit) { NavEvents.reselect.collect { if (it == "Home") scroll.animateScrollTo(0) } }
+    Column(
+        Modifier.fillMaxSize().statusBarsPadding().verticalScroll(scroll).padding(top = 14.dp, bottom = 190.dp),
+        verticalArrangement = Arrangement.spacedBy(30.dp),
+    ) {
+        LargeTitle("Accueil") {
+            // le mode voiture reste à un geste (utilisé tous les jours)
+            Box(
+                Modifier.size(44.dp).clip(CircleShape).background(R6.Field)
+                    .bounceClick(pressedScale = 0.9f) { CarMode.open() },
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Rounded.DirectionsCar, contentDescription = "Mode voiture", tint = Txt, modifier = Modifier.size(22.dp)) }
+            Spacer(Modifier.width(10.dp))
+            Box(
+                Modifier.size(44.dp).clip(CircleShape).background(Color(0xFF2A2A31))
+                    .bounceClick(pressedScale = 0.9f) { Panels.show(Panels.Kind.Settings) },
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Rounded.Person, contentDescription = "Réglages", tint = Txt, modifier = Modifier.size(24.dp)) }
+        }
+
+        if (!s.hasPermission || !s.connected) Box(Modifier.padding(horizontal = Space.gutter)) { SetupCard(s) }
+
+        if (!loggedIn) {
+            Column(
+                Modifier.padding(horizontal = Space.gutter).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(R6.Surface).padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text("Connecte Spotify", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text("Pour retrouver tes playlists et tes titres likés ici.", color = R6.Txt2, fontSize = 14.sp, lineHeight = 20.sp)
+                Spacer(Modifier.height(8.dp))
+                PillButton("Se connecter à Spotify") { SpotifyAuth.login(ctx) }
+            }
+        }
+
+        if (resume.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SectionHeader("À reprendre")
+            LazyRow(contentPadding = PaddingValues(horizontal = Space.gutter), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                items(resume, key = { "r-" + it.id }) { p -> BigPlaylistCard(p) { onOpenPlaylist(p) } }
+            }
+        }
+
+        if (rest.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SectionHeader("Tes playlists", "Tout voir", onOpenLibrary)
+            LazyRow(contentPadding = PaddingValues(horizontal = Space.gutter), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                items(rest, key = { "p-" + it.id }) { p -> SmallPlaylistTile(p) { onOpenPlaylist(p) } }
+            }
+        }
+
+        if (recents.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SectionHeader("Écoutés récemment")
+            LazyRow(contentPadding = PaddingValues(horizontal = Space.gutter), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                items(recents, key = { "h-" + it.key }) { e -> RecentTile(e) }
+            }
+        }
+
+        if (releases.isNotEmpty() && "releases" !in features.hidden) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SectionHeader("Nouveautés")
+            LazyRow(contentPadding = PaddingValues(horizontal = Space.gutter), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                items(releases, key = { "rel-" + it.id }) { a -> ReleaseTile(a) { openDetail(Detail.AlbumRef(a)) } }
+            }
+        }
+    }
+}
+
+/** Grande carte de playlist (« À reprendre »). */
+@Composable
+private fun BigPlaylistCard(p: MusicApi.Playlist, onClick: () -> Unit) {
+    Column(Modifier.width(270.dp).bounceClick(pressedScale = 0.97f, onClick = onClick), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        PlaylistArt(p, 14.dp, Modifier.size(270.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                if (p.id == FAVORITES_ID) "Playlist · tes likes" else "Playlist · ${p.count} titre${if (p.count > 1) "s" else ""}",
+                color = R6.Txt3, fontSize = 13.sp, maxLines = 1,
+            )
+            Text(p.name, color = Txt, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** Petite tuile de playlist (« Tes playlists »). */
+@Composable
+private fun SmallPlaylistTile(p: MusicApi.Playlist, onClick: () -> Unit) {
+    Column(Modifier.width(150.dp).bounceClick(pressedScale = 0.96f, onClick = onClick), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PlaylistArt(p, 12.dp, Modifier.size(150.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(p.name, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("${p.count} titre${if (p.count > 1) "s" else ""}", color = R6.Txt2, fontSize = 13.sp, maxLines = 1)
+        }
+    }
+}
+
+/** Un son écouté récemment : touche = lecture, appui long = menu du son. */
+@Composable
+private fun RecentTile(e: History.Entry) {
+    val haptic = rememberHaptic()
+    val model: Any? = e.coverUrl ?: e.artPath?.let { java.io.File(it) }
+    Column(
+        Modifier.width(150.dp).bounceClick(
+            pressedScale = 0.96f,
+            onLongClick = { haptic(); TrackMenu.open(TrackMenu.Target(e.title, e.artist, model, album = e.album)) },
+        ) { haptic(); Player.playTitle(e.title, e.artist) },
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Cover(model = model, radius = 12.dp, modifier = Modifier.size(150.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(e.title, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(e.artist, color = R6.Txt2, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}

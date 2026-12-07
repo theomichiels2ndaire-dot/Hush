@@ -189,8 +189,12 @@ fun RemoteApp() {
         ) {
             Box(Modifier.fillMaxSize().backdropSource(backdrop)) {
             // fond animé figé quand il est caché sous le lecteur, une playlist ou une page (économie de batterie)
-            Ambient(colors, strength = 0.95f, themeable = true, animated = sheet == Sheet.None && openPlaylist == null && details.isEmpty() && Panels.open.collectAsState().value == Panels.Kind.None)
-            TimeTint()
+            // refonte : fond uni, sans taches de couleur
+            val refonte = com.theo.remote.Features.flags.collectAsState().value.refonte
+            if (!refonte) {
+                Ambient(colors, strength = 0.95f, themeable = true, animated = sheet == Sheet.None && openPlaylist == null && details.isEmpty() && Panels.open.collectAsState().value == Panels.Kind.None)
+                TimeTint()
+            }
 
             AnimatedContent(
                 targetState = tab,
@@ -206,7 +210,11 @@ fun RemoteApp() {
                     // chaque onglet garde sa position quand on y revient
                     tabStates.SaveableStateProvider(t.name) {
                     when (t) {
-                        Tab.Home -> HomeScreen(
+                        Tab.Home -> if (refonte) HomeRefonte(
+                            s,
+                            onOpenPlaylist = { openPlaylist = it },
+                            onOpenLibrary = { tab = Tab.Library },
+                        ) else HomeScreen(
                             s,
                             onOpenPlayer = { sheetDrag = 0f; sheet = Sheet.Player },
                             onOpenPlaylist = { openPlaylist = it },
@@ -231,7 +239,8 @@ fun RemoteApp() {
                 val p = openPlaylist ?: shownPlaylist
                 if (p != null) {
                     SwipeDismissible(onDismiss = { openPlaylist = null }, modifier = Modifier.fillMaxSize()) {
-                        Ambient(rememberUrlCoverColors(p.coverUrl), strength = 0.95f, header = true)
+                        if (refonte) Box(Modifier.fillMaxSize().background(Ink))
+                        else Ambient(rememberUrlCoverColors(p.coverUrl), strength = 0.95f, header = true)
                         PlaylistScreen(p, s, onBack = { openPlaylist = null })
                     }
                 }
@@ -394,11 +403,20 @@ fun RemoteApp() {
                     // le fond animé est aussi ce que les boutons en verre liquide du lecteur tordent,
                     // et tout le lecteur (fond + contenu) ce que tordent ses menus
                     val playerGlass = rememberBackdrop()
-                    val liquidSheet = liquidOn()
+                    val refonteSheet = com.theo.remote.Features.flags.collectAsState().value.refonte
+                    val liquidSheet = liquidOn() && !refonteSheet
                     Box(Modifier.fillMaxSize().backdropSource(sheetGlass)) {
                         Box(Modifier.fillMaxSize().backdropSource(playerGlass)) {
                             // 2.0 : la pochette en grand et floutée derrière le lecteur
-                            if (com.theo.remote.Features.flags.collectAsState().value.coverBackground) BlurredCover(s.track?.art)
+                            if (refonteSheet) {
+                                // refonte : le fond prend la couleur de la pochette, en aplat sombre
+                                val sheetTint by animateColorAsState(
+                                    if (s.track?.art != null) androidx.compose.ui.graphics.lerp(colors.b, Color(0xFF0A0A0C), 0.45f) else Color(0xFF15161C),
+                                    tween(600), label = "sheetTint",
+                                )
+                                Box(Modifier.fillMaxSize().background(sheetTint))
+                            }
+                            else if (com.theo.remote.Features.flags.collectAsState().value.coverBackground) BlurredCover(s.track?.art)
                             else Ambient(colors, strength = 1f, animated = true)
                         }
                         if (which == Sheet.Lyrics) {
@@ -499,7 +517,8 @@ private fun MiniPlayer(s: Player.State, backdrop: Backdrop, onOpen: () -> Unit) 
     val t = s.track ?: return
     val pos = rememberLivePosition(s, intervalMs = 1000) // une petite barre : 1 fois par seconde suffit
     val progress = if (t.durationMs > 0) pos.toFloat() / t.durationMs else 0f
-    val shape = Rounded(16)
+    val givre = com.theo.remote.Features.flags.collectAsState().value.miniStyle == "givre"
+    val shape = Rounded(if (givre) 20 else 16)
     val cover = rememberCoverColors(t.art)
     val tintA by animateColorAsState(cover.a, SongChange.spec(), label = "miniA")
     val tintB by animateColorAsState(cover.b, SongChange.spec(), label = "miniB")
@@ -525,7 +544,7 @@ private fun MiniPlayer(s: Player.State, backdrop: Backdrop, onOpen: () -> Unit) 
             .padding(horizontal = 12.dp)
             .fillMaxWidth()
             .height(64.dp)
-            .shadow(18.dp, shape, ambientColor = tintA, spotColor = tintA)
+            .shadow(18.dp, shape, ambientColor = if (givre) Color.Black else tintA, spotColor = if (givre) Color.Black else tintA)
             .clip(shape)
             .onSizeChanged { miniW = it.width.coerceAtLeast(1) }
             .pointerInput(Unit) {
@@ -568,14 +587,17 @@ private fun MiniPlayer(s: Player.State, backdrop: Backdrop, onOpen: () -> Unit) 
             .bounceClick(pressedScale = 0.98f, onClick = onOpen),
     ) {
         // flou de ce qui passe dessous, déformé sur les coins
-        BackdropBlur(backdrop, shape, cornerRadius = 16.dp, modifier = Modifier.matchParentSize())
+        BackdropBlur(backdrop, shape, cornerRadius = if (givre) 20.dp else 16.dp, modifier = Modifier.matchParentSize())
         // teinte aux couleurs de la pochette (comme « En ce moment »)
         Box(
             Modifier
                 .matchParentSize()
                 .then(
+                    // verre dépoli (refonte) : le flou dessous, assombri, puis un voile clair
+                    if (com.theo.remote.Features.flags.value.miniStyle == "givre")
+                        Modifier.background(Color.Black.copy(alpha = 0.30f)).background(Color.White.copy(alpha = 0.12f))
                     // mini-lecteur noir (Personnaliser)
-                    if (com.theo.remote.Features.flags.value.miniStyle == "noir")
+                    else if (com.theo.remote.Features.flags.value.miniStyle == "noir")
                         Modifier.background(Color(0xFF101114)).border(1.dp, Color.White.copy(alpha = 0.08f), shape)
                     // mini-lecteur en verre clair, sans couleur
                     else if (com.theo.remote.Features.flags.value.miniStyle == "verre")
@@ -854,7 +876,10 @@ private fun BubbleNav(
             // la barre : verre sombre, sans liseré
             BackdropBlur(backdrop, shape, cornerRadius = barH / 2, modifier = Modifier.matchParentSize())
             Box(
-                Modifier.matchParentSize().background(Color(0xFF15161A).copy(alpha = 0.72f)),
+                if (com.theo.remote.Features.flags.value.refonte)
+                    // verre dépoli : le flou dessous, assombri, puis un voile clair (pas de liseré)
+                    Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.30f)).background(Color.White.copy(alpha = 0.12f))
+                else Modifier.matchParentSize().background(Color(0xFF15161A).copy(alpha = 0.72f)),
             )
 
             // la pastille de l'onglet actif : un galet clair, à l'intérieur de la barre

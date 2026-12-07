@@ -228,6 +228,8 @@ fun LibraryScreen(s: Player.State, onOpen: (MusicApi.Playlist) -> Unit) {
     }
 
     val libList = rememberLazyListState()
+    // nouvelle playlist (le « + » est en haut dans la refonte, à côté des dossiers sinon)
+    var creating by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { NavEvents.reselect.collect { if (it == "Library") libList.animateScrollToItem(0) } }
     val libScrolled by remember { androidx.compose.runtime.derivedStateOf { libList.firstVisibleItemIndex > 0 || libList.firstVisibleItemScrollOffset > 140 } }
     Box(Modifier.fillMaxSize()) {
@@ -237,7 +239,39 @@ fun LibraryScreen(s: Player.State, onOpen: (MusicApi.Playlist) -> Unit) {
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 190.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        item {
+        if (libFlags.refonte) item {
+            // refonte : grand titre + « + », puis une ligne de raccourcis
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Bibliothèque", color = Txt, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.7).sp, modifier = Modifier.weight(1f))
+                if (loggedIn && canWrite) Box(
+                    Modifier.size(44.dp).clip(PillShape).background(Color(0xFF1C1C21)).bounceClick(pressedScale = 0.9f) { creating = !creating },
+                    contentAlignment = Alignment.Center,
+                ) { Icon(if (creating) HI.Close else HI.Add, contentDescription = if (creating) "Annuler" else "Nouvelle playlist", tint = Txt, modifier = Modifier.size(22.dp)) }
+            }
+            if (creating) {
+                Spacer(Modifier.height(12.dp))
+                NewPlaylistRow(dashed = true) { name -> creating = false; PlaylistEdit.createWith(name, emptyList()) }
+            }
+            val chips = buildList<Triple<androidx.compose.ui.graphics.vector.ImageVector, String, () -> Unit>> {
+                if (libFlags.songCards || libFlags.threeTabs) add(Triple(HI.Stats, "Stats", { Panels.show(Panels.Kind.Stats) }))
+                if (libFlags.threeTabs && libFlags.songCards) add(Triple(HI.Cards, "Cartes", { Panels.show(Panels.Kind.Cards) }))
+                if (libFlags.localFiles) add(Triple(HI.Library, "Fichiers", { Panels.show(Panels.Kind.Local) }))
+                if (libFlags.djHush && loggedIn) add(Triple(HI.Radio, "DJ Hush", { Panels.show(Panels.Kind.Dj) }))
+                if (libFlags.instantPlaylist && loggedIn) add(Triple(HI.Sparkle, "Playlist d'une phrase", { InstantPlaylist.open = true }))
+                if (libFlags.unifiedLibrary) add(Triple(HI.Queue, "Tous tes sons", { Panels.show(Panels.Kind.AllSongs) }))
+                if (libFlags.musicMap) add(Triple(HI.Globe, "Ta carte", { Panels.show(Panels.Kind.MusicMap) }))
+            }
+            if (chips.isNotEmpty()) {
+                Spacer(Modifier.height(16.dp))
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    chips.forEach { (icon, label, go) -> LibChip(icon, label, go) }
+                }
+            }
+            if (libFlags.ratings) {
+                Spacer(Modifier.height(16.dp))
+                RatingsLibRow()
+            }
+        } else item {
             // boutons en haut : Stats à gauche (l'onglet est devenu Cartes), réglages à droite
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // Stats (et Cartes si on n'a gardé que 3 onglets) en boutons ici
@@ -314,7 +348,7 @@ fun LibraryScreen(s: Player.State, onOpen: (MusicApi.Playlist) -> Unit) {
             playlists?.isEmpty() == true -> item { EmptyState("Aucune playlist", "Crée ta première playlist juste en dessous.") }
         }
 
-        item(key = "fav") {
+        if (!libFlags.refonte) item(key = "fav") {
             if (libFlags.localFiles) {
                 val localTracks by com.theo.remote.LocalMusic.tracks.collectAsState()
                 val localPls by com.theo.remote.LocalMusic.playlists.collectAsState()
@@ -351,7 +385,6 @@ fun LibraryScreen(s: Player.State, onOpen: (MusicApi.Playlist) -> Unit) {
         val list = if (libFlags.folders && folderSel != null) all.filter { folderMap[it.id] == folderSel } else all
         if (all.isNotEmpty()) {
             item {
-                var creating by remember { mutableStateOf(false) }
                 val plus: @Composable () -> Unit = {
                     Box(
                         Modifier.size(40.dp).clip(BtnShape).glass(BtnShape, fill = 0.08f, edge = 0.14f)
@@ -359,18 +392,20 @@ fun LibraryScreen(s: Player.State, onOpen: (MusicApi.Playlist) -> Unit) {
                         contentAlignment = Alignment.Center,
                     ) { Icon(if (creating) HI.Close else HI.Add, contentDescription = if (creating) "Annuler" else "Nouvelle playlist", tint = Txt, modifier = Modifier.size(20.dp)) }
                 }
-                if (libFlags.folders) FolderChips(trailing = if (canWrite) plus else null)
-                else if (canWrite) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { plus() }
-                if (creating) {
+                if (libFlags.folders) FolderChips(trailing = if (canWrite && !libFlags.refonte) plus else null)
+                else if (canWrite && !libFlags.refonte) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { plus() }
+                if (creating && !libFlags.refonte) {
                     Spacer(Modifier.height(8.dp))
                     NewPlaylistRow(dashed = true) { name -> creating = false; PlaylistEdit.createWith(name, emptyList()) }
                 }
             }
             // grille 2 colonnes
-            itemsIndexed(list.distinctBy { it.id }.chunked(2), key = { _, row -> row.first().id }) { ri, row ->
+            // refonte : « Titres likés » est la première tuile de la grille
+            val grid = if (libFlags.refonte && (folderSel == null || !libFlags.folders)) listOf(FavoritesPlaylist) + list.distinctBy { it.id } else list.distinctBy { it.id }
+            itemsIndexed(grid.chunked(2), key = { _, row -> row.first().id }) { ri, row ->
                 Row(Modifier.animateItem().cascadeIn(ri + 2, "plrow" + row.first().id), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     row.forEach { p ->
-                        PlaylistCard(p, Modifier.weight(1f), onLong = if (libFlags.folders) ({ PlaylistFolders.editing.value = p }) else null) { onOpen(p) }
+                        PlaylistCard(p, Modifier.weight(1f), onLong = if (libFlags.folders && p.id != FAVORITES_ID) ({ PlaylistFolders.editing.value = p }) else null) { onOpen(p) }
                     }
                     if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
@@ -453,13 +488,15 @@ private fun PlaylistCard(p: MusicApi.Playlist, modifier: Modifier, onLong: (() -
     val isNow = nowId == p.id
     var mosaic by remember(p.id) { mutableStateOf<List<String>>(emptyList()) }
     val art = rememberPlaylistArt(p)
-    if (art == null) LaunchedEffect(p.id) { mosaic = MosaicCache.get(ctx, p.id) }
+    if (art == null && p.id != FAVORITES_ID) LaunchedEffect(p.id) { mosaic = MosaicCache.get(ctx, p.id) }
     // ombre aux couleurs de la pochette, comme dans Apple Music
-    val glow = rememberUrlCoverColors((art as? String) ?: p.coverUrl ?: mosaic.firstOrNull()).a
+    val refonte = com.theo.remote.Features.flags.collectAsState().value.refonte
+    val glow = if (refonte) Color.Transparent else rememberUrlCoverColors((art as? String) ?: p.coverUrl ?: mosaic.firstOrNull()).a
     var coverAt by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
     Column(modifier.bounceClick(pressedScale = 0.95f, onLongClick = onLong) { PlaylistAnchor.set(p.id, coverAt); onClick() }.padding(bottom = 6.dp)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).onGloballyPositioned { coverAt = it.boundsInWindow() }.shadow(20.dp, Rounded(18), ambientColor = glow, spotColor = glow).clip(Rounded(18))) {
-            if (art != null) Cover(model = art, radius = 16.dp, modifier = Modifier.fillMaxSize().glare())
+            if (p.id == FAVORITES_ID) LikedArt(14.dp, Modifier.fillMaxSize())
+            else if (art != null) Cover(model = art, radius = 16.dp, modifier = Modifier.fillMaxSize().then(if (refonte) Modifier else Modifier.glare()))
             else Mosaic(mosaic, 16.dp, Modifier.fillMaxSize())
             if (isNow) Box(
                 Modifier.align(Alignment.BottomEnd).padding(8.dp).size(30.dp).clip(PillShape).background(Color(0x99000000)),
@@ -468,7 +505,10 @@ private fun PlaylistCard(p: MusicApi.Playlist, modifier: Modifier, onLong: (() -
         }
         Spacer(Modifier.height(8.dp))
         Text(p.name, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text("${p.count} titre${if (p.count > 1) "s" else ""}" + if (isNow) " · en cours" else "", color = Txt2, fontSize = 12.sp)
+        Text(
+            (if (p.id == FAVORITES_ID) "Tes likes Spotify" else "${p.count} titre${if (p.count > 1) "s" else ""}") + if (isNow) " · en cours" else "",
+            color = Txt2, fontSize = if (refonte) 13.sp else 12.sp,
+        )
     }
 }
 
@@ -476,7 +516,7 @@ private fun PlaylistCard(p: MusicApi.Playlist, modifier: Modifier, onLong: (() -
 
 /** Identifiant spécial : « Ma musique » (tes favoris Spotify) s'ouvre comme une playlist. */
 const val FAVORITES_ID = "__favorites"
-val FavoritesPlaylist = MusicApi.Playlist(FAVORITES_ID, "Ma musique", 0, null)
+val FavoritesPlaylist = MusicApi.Playlist(FAVORITES_ID, "Titres likés", 0, null)
 
 private enum class Sort(val label: String) { Recent("Ordre"), Newest("Plus récent"), Oldest("Plus ancien"), EnergyUp("Calme → énervé"), EnergyDown("Énervé → calme"), Title("Titre"), Artist("Artiste"), Album("Album"), Duration("Durée"), Rating("Ta note") }
 
@@ -765,7 +805,9 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
             Spacer(Modifier.height(50.dp))
             Spacer(Modifier.height(6.dp))
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                if (isFav) {
+                if (isFav && flags.refonte) {
+                    LikedArt(16.dp, Modifier.size(240.dp).shadow(30.dp, RoundedCornerShape(16.dp)))
+                } else if (isFav) {
                     Box(
                         Modifier.size(240.dp).shadow(30.dp, Rounded(14)).clip(Rounded(14))
                             .background(flatOr(listOf(Color(0xFF5B3CF0), Color(0xFFE0458B)), flat = androidx.compose.ui.graphics.lerp(Ok, Color.Black, 0.55f))),
@@ -780,8 +822,9 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                     val pick = { com.theo.remote.PlaylistCovers.editing.value = p.id to name }
                     Box(Modifier.clip(Rounded(18)).bounceClick(enabled = canCover, pressedScale = 0.98f, onLongClick = pick) { if (editing) pick() }) {
                         // ouverte depuis la grille : la pochette grandit depuis sa place dans la grille
-                        if (art != null) Cover(model = art, radius = 18.dp, modifier = Modifier.flyFrom(flyFromRect).size(240.dp).shadow(34.dp, Rounded(18), ambientColor = headColors.a, spotColor = headColors.a).clip(Rounded(18)).glare())
-                        else Mosaic(headerMosaic, 18.dp, Modifier.flyFrom(flyFromRect).size(240.dp).shadow(34.dp, Rounded(18), ambientColor = headColors.a, spotColor = headColors.a))
+                        val glow = if (flags.refonte) Color.Black else headColors.a
+                        if (art != null) Cover(model = art, radius = 18.dp, modifier = Modifier.flyFrom(flyFromRect).size(240.dp).shadow(34.dp, Rounded(18), ambientColor = glow, spotColor = glow).clip(Rounded(18)).then(if (flags.refonte) Modifier else Modifier.glare()))
+                        else Mosaic(headerMosaic, 18.dp, Modifier.flyFrom(flyFromRect).size(240.dp).shadow(34.dp, Rounded(18), ambientColor = glow, spotColor = glow))
                     }
                 }
             }
@@ -815,7 +858,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
             } else {
                 // titre centré sous la pochette
                 Text(
-                    name, color = Txt, fontSize = 26.sp, lineHeight = 30.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    name, color = Txt, fontSize = 26.sp, lineHeight = 32.sp, fontWeight = if (flags.refonte) FontWeight.ExtraBold else FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis, letterSpacing = if (flags.refonte) (-0.5).sp else androidx.compose.ui.unit.TextUnit.Unspecified,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -824,11 +867,11 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                 text = 
                 if (isFav) "$count titre${if (count > 1) "s" else ""}" + if (next != null) " · chargement…" else "" else "${p.count} titre${if (p.count > 1) "s" else ""}" + if (locals.isNotEmpty()) " + ${locals.size} fichier${if (locals.size > 1) "s" else ""} local${if (locals.size > 1) "aux" else ""}" else "",
-                color = Txt2, fontSize = 13.sp,
+                color = Txt2, fontSize = if (flags.refonte) 14.sp else 13.sp,
             )
-            Spacer(Modifier.height(16.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                ActionPill(HI.Play, "Lire", filled = true, modifier = Modifier.weight(1f)) {
+            Spacer(Modifier.height(if (flags.refonte) 18.dp else 16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(if (flags.refonte) 12.dp else 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                ActionPill(HI.Play, if (flags.refonte) "Lecture" else "Lire", filled = true, modifier = Modifier.weight(1f)) {
                     // tri par énergie : on lit la playlist dans cet ordre-là (montée ou descente en puissance)
                     if (sort != Sort.Recent) playInOrder(shown, 0)
                     // favoris et playlists avec fichiers locaux : Hush enchaîne lui-même toute la liste
@@ -1147,17 +1190,22 @@ private fun PlaylistRecs(p: MusicApi.Playlist, tracks: List<MusicApi.Result>, ca
 
 @Composable
 private fun ActionPill(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, filled: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val shape = BtnShape
+    val refonte = com.theo.remote.Features.flags.collectAsState().value.refonte
+    val shape = if (refonte) RoundedCornerShape(14.dp) else BtnShape
     Row(
         modifier
-            .height(56.dp)
-            .then(if (filled) Modifier.clip(shape).background(CoverTint.current() ?: Txt) else Modifier.glass(shape, fill = 0.12f, edge = 0.16f))
+            .height(if (refonte) 50.dp else 56.dp)
+            .then(
+                if (refonte) Modifier.clip(shape).background(if (filled) Ok else Color(0xFF1C1C21))
+                else if (filled) Modifier.clip(shape).background(CoverTint.current() ?: Txt) else Modifier.glass(shape, fill = 0.12f, edge = 0.16f),
+            )
             .bounceClick(onClick = onClick),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = if (filled) Ink else Txt, modifier = Modifier.size(24.dp))
+        val fg = if (filled) (if (refonte) Color(0xFF0A0A0C) else Ink) else Txt
+        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(if (refonte) 20.dp else 24.dp))
         Spacer(Modifier.width(8.dp))
-        Text(label, color = if (filled) Ink else Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Text(label, color = fg, fontSize = if (refonte) 16.sp else 17.sp, fontWeight = if (refonte) FontWeight.Bold else FontWeight.ExtraBold, maxLines = 1)
     }
 }

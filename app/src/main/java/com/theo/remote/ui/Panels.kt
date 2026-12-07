@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -332,6 +333,27 @@ private fun SettingsScreen() {
         verticalArrangement = Arrangement.spacedBy(Space.m),
     ) {
         PanelTitle("Réglages")
+
+        // refonte : le compte Spotify en haut, comme une fiche
+        if (com.theo.remote.Features.flags.collectAsState().value.refonte) {
+            val logged by com.theo.remote.SpotifyAuth.loggedIn.collectAsState()
+            val actx = androidx.compose.ui.platform.LocalContext.current
+            Row(
+                Modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(16.dp)).background(R6.Surface)
+                    .bounceClick(pressedScale = 0.98f) { if (!logged) com.theo.remote.SpotifyAuth.login(actx) }
+                    .padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(50.dp).clip(PillShape).background(Ok), contentAlignment = Alignment.Center) {
+                    Icon(androidx.compose.material.icons.Icons.Rounded.Person, contentDescription = null, tint = R6.Bg, modifier = Modifier.size(28.dp))
+                }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Spotify", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                    Text(if (logged) "Connecté" else "Pas connecté · touche pour te connecter", color = R6.Txt2, fontSize = 14.sp)
+                }
+            }
+        }
 
         // d'abord ce que tu utilises tous les jours ; le reste est rangé par thème
         EssentialCard()

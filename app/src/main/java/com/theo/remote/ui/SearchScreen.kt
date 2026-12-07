@@ -264,8 +264,9 @@ fun SearchScreen(s: Player.State) {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         item {
-            Text("Recherche", color = Txt, fontSize = 34.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.6).sp)
-            Spacer(Modifier.height(16.dp))
+            val refonte = com.theo.remote.Features.flags.collectAsState().value.refonte
+            Text("Recherche", color = Txt, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = if (refonte) FontWeight.ExtraBold else FontWeight.Black, letterSpacing = (-0.7).sp)
+            Spacer(Modifier.height(if (refonte) 18.dp else 16.dp))
             SearchField(query, { query = it }, onSearch = { run() }, onMic = if (features.voice) ({ listen() }) else null, onClear = {
                 query = ""
                 results = emptyList()
@@ -288,11 +289,11 @@ fun SearchScreen(s: Player.State) {
                 Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     chips.forEach { (i, label) ->
                         val on = filterKind == i
-                        val shape = BtnShape
+                        val shape = if (refonte) PillShape else BtnShape
                         Box(
-                            Modifier.clip(shape).then(if (on) Modifier.background(Txt) else Modifier.glass(shape, fill = 0.08f, edge = 0.16f))
-                                .bounceClick { filterKind = i }.padding(horizontal = 16.dp, vertical = 8.dp),
-                        ) { Text(label, color = if (on) Ink else Txt, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold) }
+                            Modifier.clip(shape).then(if (on) Modifier.background(Txt) else if (refonte) Modifier.background(R6.Field) else Modifier.glass(shape, fill = 0.08f, edge = 0.16f))
+                                .bounceClick { filterKind = i }.padding(horizontal = if (refonte) 14.dp else 16.dp, vertical = 8.dp),
+                        ) { Text(label, color = if (on) Ink else Txt, fontSize = 14.sp, fontWeight = if (refonte) (if (on) FontWeight.SemiBold else FontWeight.Medium) else FontWeight.ExtraBold) }
                     }
                 }
                 Spacer(Modifier.height(12.dp))
@@ -522,15 +523,19 @@ private fun isCurrent(s: Player.State, r: MusicApi.Result) =
 
 @Composable
 private fun SearchField(value: String, onChange: (String) -> Unit, onSearch: () -> Unit, onMic: (() -> Unit)? = null, onClear: () -> Unit) {
-    val shape = PillShape
+    // refonte : champ gris uni aux coins doux, sans ombre ni verre
+    val refonte = com.theo.remote.Features.flags.collectAsState().value.refonte
+    val shape = if (refonte) RoundedCornerShape(14.dp) else PillShape
     Row(
-        Modifier.fillMaxWidth().height(54.dp).shadow(14.dp, shape).glass(shape, fill = 0.11f, edge = 0.22f).padding(horizontal = 16.dp),
+        Modifier.fillMaxWidth().height(if (refonte) 48.dp else 54.dp)
+            .then(if (refonte) Modifier.clip(shape).background(R6.Field) else Modifier.shadow(14.dp, shape).glass(shape, fill = 0.11f, edge = 0.22f))
+            .padding(start = if (refonte) 14.dp else 16.dp, end = if (refonte) 4.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(HI.Search, contentDescription = null, tint = Txt, modifier = Modifier.size(22.dp))
+        Icon(HI.Search, contentDescription = null, tint = if (refonte) R6.Txt3 else Txt, modifier = Modifier.size(if (refonte) 20.dp else 22.dp))
         Spacer(Modifier.width(10.dp))
         Box(Modifier.weight(1f)) {
-            if (value.isEmpty()) Text("Recherche", color = Color(0xFF8B93A3), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            if (value.isEmpty()) Text(if (refonte) "Artistes, titres, playlists" else "Recherche", color = if (refonte) R6.Txt3 else Color(0xFF8B93A3), fontSize = if (refonte) 16.sp else 17.sp, fontWeight = if (refonte) FontWeight.Medium else FontWeight.SemiBold, maxLines = 1)
             BasicTextField(
                 value = value,
                 onValueChange = onChange,

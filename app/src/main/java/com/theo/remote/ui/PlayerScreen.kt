@@ -191,6 +191,54 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
             }
             .systemBarsPadding().padding(horizontal = 24.dp),
     ) {
+        val refonte = com.theo.remote.Features.flags.collectAsState().value.refonte
+        // le menu ⋯ (en haut à droite dans la refonte, à côté du titre sinon)
+        val moreButton: @Composable () -> Unit = {
+            Box {
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+                var menu by remember { mutableStateOf(false) }
+                val sheetGlass = LocalSheetGlass.current
+                var anchor by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+                val menuContent: @Composable (close: () -> Unit) -> Unit = { closeMenu -> PlayerMoreMenu(t, ctx, closeMenu) }
+                Box(Modifier.onGloballyPositioned { anchor = it.boundsInRoot() }) {
+                    if (refonte) Box(
+                        Modifier.size(44.dp).clip(RoundPill).bounceClick {
+                            if (sheetGlass != null) { PlayerOverlay.menuAnchor = anchor; PlayerOverlay.menu = menuContent } else menu = true
+                        },
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(HI.More, contentDescription = "Plus d'options", tint = Txt, modifier = Modifier.size(24.dp)) }
+                    else GlassCircle(HI.More, "Plus d'options", backdrop = LocalPlayerGlass.current) {
+                        if (sheetGlass != null) { PlayerOverlay.menuAnchor = anchor; PlayerOverlay.menu = menuContent } else menu = true
+                    }
+                }
+                androidx.compose.material3.DropdownMenu(
+                    expanded = menu && sheetGlass == null,
+                    onDismissRequest = { menu = false },
+                    shape = Rounded(18),
+                    containerColor = Color(0xFF1C1C24),
+                ) {
+                    menuContent { menu = false }
+                }
+                }
+            }
+        }
+        if (refonte) {
+            // refonte : flèche à gauche, « Lecture depuis … » au centre, menu à droite
+            val plId by NowPlaylist.id.collectAsState()
+            val from = remember(plId) { plId?.let { id -> PlaylistStore.list.value?.firstOrNull { it.id == id }?.name } }
+            Box(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 0.dp)) {
+                Box(
+                    Modifier.align(Alignment.CenterStart).offset(x = (-10).dp).size(44.dp).clip(RoundPill).bounceClick(onClick = onClose),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(HI.Down, contentDescription = "Réduire le lecteur", tint = Txt, modifier = Modifier.size(28.dp)) }
+                if (from != null) Column(Modifier.align(Alignment.Center).padding(horizontal = 56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("LECTURE DEPUIS", color = Txt.copy(alpha = 0.62f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.9.sp)
+                    Text(from, color = Txt, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Box(Modifier.align(Alignment.CenterEnd).offset(x = 10.dp)) { moreButton() }
+            }
+            Spacer(Modifier.height(20.dp))
+        } else {
         // poignée
         Box(
             Modifier
@@ -204,6 +252,7 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
         }
 
         Spacer(Modifier.height(16.dp))
+        }
         // titre + cœur + ⋯ (en haut quand les paroles sont ouvertes, sous la pochette sinon)
         val titleRow: @Composable () -> Unit = {
             // titre + actions (mode gaucher : cœur et menu passent à gauche)
@@ -226,7 +275,7 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
                         // toucher le titre : la page de l'album (ou de l'artiste si l'album est inconnu)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            title ?: "—", color = Txt, fontSize = 26.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            title ?: "—", color = Txt, fontSize = if (refonte) 24.sp else 26.sp, fontWeight = if (refonte) FontWeight.Bold else FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, letterSpacing = if (refonte) (-0.2).sp else androidx.compose.ui.unit.TextUnit.Unspecified,
                             modifier = Modifier.weight(1f, fill = false).clip(RoundedCornerShape(6.dp)).bounceClick(pressedScale = 0.97f, onLongClick = { t?.let { TrackMenu.open(TrackMenu.Target(it.title, it.artist, it.art, album = it.album)) } }) {
                                 val ar = t?.artist.orEmpty()
                                 val al = t?.album.orEmpty()
@@ -244,11 +293,11 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             val artist = t?.artist.orEmpty()
                             // écrans allégés : l'artiste seul (l'album reste à un tap, sur le titre)
-                            val album = if (com.theo.remote.Features.flags.value.lightUi) "" else t?.album.orEmpty()
+                            val album = if (com.theo.remote.Features.flags.value.lightUi || refonte) "" else t?.album.orEmpty()
                             if (artist.isNotBlank()) {
                                 Text(
                                     artist,
-                                    color = Txt.copy(alpha = 0.62f), fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    color = Txt.copy(alpha = 0.62f), fontSize = if (refonte) 18.sp else 17.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f, fill = false).clip(RoundedCornerShape(6.dp))
                                         .bounceClick(pressedScale = 0.96f) { openDetail(Detail.ArtistByName(artist.split(",", "&").first().trim())) },
                                 )
@@ -267,29 +316,23 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.width(12.dp))
-                HeartButton(s.appLiked ?: liked) { t?.let { toggleHeart(s, it) } }
-                Spacer(Modifier.width(10.dp))
-                Box {
-                    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
-                    var menu by remember { mutableStateOf(false) }
-                    val sheetGlass = LocalSheetGlass.current
-                    var anchor by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
-                    // contenu du menu ⋯ (le même en verre liquide ou en menu classique)
-                    val menuContent: @Composable (close: () -> Unit) -> Unit = { closeMenu -> PlayerMoreMenu(t, ctx, closeMenu) }
-                    Box(Modifier.onGloballyPositioned { anchor = it.boundsInRoot() }) {
-                        GlassCircle(HI.More, "Plus d'options", backdrop = LocalPlayerGlass.current) {
-                            if (sheetGlass != null) { PlayerOverlay.menuAnchor = anchor; PlayerOverlay.menu = menuContent } else menu = true
-                        }
-                    }
-                    androidx.compose.material3.DropdownMenu(
-                        expanded = menu && sheetGlass == null,
-                        onDismissRequest = { menu = false },
-                        shape = Rounded(18),
-                        containerColor = Color(0xFF1C1C24),
+                if (refonte) {
+                    val on = s.appLiked ?: liked
+                    Box(
+                        Modifier.size(44.dp).clip(RoundPill).background(Color.White.copy(alpha = 0.10f))
+                            .bounceClick(pressedScale = 0.85f) { t?.let { toggleHeart(s, it) } },
+                        contentAlignment = Alignment.Center,
                     ) {
-                        menuContent { menu = false }
+                        Icon(
+                            if (on) HI.Heart else HI.HeartOutline,
+                            contentDescription = if (on) "Retirer des titres likés" else "Ajouter aux titres likés",
+                            tint = if (on) Ok else Txt, modifier = Modifier.size(22.dp),
+                        )
                     }
-                    }
+                } else {
+                    HeartButton(s.appLiked ?: liked) { t?.let { toggleHeart(s, it) } }
+                    Spacer(Modifier.width(10.dp))
+                    moreButton()
                 }
             }
             }
@@ -346,7 +389,8 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
                 }
             }
 
-            androidx.compose.foundation.layout.BoxWithConstraints(
+            if (refonte) Spacer(Modifier.height(30.dp))
+            else androidx.compose.foundation.layout.BoxWithConstraints(
                 Modifier.weight(1f).fillMaxWidth().clipToBounds(),
                 contentAlignment = Alignment.Center,
             ) {
@@ -413,19 +457,19 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BigButton(Icons.Rounded.FastRewind, "Précédent", 52.dp) { Player.previous() }
+            BigButton(if (refonte) HI.Prev else Icons.Rounded.FastRewind, "Précédent", 52.dp) { Player.previous() }
             PlayPauseButton(s.isPlaying, 76.dp)
-            BigButton(Icons.Rounded.FastForward, "Suivant", 52.dp) { Player.next() }
+            BigButton(if (refonte) HI.Next else Icons.Rounded.FastForward, "Suivant", 52.dp) { Player.next() }
         }
 
         // volume (caché quand les paroles sont ouvertes : plus de place pour elles)
-        if (!(inlineLyrics && lyricsOpen)) {
+        if (!(inlineLyrics && lyricsOpen) && !refonte) {
             Spacer(Modifier.height(16.dp))
             VolumeBar()
         }
 
         // paroles + file
-        Spacer(Modifier.height(20.dp))
+        if (refonte) Spacer(Modifier.weight(1f)) else Spacer(Modifier.height(20.dp))
         val rowBd = LocalPlayerGlass.current
         val capsule = RoundPill
         val handDir = if (com.theo.remote.Features.flags.collectAsState().value.leftHanded) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr
@@ -444,8 +488,8 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ShuffleButton(s.shuffle)
-            if (com.theo.remote.Features.flags.collectAsState().value.bass) BassButton()
+            if (!refonte) ShuffleButton(s.shuffle)
+            if (!refonte && com.theo.remote.Features.flags.collectAsState().value.bass) BassButton()
             // paroles : une simple icône, comme les autres boutons du bas
             Box(
                 Modifier.size(48.dp).clip(RoundPill)
@@ -459,6 +503,7 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
                 )
             }
             if (com.theo.remote.Features.flags.collectAsState().value.ratings) QuickRateStar(s.track?.title, s.track?.artist)
+            if (refonte && com.theo.remote.Features.flags.collectAsState().value.bass) BassButton()
             Box(
                 Modifier.size(48.dp).clip(RoundPill).bounceClick(pressedScale = 0.96f) { showQueue = !showQueue },
                 contentAlignment = Alignment.Center,

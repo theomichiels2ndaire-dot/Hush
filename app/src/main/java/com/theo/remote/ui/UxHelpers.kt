@@ -274,13 +274,16 @@ private fun OnboardPage(
     onSecondary: () -> Unit = {},
     error: String? = null,
 ) {
+    // refonte : icône dans un carré de la couleur d'accent, bouton principal de la même couleur
+    val refonte = Features.flags.collectAsState().value.refonte
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
         Box(
-            Modifier.size(84.dp).clip(RoundPill).background(Color.White.copy(alpha = 0.08f)),
+            Modifier.size(84.dp).clip(if (refonte) androidx.compose.foundation.shape.RoundedCornerShape(24.dp) else RoundPill)
+                .background(if (refonte) Ok else Color.White.copy(alpha = 0.08f)),
             contentAlignment = Alignment.Center,
-        ) { Icon(icon, contentDescription = null, tint = Txt, modifier = Modifier.size(42.dp)) }
+        ) { Icon(icon, contentDescription = null, tint = if (refonte) Color(0xFF0A0A0C) else Txt, modifier = Modifier.size(42.dp)) }
         Spacer(Modifier.height(26.dp))
-        Text(title, color = Txt, fontSize = 32.sp, fontWeight = FontWeight.Black, lineHeight = 36.sp)
+        Text(title, color = Txt, fontSize = if (refonte) 34.sp else 32.sp, fontWeight = if (refonte) FontWeight.ExtraBold else FontWeight.Black, lineHeight = if (refonte) 40.sp else 36.sp, letterSpacing = if (refonte) (-0.7).sp else androidx.compose.ui.unit.TextUnit.Unspecified)
         Spacer(Modifier.height(12.dp))
         Text(text, color = Txt2, fontSize = 16.sp, lineHeight = 23.sp)
         if (error != null) {
@@ -289,9 +292,9 @@ private fun OnboardPage(
         }
         Spacer(Modifier.height(30.dp))
         Box(
-            Modifier.fillMaxWidth().height(54.dp).clip(RoundPill).background(Txt).bounceClick(onClick = onPrimary),
+            Modifier.fillMaxWidth().height(if (refonte) 56.dp else 54.dp).clip(RoundPill).background(if (refonte) Ok else Txt).bounceClick(onClick = onPrimary),
             contentAlignment = Alignment.Center,
-        ) { Text(primary, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold) }
+        ) { Text(primary, color = if (refonte) Color(0xFF0A0A0C) else Ink, fontSize = if (refonte) 17.sp else 16.sp, fontWeight = if (refonte) FontWeight.Bold else FontWeight.ExtraBold) }
         if (secondary != null) {
             Spacer(Modifier.height(10.dp))
             Box(

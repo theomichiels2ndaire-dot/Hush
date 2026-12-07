@@ -156,6 +156,9 @@ fun StylePanel() {
             }
         }
 
+        StyleLabel("Design")
+        StyleToggle("Nouveau design", "Épuré, fond uni, barre et mini-lecteur en verre dépoli. Coupé : l'ancien design", f.refonte) { Features.set(f.copy(refonte = it)) }
+
         StyleLabel("Couleur")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Accent.presets.forEach { (id, c) ->
@@ -184,7 +187,7 @@ fun StylePanel() {
         StyleChips(listOf(90 to "Petit", 100 to "Normal", 110 to "Grand", 125 to "Très grand"), f.textScale) { Features.set(f.copy(textScale = it)) }
 
         StyleLabel("Mini-lecteur")
-        StyleChips(listOf("pochette" to "Couleur du son", "verre" to "Verre", "noir" to "Noir"), f.miniStyle) { Features.set(f.copy(miniStyle = it)) }
+        StyleChips(listOf("givre" to "Verre dépoli", "pochette" to "Couleur du son", "verre" to "Verre", "noir" to "Noir"), f.miniStyle) { Features.set(f.copy(miniStyle = it)) }
 
         StyleLabel("Barre d'onglets")
         StyleChips(listOf("bulle" to "Bulle de verre", "classique" to "Classique"), f.navStyle) { Features.set(f.copy(navStyle = it)) }

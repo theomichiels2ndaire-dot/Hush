@@ -126,13 +126,16 @@ fun CarModeScreen(s: Player.State) {
         // le fond (lumières de la pochette) est ce que les boutons en verre liquide tordent
         Box(Modifier.fillMaxSize().backdropSource(carGlass)) {
             // la pochette floutée en fond, comme le lecteur (sinon les couleurs de la pochette)
-            if (com.theo.remote.Features.flags.collectAsState().value.coverBackground) BlurredCover(s.track?.art)
-            else Ambient(colors, strength = 0.95f, modifier = Modifier.fillMaxSize(), animated = true)
-            // voile sombre pour que le texte reste lisible en plein soleil comme de nuit
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.28f)))
+            // refonte : noir uni, rien ne distrait
+            if (!com.theo.remote.Features.flags.collectAsState().value.refonte) {
+                if (com.theo.remote.Features.flags.collectAsState().value.coverBackground) BlurredCover(s.track?.art)
+                else Ambient(colors, strength = 0.95f, modifier = Modifier.fillMaxSize(), animated = true)
+                // voile sombre pour que le texte reste lisible en plein soleil comme de nuit
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.28f)))
+            }
         }
         // 2.0 : le mode voiture est toujours en verre liquide (si le téléphone le permet)
-        val carLiquid = android.os.Build.VERSION.SDK_INT >= 33 && !com.theo.remote.Features.flags.collectAsState().value.eco
+        val carLiquid = android.os.Build.VERSION.SDK_INT >= 33 && !com.theo.remote.Features.flags.collectAsState().value.eco && !com.theo.remote.Features.flags.collectAsState().value.refonte
         androidx.compose.runtime.CompositionLocalProvider(LocalCarGlass provides (if (carLiquid) carGlass else null)) {
 
         if (landscape) {
