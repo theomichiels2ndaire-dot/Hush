@@ -271,6 +271,11 @@ fun RemoteApp() {
             }
             } // fin du contenu qui passe sous les barres
 
+            // refonte : le grand titre replié dans une barre en verre dépoli en haut
+            if (com.theo.remote.Features.flags.collectAsState().value.refonte) Box(Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
+                TopTitleBar(backdrop, visible = openPlaylist == null && details.isEmpty())
+            }
+
             // mini-lecteur + barre de navigation
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
                 val toast by Player.toast.collectAsState()

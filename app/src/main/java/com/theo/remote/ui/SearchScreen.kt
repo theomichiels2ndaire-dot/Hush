@@ -252,6 +252,8 @@ fun SearchScreen(s: Player.State) {
     }
 
     val searchList = androidx.compose.foundation.lazy.rememberLazyListState()
+    val searchScrolled by remember { androidx.compose.runtime.derivedStateOf { searchList.firstVisibleItemIndex > 0 || searchList.firstVisibleItemScrollOffset > 140 } }
+    if (com.theo.remote.Features.flags.collectAsState().value.refonte) CollapsingTitle("Recherche", "Search", searchScrolled)
     LaunchedEffect(Unit) { NavEvents.reselect.collect { if (it == "Search") searchList.animateScrollToItem(0) } }
     // appui long sur l'onglet Recherche : on écoute direct
     LaunchedEffect(Unit) { NavEvents.voice.collect { if (features.voice) listen() } }

@@ -107,7 +107,8 @@ fun TrackMenuSheet(backdrop: Backdrop? = null) {
             // aperçu : la pochette en grand au-dessus du menu, qui jaillit avec un petit rebond
             val pop = remember(x) { androidx.compose.animation.core.Animatable(0.6f) }
             LaunchedEffect(x) { pop.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 320f)) }
-            val glow = rememberUrlCoverColors(x.cover as? String).a
+            val refonte = com.theo.remote.Features.flags.collectAsState().value.refonte
+            val glow = if (refonte) Color.Black else rememberUrlCoverColors(x.cover as? String).a
             Cover(
                 model = x.cover, radius = 20.dp,
                 modifier = Modifier.statusBarsPadding().padding(top = 8.dp).size(230.dp)
@@ -124,8 +125,13 @@ fun TrackMenuSheet(backdrop: Backdrop? = null) {
                 LiquidGlass(backdrop!!, shape, cornerRadius = 30.dp, modifier = Modifier.matchParentSize(), blur = 18.dp, depth = 22.dp, refraction = 16.dp, chroma = 0.25f)
                 Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.45f)))
             }
+            // refonte : feuille en verre dépoli (la page floutée dessous, assombrie, puis un voile clair)
+            if (refonte) {
+                if (backdrop != null) BackdropBlur(backdrop, shape, cornerRadius = 28.dp, modifier = Modifier.matchParentSize(), blur = 34.dp)
+                Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = if (backdrop != null) 0.42f else 0.9f)).background(Color.White.copy(alpha = 0.10f)))
+            }
             Column(
-                (if (liquid) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().background(Color.Black).navigationBarsPadding())
+                (if (liquid || refonte) Modifier.fillMaxWidth().then(if (refonte) Modifier.navigationBarsPadding() else Modifier) else Modifier.fillMaxWidth().background(Color.Black).navigationBarsPadding())
                     .verticalScroll(rememberScrollState())
                     .padding(Space.gutter),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -204,12 +210,13 @@ fun TrackMenuSheet(backdrop: Backdrop? = null) {
 
 @Composable
 private fun MenuItem(icon: ImageVector, label: String, tint: Color = Txt, onClick: () -> Unit) {
+    val refonte = com.theo.remote.Features.flags.collectAsState().value.refonte
     Row(
-        Modifier.fillMaxWidth().clip(Rounded(14)).bounceClick(pressedScale = 0.97f, onClick = onClick).padding(vertical = 12.dp, horizontal = 4.dp),
+        Modifier.fillMaxWidth().clip(Rounded(14)).bounceClick(pressedScale = 0.97f, onClick = onClick).padding(vertical = if (refonte) 13.dp else 12.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
-        Spacer(Modifier.width(14.dp))
-        Text(label, color = tint, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(if (refonte) 22.dp else 24.dp))
+        Spacer(Modifier.width(if (refonte) 16.dp else 14.dp))
+        Text(label, color = tint, fontSize = if (refonte) 16.sp else 17.sp, fontWeight = if (refonte) FontWeight.Medium else FontWeight.Bold)
     }
 }

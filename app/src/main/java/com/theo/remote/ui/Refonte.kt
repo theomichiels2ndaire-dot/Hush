@@ -126,6 +126,46 @@ fun PlaylistArt(p: MusicApi.Playlist, radius: Dp, modifier: Modifier) {
     else Mosaic(mosaic, radius, modifier)
 }
 
+// ---------------------------------------------------------------- titre qui se replie
+
+/** Le grand titre de l'onglet en cours, quand on a assez scrollé pour qu'il passe dans la barre du haut. */
+object TopTitle {
+    /** (titre, onglet à remonter quand on touche la barre) */
+    val current = kotlinx.coroutines.flow.MutableStateFlow<Pair<String, String>?>(null)
+    fun set(title: String, tab: String, on: Boolean) {
+        if (on) current.value = title to tab else if (current.value?.first == title) current.value = null
+    }
+}
+
+/** À mettre dans un écran : publie son titre dans la barre du haut quand [scrolled] est vrai. */
+@Composable
+fun CollapsingTitle(title: String, tab: String, scrolled: Boolean) {
+    LaunchedEffect(scrolled) { TopTitle.set(title, tab, scrolled) }
+    androidx.compose.runtime.DisposableEffect(title) { onDispose { TopTitle.set(title, tab, false) } }
+}
+
+/** La barre du haut en verre dépoli, avec le petit titre centré (touche = remonter en haut). */
+@Composable
+fun TopTitleBar(backdrop: Backdrop, visible: Boolean) {
+    val cur by TopTitle.current.collectAsState()
+    var last by remember { mutableStateOf<Pair<String, String>?>(null) }
+    cur?.let { last = it }
+    androidx.compose.animation.AnimatedVisibility(
+        visible = visible && cur != null,
+        enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160)),
+        exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160)),
+    ) {
+        val t = last ?: return@AnimatedVisibility
+        Box(Modifier.fillMaxWidth().bounceClick(pressedScale = 1f) { NavEvents.reselect(t.second) }) {
+            BackdropBlur(backdrop, androidx.compose.ui.graphics.RectangleShape, cornerRadius = 0.dp, modifier = Modifier.matchParentSize())
+            Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.30f)).background(Color.White.copy(alpha = 0.08f)))
+            Box(Modifier.fillMaxWidth().statusBarsPadding().height(44.dp), contentAlignment = Alignment.Center) {
+                Text(t.first, color = Txt, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
 // ---------------------------------------------------------------- Accueil
 
 @Composable
@@ -166,6 +206,8 @@ fun HomeRefonte(
 
     val scroll = rememberSteadyScrollState()
     LaunchedEffect(Unit) { NavEvents.reselect.collect { if (it == "Home") scroll.animateScrollTo(0) } }
+    val homeScrolled by remember { androidx.compose.runtime.derivedStateOf { scroll.value > 150 } }
+    CollapsingTitle("Accueil", "Home", homeScrolled)
     Column(
         Modifier.fillMaxSize().statusBarsPadding().verticalScroll(scroll).padding(top = 14.dp, bottom = 190.dp),
         verticalArrangement = Arrangement.spacedBy(30.dp),

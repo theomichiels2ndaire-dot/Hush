@@ -635,7 +635,8 @@ fun BackdropBlur(
         Box(modifier.graphicsLayer { this.shape = shape; clip = true }.background(androidx.compose.ui.graphics.Color(0xF0121218)))
         return
     }
-    if (flags.liquidGlass && android.os.Build.VERSION.SDK_INT >= 33) {
+    // refonte : toujours du verre dépoli (flou), jamais la loupe du verre liquide
+    if (flags.liquidGlass && !flags.refonte && android.os.Build.VERSION.SDK_INT >= 33) {
         LiquidGlass(b, shape, cornerRadius, modifier, blur = 3.dp, depth = (cornerRadius * 0.75f).coerceIn(12.dp, 26.dp), refraction = (cornerRadius * 0.5f).coerceIn(8.dp, 16.dp))
         return
     }

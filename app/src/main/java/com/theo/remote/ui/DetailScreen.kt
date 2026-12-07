@@ -108,7 +108,7 @@ fun ArtistScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
     val picture = page?.artist?.pictureUrl
     // couleur tirée de la photo de l'artiste (style Pochette : la seule couleur de la page)
     val colors = rememberUrlCoverColors(picture)
-    val accent = androidx.compose.ui.graphics.lerp(colors.b, Color.White, 0.35f)
+    val accent = if (com.theo.remote.Features.flags.collectAsState().value.refonte) Ok else androidx.compose.ui.graphics.lerp(colors.b, Color.White, 0.35f)
     val band = androidx.compose.ui.graphics.lerp(colors.b, Color.Black, 0.62f)
     val similar by produceState(emptyList<MusicApi.Artist>(), page?.artist?.id) {
         value = page?.artist?.id?.let { runCatching { MusicApi.similarArtistsFull(it) }.getOrNull() } ?: emptyList()
@@ -125,7 +125,7 @@ fun ArtistScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
     val artGlass = rememberBackdrop()
     Box(Modifier.fillMaxSize().background(Ink)) {
         Box(Modifier.fillMaxSize().backdropSource(artGlass)) {
-        Ambient(colors, strength = 0.95f, header = true)
+        if (!com.theo.remote.Features.flags.collectAsState().value.refonte) Ambient(colors, strength = 0.95f, header = true)
         LazyColumn(
             Modifier.fillMaxSize(),
             state = list,
@@ -138,8 +138,10 @@ fun ArtistScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
                     Cover(
                         model = MusicApi.bigPicture(picture), radius = 0.dp,
                         modifier = Modifier.fillMaxSize().graphicsLayer {
-                            val off = if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else 0f
+                            val off = if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else size.height
                             translationY = off * 0.45f
+                            // refonte : la photo s'efface doucement en remontant
+                            if (flags.refonte) alpha = (1f - off / size.height * 1.2f).coerceIn(0f, 1f)
                         },
                     )
                     // fondu vers le fond de la page, pour que la photo s'y fonde
@@ -161,7 +163,7 @@ fun ArtistScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
                                 )
                             }
                             Text(
-                                name, color = Txt, fontSize = 52.sp, lineHeight = 54.sp, fontWeight = FontWeight.Black, letterSpacing = (-1.2).sp,
+                                name, color = Txt, fontSize = if (flags.refonte) 44.sp else 52.sp, lineHeight = if (flags.refonte) 48.sp else 54.sp, fontWeight = if (flags.refonte) FontWeight.ExtraBold else FontWeight.Black, letterSpacing = (-1.2).sp,
                                 maxLines = 2, overflow = TextOverflow.Ellipsis,
                                 style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.45f), blurRadius = 20f)),
                             )
@@ -169,7 +171,7 @@ fun ArtistScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
                         Spacer(Modifier.width(12.dp))
                         // gros bouton lecture rond, aux couleurs de la photo
                         Box(
-                            Modifier.size(58.dp).shadow(16.dp, PillShape, ambientColor = colors.a, spotColor = colors.a)
+                            Modifier.size(58.dp).shadow(16.dp, PillShape, ambientColor = if (flags.refonte) Color.Black else colors.a, spotColor = if (flags.refonte) Color.Black else colors.a)
                                 .clip(PillShape).background(accent)
                                 .bounceClick(pressedScale = 0.88f) { Player.setShuffle(false); Player.playArtist(name) },
                             contentAlignment = Alignment.Center,
@@ -348,24 +350,28 @@ fun ArtistScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
 @Composable
 private fun ArtistButton(icon: ImageVector, label: String, bg: Color, fg: Color, modifier: Modifier, onClick: () -> Unit) {
     val haptic = rememberHaptic()
+    val refonte = com.theo.remote.Features.flags.collectAsState().value.refonte
+    val fgC = if (refonte && bg != Surface2) Color(0xFF0A0A0C) else fg
     Row(
-        // boutons en pilule ; le gris uni devient du verre
-        modifier.height(52.dp).then(
-            if (bg == Surface2) Modifier.glass(Rounded(16), fill = 0.14f)
+        // boutons en pilule ; le gris uni devient du verre (refonte : gris uni, coins doux)
+        modifier.height(if (refonte) 50.dp else 52.dp).then(
+            if (refonte) Modifier.clip(RoundedCornerShape(14.dp)).background(if (bg == Surface2) R6.Field else bg)
+            else if (bg == Surface2) Modifier.glass(Rounded(16), fill = 0.14f)
             else Modifier.clip(Rounded(16)).background(bg),
         ).bounceClick(pressedScale = 0.95f) { haptic(); onClick() },
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = fgC, modifier = Modifier.size(if (refonte) 20.dp else 22.dp))
         Spacer(Modifier.width(8.dp))
-        Text(label, color = fg, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Text(if (refonte && label == "Lire") "Lecture" else label, color = fgC, fontSize = if (refonte) 16.sp else 17.sp, fontWeight = if (refonte) FontWeight.Bold else FontWeight.ExtraBold, maxLines = 1)
     }
 }
 
 @Composable
 private fun ArtistSection(text: String, modifier: Modifier) {
-    Text(text, color = Txt, fontSize = 22.sp, fontWeight = FontWeight.Black, modifier = modifier.padding(bottom = 10.dp))
+    val refonte = com.theo.remote.Features.flags.collectAsState().value.refonte
+    Text(text, color = Txt, fontSize = if (refonte) 21.sp else 22.sp, fontWeight = if (refonte) FontWeight.Bold else FontWeight.Black, letterSpacing = if (refonte) (-0.2).sp else androidx.compose.ui.unit.TextUnit.Unspecified, modifier = modifier.padding(bottom = 10.dp))
 }
 
 @Composable
@@ -451,7 +457,7 @@ fun AlbumScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
     val main = artist?.let { mainArtist(it) }.orEmpty()
     // couleur tirée de la pochette : la seule couleur de la page
     val colors = rememberUrlCoverColors(a?.coverUrl)
-    val accent = androidx.compose.ui.graphics.lerp(colors.b, Color.White, 0.35f)
+    val accent = if (com.theo.remote.Features.flags.collectAsState().value.refonte) Ok else androidx.compose.ui.graphics.lerp(colors.b, Color.White, 0.35f)
     val band = androidx.compose.ui.graphics.lerp(colors.b, Color.Black, 0.62f)
     val me = rememberArtistMe(main)
     // les autres sorties de l'artiste
@@ -469,7 +475,7 @@ fun AlbumScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
     val albGlass = rememberBackdrop()
     Box(Modifier.fillMaxSize().background(Ink)) {
         Box(Modifier.fillMaxSize().backdropSource(albGlass)) {
-        Ambient(colors, strength = 0.95f, header = true)
+        if (!com.theo.remote.Features.flags.collectAsState().value.refonte) Ambient(colors, strength = 0.95f, header = true)
         LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 190.dp)) {
             // ---- pochette sur un aplat de sa couleur
             item(key = "head") {
@@ -477,11 +483,11 @@ fun AlbumScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
                     Spacer(Modifier.height(68.dp))
                     // façon Apple Music : grande pochette en relief, tout centré dessous
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Cover(model = a?.coverUrl?.let { MusicApi.bigPicture(it) }, radius = 18.dp, modifier = Modifier.size(290.dp).shadow(40.dp, Rounded(18), ambientColor = colors.a, spotColor = colors.a))
+                        Cover(model = a?.coverUrl?.let { MusicApi.bigPicture(it) }, radius = 18.dp, modifier = Modifier.size(if (com.theo.remote.Features.flags.collectAsState().value.refonte) 260.dp else 290.dp).shadow(if (com.theo.remote.Features.flags.collectAsState().value.refonte) 24.dp else 40.dp, Rounded(18), ambientColor = if (com.theo.remote.Features.flags.collectAsState().value.refonte) Color.Black else colors.a, spotColor = if (com.theo.remote.Features.flags.collectAsState().value.refonte) Color.Black else colors.a))
                     }
                     Spacer(Modifier.height(24.dp))
                     Column(g.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(title, color = Txt, fontSize = 30.sp, lineHeight = 31.sp, fontWeight = FontWeight.Black, maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        Text(title, color = Txt, fontSize = if (com.theo.remote.Features.flags.collectAsState().value.refonte) 26.sp else 30.sp, lineHeight = if (com.theo.remote.Features.flags.collectAsState().value.refonte) 32.sp else 31.sp, fontWeight = if (com.theo.remote.Features.flags.collectAsState().value.refonte) FontWeight.ExtraBold else FontWeight.Black, maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         if (!artist.isNullOrBlank()) {
                             Text(
                                 artist, color = accent, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -634,16 +640,19 @@ private fun CloseHandle(onBack: () -> Unit) {
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(text, color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(bottom = Space.s))
+    val refonte = com.theo.remote.Features.flags.collectAsState().value.refonte
+    Text(text, color = Txt, fontSize = if (refonte) 21.sp else 20.sp, fontWeight = if (refonte) FontWeight.Bold else FontWeight.ExtraBold, modifier = Modifier.padding(bottom = Space.s))
 }
 
 @Composable
 private fun AlbumTile(a: MusicApi.Album, onClick: () -> Unit) {
-    Column(Modifier.width(140.dp).clip(RoundedCornerShape(12.dp)).bounceClick(pressedScale = 0.96f, onClick = onClick)) {
-        Cover(model = a.coverUrl, radius = 8.dp, modifier = Modifier.size(140.dp))
+    val refonte = com.theo.remote.Features.flags.collectAsState().value.refonte
+    val side = if (refonte) 170.dp else 140.dp
+    Column(Modifier.width(side).clip(RoundedCornerShape(12.dp)).bounceClick(pressedScale = 0.96f, onClick = onClick)) {
+        Cover(model = a.coverUrl, radius = if (refonte) 12.dp else 8.dp, modifier = Modifier.size(side))
         Spacer(Modifier.height(Space.s))
-        Text(a.title, color = Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(listOfNotNull(a.year, typeLabel(a.type)).joinToString(" · "), color = Txt2, fontSize = 12.sp, maxLines = 1)
+        Text(a.title, color = Txt, fontSize = if (refonte) 15.sp else 13.sp, fontWeight = if (refonte) FontWeight.SemiBold else FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(listOfNotNull(a.year, typeLabel(a.type)).joinToString(" · "), color = Txt2, fontSize = if (refonte) 13.sp else 12.sp, maxLines = 1)
     }
 }
 

@@ -1,6 +1,7 @@
 package com.theo.remote.ui
 
 import com.theo.remote.toggleShuffle
+import com.theo.remote.spCycleRepeat
 import com.theo.remote.moveInContext
 import com.theo.remote.removeFromContext
 import com.theo.remote.takeOverSpotifyQueue
@@ -136,6 +137,10 @@ internal fun QueueOverlay(s: Player.State, onLyrics: (() -> Unit)? = null, onClo
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
     val scrim by animateFloatAsState(if (visible) 0.45f else 0f, tween(250), label = "scrim")
+    // refonte : feuille sombre translucide, le lecteur (pochette floutée) se devine derrière
+    val refonteQ = com.theo.remote.Features.flags.collectAsState().value.refonte
+    val qBg = if (refonteQ) Color(0xFF0A0A0C).copy(alpha = 0.80f) else SheetBg
+    val qBgEnd = if (refonteQ) Color(0xFF0A0A0C).copy(alpha = 0.96f) else SheetBg
     fun close() { visible = false }
     LaunchedEffect(visible) { if (!visible) { delay(200); onClose() } }
 
@@ -149,7 +154,7 @@ internal fun QueueOverlay(s: Player.State, onLyrics: (() -> Unit)? = null, onClo
         ) {
             val shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
             SwipeDismissible(onDismiss = { close() }) {
-                Box(Modifier.fillMaxWidth().fillMaxHeight(0.68f).clip(shape).background(SheetBg)) {
+                Box(Modifier.fillMaxWidth().fillMaxHeight(if (refonteQ) 0.74f else 0.68f).clip(shape).background(qBg).then(if (refonteQ) Modifier.background(Color.White.copy(alpha = 0.05f)) else Modifier)) {
                 Column(
                     Modifier
                         .fillMaxSize()
@@ -161,7 +166,7 @@ internal fun QueueOverlay(s: Player.State, onLyrics: (() -> Unit)? = null, onClo
                     val qf0 by com.theo.remote.Features.flags.collectAsState()
                     // façon Spotify : toujours en liste
                     val qf = qf0.copy(queueCovers = false)
-                    Text("File d'attente", color = Txt, fontSize = 28.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.4).sp)
+                    Text("File d'attente", color = Txt, fontSize = if (refonteQ) 24.sp else 28.sp, fontWeight = if (refonteQ) FontWeight.Bold else FontWeight.Black, letterSpacing = (-0.4).sp)
                     Spacer(Modifier.height(6.dp))
                     val qctx0 = LocalContext.current
                     val plId by NowPlaylist.id.collectAsState()
@@ -329,7 +334,7 @@ internal fun QueueOverlay(s: Player.State, onLyrics: (() -> Unit)? = null, onClo
                 // en bas, posé par-dessus la liste : le bouton aléatoire (vert quand il est actif)
                 Box(
                     Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, SheetBg, SheetBg)))
+                        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, qBgEnd, qBgEnd)))
                         .navigationBarsPadding().padding(top = 18.dp, bottom = 14.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -338,7 +343,12 @@ internal fun QueueOverlay(s: Player.State, onLyrics: (() -> Unit)? = null, onClo
                     val qscope = rememberCoroutineScope()
                     var filling by remember { mutableStateOf(false) }
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        QueueBigButton(HI.Shuffle, "Aléatoire", if (on) Ok else Txt) { Player.toggleShuffle() }
+                        QueueBigButton(HI.Shuffle, "Aléatoire", if (on) Ok else Txt, width = if (refonteQ) 112.dp else 160.dp) { Player.toggleShuffle() }
+                        // refonte : « en boucle » à côté de l'aléatoire
+                        if (refonteQ) {
+                            val rep by com.theo.remote.RepeatState.mode.collectAsState()
+                            QueueBigButton(HI.Repeat, when (rep) { "context" -> "Boucle"; "track" -> "Ce son"; else -> "Boucle" }, if (rep == "off") Txt else Ok, width = 112.dp) { Player.spCycleRepeat() }
+                        }
                         // +10 : dix sons proches de celui en cours, tirés de tes favoris
                         QueueBigButton(HI.Add, if (filling) "…" else "+10", Txt, width = 86.dp) {
                             val cur = s.track ?: return@QueueBigButton
