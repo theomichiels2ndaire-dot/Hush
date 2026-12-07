@@ -469,7 +469,8 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
         }
 
         // paroles + file
-        if (refonte) Spacer(Modifier.weight(1f)) else Spacer(Modifier.height(20.dp))
+        // paroles ouvertes : elles prennent toute la place (pas de grand vide sous les boutons)
+        if (refonte && !(inlineLyrics && lyricsOpen)) Spacer(Modifier.weight(1f)) else Spacer(Modifier.height(20.dp))
         val rowBd = LocalPlayerGlass.current
         val capsule = RoundPill
         val handDir = if (com.theo.remote.Features.flags.collectAsState().value.leftHanded) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr
@@ -498,7 +499,7 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    HI.Lyrics, contentDescription = if (lyricsOpen) "Masquer les paroles" else "Paroles",
+                    if (refonte) HI.Mic else HI.Lyrics, contentDescription = if (lyricsOpen) "Masquer les paroles" else "Paroles",
                     tint = if (inlineLyrics && lyricsOpen) Ink else Txt.copy(alpha = 0.75f), modifier = Modifier.size(25.dp),
                 )
             }
@@ -618,7 +619,7 @@ fun LyricsPill(active: Boolean, onClick: () -> Unit) {
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(HI.Lyrics, contentDescription = null, tint = if (active) Ink else Txt, modifier = Modifier.size(20.dp))
+        Icon(if (com.theo.remote.Features.flags.collectAsState().value.refonte) HI.Mic else HI.Lyrics, contentDescription = null, tint = if (active) Ink else Txt, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
         Text("Paroles", color = if (active) Ink else Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
     }
