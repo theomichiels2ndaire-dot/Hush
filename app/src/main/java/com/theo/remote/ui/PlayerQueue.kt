@@ -579,7 +579,8 @@ private fun ReorderableRows(list: List<QRow>, onMove: (Int, Int) -> Unit, onRemo
                     Row(
                         Modifier.fillMaxWidth().height(UpNextRowH)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(if (dragging) Color(0xFF3A3A3A) else SheetBg)
+                            // refonte : pas de bloc noir derrière chaque son (la pochette n'est plus rognée par ses coins)
+                            .background(if (dragging) Color(0xFF3A3A3A) else if (com.theo.remote.Features.flags.value.refonte) Color.Transparent else SheetBg)
                             // maintenir n'importe où sur la ligne puis glisser : on déplace le son
                             .pointerInput(list.size, i) {
                                 detectDragGesturesAfterLongPress(
@@ -597,7 +598,7 @@ private fun ReorderableRows(list: List<QRow>, onMove: (Int, Int) -> Unit, onRemo
                             .padding(end = 0.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Cover(model = r.cover, radius = 6.dp, modifier = Modifier.size(QCover).shadow(if (dragging) 10.dp else 0.dp, RoundedCornerShape(6.dp)))
+                        Cover(model = r.cover, radius = 8.dp, modifier = Modifier.size(QCover).shadow(if (dragging) 10.dp else 0.dp, RoundedCornerShape(8.dp)))
                         Spacer(Modifier.width(16.dp))
                         Column(Modifier.weight(1f)) {
                             Text(r.title, color = Txt, fontSize = 18.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
