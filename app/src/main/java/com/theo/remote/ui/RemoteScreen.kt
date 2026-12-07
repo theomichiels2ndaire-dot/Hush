@@ -831,7 +831,7 @@ private fun BubbleNav(
         Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(start = 18.dp, end = 18.dp, top = 2.dp, bottom = 6.dp),
+            .padding(start = 56.dp, end = 56.dp, top = 2.dp, bottom = 6.dp), // barre plus courte, centrée
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth().height(60.dp)) {
             val pad = 6.dp
