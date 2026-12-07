@@ -65,7 +65,7 @@ object OrbiteBridge {
                     lyricsFor = key
                     lines = null
                     lastSent = null
-                    sendLyric(ctx, t.title, "")
+                    sendLyric(ctx, t.title, "", synced = false)
                     lines = runCatching { Lyrics.fetch(t.title, t.artist, t.album, t.durationMs).synced }.getOrNull()?.ifEmpty { null }
                 }
                 val ls = lines
@@ -74,7 +74,8 @@ object OrbiteBridge {
                     val idx = ls.indexOfLast { it.timeMs <= pos + 150 }
                     val line = if (idx >= 0) ls[idx].text.trim() else ""
                     if (line != lastSent || now - lastSentAt > 8000) {
-                        sendLyric(ctx, t.title, line)
+                        fun at(k: Int) = ls.getOrNull(k)?.text?.trim().orEmpty()
+                        sendLyric(ctx, t.title, line, prev = at(idx - 1), next = at(idx + 1), next2 = at(idx + 2), synced = true)
                         lastSent = line
                         lastSentAt = now
                     }
@@ -85,9 +86,14 @@ object OrbiteBridge {
     }
 
     /** Envoie la ligne de paroles en cours à Orbite (vide = rien à montrer). */
-    private fun sendLyric(ctx: Context, title: String, line: String) {
+    private fun sendLyric(ctx: Context, title: String, line: String, prev: String = "", next: String = "", next2: String = "", synced: Boolean = line.isNotEmpty()) {
         runCatching {
-            ctx.sendBroadcast(Intent("com.theo.hush.LYRIC").setPackage(ORBITE).putExtra("title", title).putExtra("line", line))
+            ctx.sendBroadcast(
+                Intent("com.theo.hush.LYRIC").setPackage(ORBITE)
+                    .putExtra("title", title).putExtra("line", line)
+                    .putExtra("prev", prev).putExtra("next", next).putExtra("next2", next2)
+                    .putExtra("synced", synced),
+            )
         }
     }
 
