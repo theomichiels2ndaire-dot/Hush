@@ -851,11 +851,10 @@ private fun BubbleNav(
                 .shadow(20.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
                 .clip(shape),
         ) {
-            // la barre : verre sombre, liseré clair
+            // la barre : verre sombre, sans liseré
             BackdropBlur(backdrop, shape, cornerRadius = barH / 2, modifier = Modifier.matchParentSize())
             Box(
-                Modifier.matchParentSize().background(Color(0xFF15161A).copy(alpha = 0.72f))
-                    .border(1.dp, Color.White.copy(alpha = 0.16f), shape),
+                Modifier.matchParentSize().background(Color(0xFF15161A).copy(alpha = 0.72f)),
             )
 
             // la pastille de l'onglet actif : un galet clair, à l'intérieur de la barre
@@ -868,8 +867,7 @@ private fun BubbleNav(
                     .width(w)
                     .height(barH - pad * 2)
                     .clip(shape)
-                    .background(Color.White.copy(alpha = 0.14f + 0.04f * pressed))
-                    .border(1.dp, Color.White.copy(alpha = 0.22f), shape),
+                    .background(Color.White.copy(alpha = 0.14f + 0.04f * pressed)),
             )
 
             // les icônes ; on peut aussi glisser le doigt d'un onglet à l'autre
