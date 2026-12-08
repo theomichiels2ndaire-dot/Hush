@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -527,7 +528,6 @@ private fun DiamondMomentView(sh: com.theo.remote.DiamondMoment.Shot) {
     }
 }
 
-private fun Modifier.fillMaxSize() = this.then(androidx.compose.foundation.layout.fillMaxSize())
 private fun Modifier.pointerTapToDismiss(onTap: () -> Unit) = this.pointerInput(Unit) {
-    androidx.compose.foundation.gestures.detectTapGestures { onTap() }
+    detectTapGestures { onTap() }
 }
