@@ -58,7 +58,19 @@ object MusicApi {
         val releaseDate: String? = null,
     )
 
-    data class ArtistPage(val artist: Artist, val topTracks: List<Result>, val albums: List<Album>)
+    /**
+     * Page artiste complète : populaires, albums + singles/EP ([albums]), compilations,
+     * « apparaît sur », playlists qui parlent de lui et ses genres.
+     */
+    data class ArtistPage(
+        val artist: Artist,
+        val topTracks: List<Result>,
+        val albums: List<Album>,
+        val compilations: List<Album> = emptyList(),
+        val appearsOn: List<Album> = emptyList(),
+        val playlists: List<Playlist> = emptyList(),
+        val genres: List<String> = emptyList(),
+    )
     data class AlbumPage(val album: Album, val tracks: List<Result>)
     data class Playlist(val id: String, val name: String, val count: Int, val coverUrl: String?)
     /** Une page de sons ; `next` = lien de la page suivante (null à la fin). */

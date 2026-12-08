@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import com.theo.remote.playPlaylist
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -88,6 +91,7 @@ fun Detail.Companion.artistOf(r: MusicApi.Result): Detail? {
 // ---------------------------------------------------------------- page artiste
 
 @Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 fun ArtistScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
     val open = LocalOpenDetail.current
     var page by remember(d) { mutableStateOf<MusicApi.ArtistPage?>(null) }
@@ -121,6 +125,7 @@ fun ArtistScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
     val g = Modifier.padding(horizontal = Space.gutter)
     var allTop by remember(d) { mutableStateOf(false) }
     var discKind by remember(d) { mutableStateOf<String?>(null) }
+    var discAll by remember(d) { mutableStateOf(false) }
 
     val artGlass = rememberBackdrop()
     Box(Modifier.fillMaxSize().background(Ink)) {
@@ -205,7 +210,7 @@ fun ArtistScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
                 p == null -> item { Box(g.padding(top = 20.dp)) { SkeletonList(6) } }
                 else -> {
                     // ---- dernière sortie
-                    val latest = p.albums.maxByOrNull { it.releaseDate ?: it.year ?: "" }
+                    val latest = p.albums.maxByOrNull { it.releaseDate ?: it.year ?: "" } // albums + singles/EP
                     if (latest != null) item(key = "latest") {
                         val since = latest.releaseDate?.let { daysSince(it) }
                         Row(
@@ -295,26 +300,88 @@ fun ArtistScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
                         }
                     }
                     // ---- discographie
-                    if (p.albums.isNotEmpty()) item(key = "disc") {
-                        val albums = p.albums.distinctBy { it.id }
-                        val kinds = listOf("ALBUM" to "Albums", "EP" to "EP", "SINGLE" to "Singles").filter { (k, _) -> albums.any { it.type.equals(k, true) } }
-                        val kind = discKind ?: kinds.firstOrNull()?.first
-                        val shownAlbums = if (kinds.size > 1 && kind != null) albums.filter { it.type.equals(kind, true) } else albums
+                    // ---- discographie complète, comme sur Spotify : Tout / Albums / Singles et EP / Compilations
+                    val all = (p.albums + p.compilations).distinctBy { it.id }
+                    if (all.isNotEmpty()) item(key = "disc") {
+                        val kinds = listOf(
+                            "ALL" to "Tout",
+                            "ALBUM" to "Albums",
+                            "SINGLE" to "Singles et EP",
+                            "COMPILATION" to "Compilations",
+                        ).filter { (k, _) -> k == "ALL" || all.any { a -> if (k == "SINGLE") a.type == "SINGLE" || a.type == "EP" else a.type.equals(k, true) } }
+                        val kind = discKind ?: "ALL"
+                        val shown = when (kind) {
+                            "ALL" -> all.sortedByDescending { it.releaseDate ?: it.year ?: "" }
+                            "SINGLE" -> all.filter { it.type == "SINGLE" || it.type == "EP" }
+                            else -> all.filter { it.type.equals(kind, true) }
+                        }
                         Column(Modifier.padding(top = 26.dp)) {
                             Row(g.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text("Discographie", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
-                                if (kinds.size > 1) kinds.forEach { (k, label) ->
+                                ArtistSection("Discographie", Modifier.weight(1f))
+                                Text(
+                                    if (discAll) "Réduire" else "Tout voir (${shown.size})", color = Ok, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(bottom = 10.dp).clip(RoundedCornerShape(8.dp)).bounceClick { discAll = !discAll }.padding(4.dp),
+                                )
+                            }
+                            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Space.gutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                kinds.forEach { (k, label) ->
                                     val on = k == kind
                                     Text(
-                                        label, color = if (on) Ink else Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(start = 6.dp).clip(RoundedCornerShape(12.dp)).background(if (on) Txt else Surface2)
-                                            .bounceClick { discKind = k }.padding(horizontal = 12.dp, vertical = 8.dp),
+                                        label, color = if (on) Ink else Txt, fontSize = 14.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
+                                        modifier = Modifier.clip(PillShape).background(if (on) Txt else R6.Field)
+                                            .bounceClick { discKind = k }.padding(horizontal = 14.dp, vertical = 8.dp),
                                     )
                                 }
                             }
-                            Spacer(Modifier.height(12.dp))
+                            Spacer(Modifier.height(14.dp))
+                            if (discAll) {
+                                // tout, en grille de 2
+                                Column(g, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                                    shown.chunked(2).forEach { row ->
+                                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                            row.forEach { a -> DiscTile(a, Modifier.weight(1f)) { open(Detail.AlbumRef(a)) } }
+                                            if (row.size == 1) Spacer(Modifier.weight(1f))
+                                        }
+                                    }
+                                }
+                            } else LazyRow(contentPadding = PaddingValues(horizontal = Space.gutter), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                items(shown, key = { it.id }) { a -> AlbumTile(a) { open(Detail.AlbumRef(a)) } }
+                            }
+                        }
+                    }
+                    // ---- apparaît sur
+                    if (p.appearsOn.isNotEmpty()) item(key = "appears") {
+                        Column(Modifier.padding(top = 26.dp)) {
+                            ArtistSection("Apparaît sur", g)
                             LazyRow(contentPadding = PaddingValues(horizontal = Space.gutter), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                items(shownAlbums.distinctBy { it.id }, key = { it.id }) { a -> AlbumTile(a) { open(Detail.AlbumRef(a)) } }
+                                items(p.appearsOn.distinctBy { it.id }, key = { "ap" + it.id }) { a -> AlbumTile(a) { open(Detail.AlbumRef(a)) } }
+                            }
+                        }
+                    }
+                    // ---- playlists où il est (toucher = lire)
+                    if (p.playlists.isNotEmpty()) item(key = "playlists") {
+                        Column(Modifier.padding(top = 26.dp)) {
+                            ArtistSection("Playlists avec $name", g)
+                            LazyRow(contentPadding = PaddingValues(horizontal = Space.gutter), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                items(p.playlists.distinctBy { it.id }, key = { "pl" + it.id }) { pl ->
+                                    Column(Modifier.width(150.dp).clip(RoundedCornerShape(12.dp)).bounceClick(pressedScale = 0.96f) { Player.playPlaylist(pl.name, pl.id); Player.showToast("Lecture de ${pl.name}") }) {
+                                        Cover(model = pl.coverUrl, radius = 12.dp, modifier = Modifier.size(150.dp))
+                                        Spacer(Modifier.height(Space.s))
+                                        Text(pl.name, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    // ---- à propos : ses genres
+                    if (p.genres.isNotEmpty()) item(key = "about") {
+                        Column(g.padding(top = 26.dp)) {
+                            ArtistSection("À propos", Modifier)
+                            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                p.genres.forEach { gname ->
+                                    Text(gname.replaceFirstChar { it.uppercase() }, color = Txt, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                                        modifier = Modifier.clip(PillShape).background(R6.Field).padding(horizontal = 14.dp, vertical = 8.dp))
+                                }
                             }
                         }
                     }
@@ -425,7 +492,18 @@ private fun fmtHours(ms: Long): String {
 
 private fun fmtDur(ms: Long): String { val s = ms / 1000; return "%d:%02d".format(s / 60, s % 60) }
 
-private fun typeLabel(t: String?) = when (t?.uppercase()) { "ALBUM" -> "Album"; "EP" -> "EP"; "SINGLE" -> "Single"; else -> null }
+/** Tuile de la discographie en grille (Tout voir). */
+@Composable
+private fun DiscTile(a: MusicApi.Album, modifier: Modifier, onClick: () -> Unit) {
+    Column(modifier.clip(RoundedCornerShape(12.dp)).bounceClick(pressedScale = 0.96f, onClick = onClick)) {
+        Cover(model = a.coverUrl, radius = 12.dp, modifier = Modifier.fillMaxWidth().aspectRatio(1f))
+        Spacer(Modifier.height(Space.s))
+        Text(a.title, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(listOfNotNull(a.year, typeLabel(a.type)).joinToString(" · "), color = Txt2, fontSize = 13.sp, maxLines = 1)
+    }
+}
+
+private fun typeLabel(t: String?) = when (t?.uppercase()) { "ALBUM" -> "Album"; "EP" -> "EP"; "SINGLE" -> "Single"; "COMPILATION" -> "Compilation"; else -> null }
 
 private fun daysSince(date: String): Int? = runCatching {
     val d = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).parse(date.take(10)) ?: return null
