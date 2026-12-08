@@ -613,7 +613,7 @@ fun TrackRow(r: MusicApi.Result, playing: Boolean, modifier: Modifier = Modifier
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(50.dp).shadow(8.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp))) {
-            Cover(model = r.coverUrl, radius = 10.dp, modifier = Modifier.fillMaxSize())
+            Cover(model = r.coverUrl, radius = 10.dp, modifier = Modifier.fillMaxSize().diamondFrame(r.title, r.artistLine, 10.dp))
             if (playing) PlayingOverlay(true, Modifier.fillMaxSize())
         }
         Spacer(Modifier.width(12.dp))

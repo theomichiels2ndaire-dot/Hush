@@ -598,7 +598,7 @@ private fun ReorderableRows(list: List<QRow>, onMove: (Int, Int) -> Unit, onRemo
                             .padding(end = 0.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Cover(model = r.cover, radius = 8.dp, modifier = Modifier.size(QCover).shadow(if (dragging) 10.dp else 0.dp, RoundedCornerShape(8.dp)))
+                        Cover(model = r.cover, radius = 8.dp, modifier = Modifier.size(QCover).shadow(if (dragging) 10.dp else 0.dp, RoundedCornerShape(8.dp)).diamondFrame(r.result?.title, r.result?.artistLine, 8.dp))
                         Spacer(Modifier.width(16.dp))
                         Column(Modifier.weight(1f)) {
                             Text(r.title, color = Txt, fontSize = 18.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)

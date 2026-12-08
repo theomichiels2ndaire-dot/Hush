@@ -20,6 +20,8 @@ object Ratings {
     data class Entry(
         val kind: Kind, val title: String, val artist: String, val cover: String?,
         val stars: Float, val review: String, val at: Long,
+        /** 6e étoile : le son est en diamant (grosse masterclass) */
+        val diamond: Boolean = false,
     ) {
         val key get() = keyOf(kind, title, artist)
     }
@@ -47,6 +49,7 @@ object Ratings {
                     if (o.optString("k") == "a") Kind.Album else Kind.Track,
                     o.getString("t"), o.getString("a"), o.optString("c").ifBlank { null },
                     o.getDouble("s").toFloat(), o.optString("r"), o.getLong("at"),
+                    o.optBoolean("d", false),
                 )
             }.associateBy { it.key }
         }.getOrDefault(emptyMap())
@@ -76,9 +79,10 @@ object Ratings {
         editing.value = Target(kind, title, artist, cover ?: get(kind, title, artist)?.cover)
     }
 
-    fun set(t: Target, stars: Float, review: String) {
+    fun set(t: Target, stars: Float, review: String, diamond: Boolean = false) {
         val old = get(t.kind, t.title, t.artist)
-        val e = Entry(t.kind, t.title, t.artist, t.cover ?: old?.cover, stars.coerceIn(0.5f, 5f), review.trim(), old?.at ?: System.currentTimeMillis())
+        // le diamant passe forcément par 5 étoiles
+        val e = Entry(t.kind, t.title, t.artist, t.cover ?: old?.cover, if (diamond) 5f else stars.coerceIn(0.5f, 5f), review.trim(), old?.at ?: System.currentTimeMillis(), diamond)
         _items.value = _items.value + (e.key to e)
         save()
         // pas de pochette (son lancé depuis Spotify) : on la retrouve sur Spotify
@@ -98,7 +102,7 @@ object Ratings {
         _items.value.values.forEach {
             a.put(
                 JSONObject().put("k", if (it.kind == Kind.Album) "a" else "t").put("t", it.title).put("a", it.artist)
-                    .put("c", it.cover ?: "").put("s", it.stars.toDouble()).put("r", it.review).put("at", it.at)
+                    .put("c", it.cover ?: "").put("s", it.stars.toDouble()).put("r", it.review).put("at", it.at).put("d", it.diamond)
             )
         }
         prefs?.edit()?.putString("list", a.toString())?.apply()

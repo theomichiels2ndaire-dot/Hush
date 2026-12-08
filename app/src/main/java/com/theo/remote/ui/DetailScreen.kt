@@ -271,7 +271,7 @@ fun ArtistScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
                             ) {
                                 Text("${i + 1}", color = if (playing || fav) accent else Txt2, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(26.dp))
                                 Box(Modifier.size(46.dp).clip(RoundedCornerShape(6.dp))) {
-                                    Cover(model = r.coverUrl, radius = 6.dp, modifier = Modifier.fillMaxSize())
+                                    Cover(model = r.coverUrl, radius = 6.dp, modifier = Modifier.fillMaxSize().diamondFrame(r.title, r.artistLine, 6.dp))
                                     if (playing) PlayingOverlay(s.isPlaying, Modifier.fillMaxSize())
                                 }
                                 Spacer(Modifier.width(12.dp))

@@ -46,6 +46,8 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.composed
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -108,6 +110,63 @@ private fun StarPicker(stars: Float, color: Color, onChange: (Float) -> Unit) {
     }
 }
 
+// ---------------------------------------------------------------- diamant (6e étoile)
+
+val DiaA = Color(0xFF8FE9FF)
+private val DiaB = Color(0xFFC9B8FF)
+
+/** Le diamant : éteint (contour) ou allumé, avec un reflet qui passe en boucle. */
+@Composable
+fun DiamondIcon(size: androidx.compose.ui.unit.Dp, lit: Boolean) {
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "diaShine")
+    val k by t.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2200, easing = androidx.compose.animation.core.LinearEasing)), label = "diaK")
+    androidx.compose.foundation.Canvas(Modifier.size(size)) {
+        val w = this.size.width; val h = this.size.height
+        val path = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w * 0.22f, h * 0.18f); lineTo(w * 0.78f, h * 0.18f); lineTo(w * 0.96f, h * 0.40f)
+            lineTo(w * 0.5f, h * 0.92f); lineTo(w * 0.04f, h * 0.40f); close()
+        }
+        if (!lit) {
+            drawPath(path, Color.White.copy(alpha = 0.35f), style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.06f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+            return@Canvas
+        }
+        val sx = -w + k * w * 3f
+        drawPath(path, androidx.compose.ui.graphics.Brush.linearGradient(listOf(DiaA, Color.White, DiaB, DiaA), start = androidx.compose.ui.geometry.Offset(sx, 0f), end = androidx.compose.ui.geometry.Offset(sx + w, h), tileMode = androidx.compose.ui.graphics.TileMode.Mirror))
+        // facettes
+        val facet = Color.White.copy(alpha = 0.55f)
+        val sw = w * 0.035f
+        drawLine(facet, androidx.compose.ui.geometry.Offset(w * 0.04f, h * 0.40f), androidx.compose.ui.geometry.Offset(w * 0.96f, h * 0.40f), sw)
+        drawLine(facet, androidx.compose.ui.geometry.Offset(w * 0.36f, h * 0.18f), androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.92f), sw)
+        drawLine(facet, androidx.compose.ui.geometry.Offset(w * 0.64f, h * 0.18f), androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.92f), sw)
+    }
+}
+
+/** Son en diamant : un cadre qui brille autour de la pochette (rien sinon). */
+fun Modifier.diamondFrame(title: String?, artist: String?, radius: androidx.compose.ui.unit.Dp): Modifier = composed {
+    if (title.isNullOrBlank()) return@composed this
+    val items by Ratings.items.collectAsState()
+    val on = remember(items, title, artist) { Ratings.track(title, artist.orEmpty())?.diamond == true }
+    if (!on) return@composed this
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "diaFrame")
+    val k by t.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2600, easing = androidx.compose.animation.core.LinearEasing)), label = "diaFrameK")
+    this.drawWithContent {
+        drawContent()
+        val w = size.width; val h = size.height
+        val sx = -w + k * w * 3f
+        val brush = androidx.compose.ui.graphics.Brush.linearGradient(listOf(DiaA, Color.White, DiaB, DiaA), start = androidx.compose.ui.geometry.Offset(sx, 0f), end = androidx.compose.ui.geometry.Offset(sx + w, h), tileMode = androidx.compose.ui.graphics.TileMode.Mirror)
+        val r = androidx.compose.ui.geometry.CornerRadius(radius.toPx())
+        val sw = 2.5.dp.toPx()
+        drawRoundRect(DiaA.copy(alpha = 0.25f + 0.15f * kotlin.math.sin(k * 6.283f)), cornerRadius = r, style = androidx.compose.ui.graphics.drawscope.Stroke(sw * 3f))
+        drawRoundRect(brush, topLeft = androidx.compose.ui.geometry.Offset(sw / 2, sw / 2), size = androidx.compose.ui.geometry.Size(w - sw, h - sw), cornerRadius = r, style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
+        // petit éclat qui scintille en haut à droite
+        val a = (kotlin.math.sin(k * 6.283f * 2f) * 0.5f + 0.5f)
+        val c = androidx.compose.ui.geometry.Offset(w - sw * 2.2f, sw * 2.2f)
+        val len = sw * 2.4f * (0.6f + a * 0.6f)
+        drawLine(Color.White.copy(alpha = a), c.copy(x = c.x - len), c.copy(x = c.x + len), sw * 0.7f)
+        drawLine(Color.White.copy(alpha = a), c.copy(y = c.y - len), c.copy(y = c.y + len), sw * 0.7f)
+    }
+}
+
 fun starsLabel(s: Float): String = (if (s % 1f == 0f) s.toInt().toString() else s.toString().replace('.', ',')) + "/5"
 
 /** Petite note à côté d'un son dans les listes (rien si pas noté ou option coupée). */
@@ -124,6 +183,7 @@ private fun RatingStars(title: String, artist: String, color: Color) {
     if (!flags.ratings || !flags.ratingsEverywhere) return
     val items by Ratings.items.collectAsState()
     val e = remember(items, title, artist) { Ratings.track(title, artist) } ?: return
+    if (e.diamond) { Box(Modifier.padding(horizontal = 6.dp)) { DiamondIcon(16.dp, lit = true) }; return }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 6.dp)) {
         Icon(HI.Star, contentDescription = "Ta note", tint = color, modifier = Modifier.size(13.dp))
         Spacer(Modifier.width(2.dp))
@@ -140,6 +200,7 @@ fun RateDialog() {
     val old = remember(target) { Ratings.get(target.kind, target.title, target.artist) }
     var stars by remember(target) { mutableFloatStateOf(old?.stars ?: 0f) }
     var text by remember(target) { mutableStateOf(old?.review.orEmpty()) }
+    var diamond by remember(target) { mutableStateOf(old?.diamond == true) }
     fun close() { Ratings.editing.value = null }
     androidx.activity.compose.BackHandler { close() }
     // fenêtre dans l'appli (plus une fenêtre Android à part) : une plaque de verre qui flotte en bas
@@ -163,8 +224,22 @@ fun RateDialog() {
                 }
             }
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                StarPicker(stars, Txt) { stars = it }
-                Text(if (stars == 0f) "Touche une étoile" else starsLabel(stars), color = if (stars == 0f) Txt3 else Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    StarPicker(stars, Txt) { stars = it; diamond = false }
+                    // 6e étoile : le diamant (masterclass), seulement pour un son
+                    if (target.kind == Ratings.Kind.Track) {
+                        val dsc by androidx.compose.animation.core.animateFloatAsState(if (diamond) 1.15f else 0.9f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 380f), label = "dia")
+                        Box(
+                            Modifier.size(48.dp).pointerInput(Unit) { detectTapGestures { diamond = !diamond; if (diamond) stars = 5f } }
+                                .graphicsLayer { scaleX = dsc; scaleY = dsc },
+                            contentAlignment = Alignment.Center,
+                        ) { DiamondIcon(40.dp, lit = diamond) }
+                    }
+                }
+                Text(
+                    if (diamond) "Masterclass" else if (stars == 0f) "Touche une étoile" else starsLabel(stars),
+                    color = if (diamond) DiaA else if (stars == 0f) Txt3 else Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                )
             }
             Box(
                 Modifier.fillMaxWidth().heightIn(min = 80.dp).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.06f)).padding(12.dp),
@@ -180,8 +255,8 @@ fun RateDialog() {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PillButton("Garder") {
                     if (stars > 0f) {
-                        Ratings.set(target, stars, text); close()
-                        Player.showToast("Noté ${starsLabel(stars)}")
+                        Ratings.set(target, stars, text, diamond); close()
+                        Player.showToast(if (diamond) "Diamant : masterclass" else "Noté ${starsLabel(stars)}")
                     } else Player.showToast("Choisis d'abord une note")
                 }
                 if (old != null) PillButton("Effacer", filled = false) { Ratings.remove(target); close() }
@@ -395,7 +470,8 @@ fun QuickRateStar(title: String?, artist: String?) {
             },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
+        if (current?.diamond == true) DiamondIcon(26.dp, lit = true)
+        else Icon(
             if (current != null) HI.Star else HI.StarOutline,
             contentDescription = if (current != null) "Ta note : ${starsLabel(current.stars)}" else "Noter ce son",
             tint = if (current != null) Txt else Txt.copy(alpha = 0.75f), modifier = Modifier.size(26.dp),

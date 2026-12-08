@@ -1005,7 +1005,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp))) {
-                    Cover(model = r.coverUrl, radius = 10.dp, modifier = Modifier.fillMaxSize())
+                    Cover(model = r.coverUrl, radius = 10.dp, modifier = Modifier.fillMaxSize().diamondFrame(r.title, r.artistLine, 10.dp))
                     if (playing) PlayingOverlay(s.isPlaying, Modifier.fillMaxSize())
                 }
                 Spacer(Modifier.width(12.dp))
