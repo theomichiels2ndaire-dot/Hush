@@ -43,6 +43,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.using
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Close
@@ -264,16 +265,34 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
             val handDir = if (leftHanded) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr
             androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides handDir) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                // Spotify envoie parfois l'artiste avant le titre : on attend un instant que les deux soient là
+                val liveInfo = Triple(t?.title, t?.artist?.ifBlank { null }, t?.album?.ifBlank { null })
+                var shownInfo by remember { mutableStateOf(liveInfo) }
+                LaunchedEffect(liveInfo) {
+                    val cur = shownInfo
+                    val partial = (cur.first == liveInfo.first) != (cur.second == liveInfo.second)
+                    if (partial) kotlinx.coroutines.delay(180)
+                    shownInfo = liveInfo
+                }
                 AnimatedContent(
-                    targetState = t?.title to listOfNotNull(t?.artist?.ifBlank { null }, t?.album?.ifBlank { null }).joinToString(" · "),
+                    targetState = shownInfo,
+                    contentKey = { it.first to it.second },
                     transitionSpec = {
-                        // le titre part pendant que la pochette commence son fondu, et le nouveau finit en même temps qu'elle
-                        (slideInHorizontally(SongChange.spec(160)) { it / 6 } + fadeIn(SongChange.spec(160))) togetherWith
-                            (slideOutHorizontally(tween(200)) { -it / 6 } + fadeOut(tween(160)))
+                        // dans le sens du changement (suivant : vers la gauche ; précédent : vers la droite),
+                        // l'ancien titre part pendant que le nouveau arrive déjà : pas de trou entre les deux
+                        val back = Player.lastPrevAt > Player.lastNextAt && android.os.SystemClock.elapsedRealtime() - Player.lastPrevAt < 6000
+                        val d = if (back) -1 else 1
+                        (slideInHorizontally(tween(460, delayMillis = 70, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f))) { d * it / 4 } +
+                            fadeIn(tween(340, delayMillis = 90))) togetherWith
+                            (slideOutHorizontally(tween(300, easing = androidx.compose.animation.core.CubicBezierEasing(0.4f, 0f, 1f, 1f))) { -d * it / 4 } + fadeOut(tween(220))) using
+                            androidx.compose.animation.SizeTransform(clip = false)
                     },
                     modifier = Modifier.weight(1f),
                     label = "title",
-                ) { (title, sub) ->
+                ) { info ->
+                    val title = info.first
+                    val infoArtist = info.second.orEmpty()
+                    val infoAlbum = info.third.orEmpty()
                     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
                     Column {
                         // toucher le titre : la page de l'album (ou de l'artiste si l'album est inconnu)
@@ -295,9 +314,9 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
                         Spacer(Modifier.height(4.dp))
                         // artiste → sa page ; album → sa page
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            val artist = t?.artist.orEmpty()
+                            val artist = infoArtist
                             // écrans allégés : l'artiste seul (l'album reste à un tap, sur le titre)
-                            val album = if (com.theo.remote.Features.flags.value.lightUi || refonte) "" else t?.album.orEmpty()
+                            val album = if (com.theo.remote.Features.flags.value.lightUi || refonte) "" else infoAlbum
                             if (artist.isNotBlank()) {
                                 Text(
                                     artist,
@@ -317,7 +336,7 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
                             }
                         }
                         // refonte : « 87e écoute » sous l'artiste
-                        if (refonte) PlayCountLine(title, t?.artist)
+                        if (refonte) PlayCountLine(title, infoArtist)
                     }
                     }
                 }
@@ -903,6 +922,10 @@ private fun SwipeableCover(s: Player.State, onTap: () -> Unit = {}) {
         }
         peek.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = 240f))
     }
+    // pochette pas encore envoyée par Spotify (et rien à poser devant) : pas de case floue, elle apparaît en fondu
+    val artIn = remember { Animatable(1f) }
+    val artMissing = t?.art == null && pendingFront == null
+    LaunchedEffect(artMissing) { if (artMissing) artIn.snapTo(0f) else artIn.animateTo(1f, tween(260)) }
     // ce qu'on montrait pour le son en cours : sa clé, sa pochette, la carte d'après, la carte d'avant
     val shown = remember { arrayOfNulls<Any?>(4) }
 
@@ -941,9 +964,10 @@ private fun SwipeableCover(s: Player.State, onTap: () -> Unit = {}) {
         offset.snapTo(0f)
         enterDir = dir; ghostDir = dir; ghostArt = oldArt
         peek.snapTo(0f); ghostAnim.snapTo(0f); frontIn.snapTo(0f)
-        val g = launch { ghostAnim.animateTo(1f, tween(if (dir > 0) 360 else 440, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
-        if (dir > 0) frontIn.animateTo(1f, spring(dampingRatio = 0.8f, stiffness = 260f))
-        else frontIn.animateTo(1f, tween(440, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+        // courbes douces : l'ancienne accélère en partant, la nouvelle ralentit en se posant
+        val g = launch { ghostAnim.animateTo(1f, tween(if (dir > 0) 480 else 520, easing = androidx.compose.animation.core.CubicBezierEasing(0.35f, 0f, 0.2f, 1f))) }
+        if (dir > 0) frontIn.animateTo(1f, spring(dampingRatio = 0.86f, stiffness = 190f))
+        else frontIn.animateTo(1f, tween(520, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)))
         g.join()
         if (dir > 0) {
             ghostArt = null; ghostDir = 0; enterDir = 0
@@ -1165,8 +1189,8 @@ private fun SwipeableCover(s: Player.State, onTap: () -> Unit = {}) {
                         val ed = enterDir
                         translationX = offset.value + when { ed > 0 -> e * width * 0.13f; ed < 0 -> -e * width * 1.1f; else -> 0f }
                         rotationZ = p * 5f + (if (vinyl) spin.value else 0f) + when { ed > 0 -> e * 4f; ed < 0 -> -e * 7f; else -> 0f }
-                        alpha = 1f - (abs(p) * 0.55f).coerceAtMost(0.7f)
-                        val pk = pulse() * (if (ed > 0) 0.86f + 0.14f * frontIn.value else 1f)
+                        alpha = (1f - (abs(p) * 0.55f).coerceAtMost(0.7f)) * artIn.value
+                        val pk = pulse() * (if (ed > 0) 0.86f + 0.14f * frontIn.value else 1f) * (0.96f + 0.04f * artIn.value)
                         scaleX = coverScale * pk
                         scaleY = coverScale * pk
                     }
@@ -1373,7 +1397,7 @@ internal fun QualityBadge(title: String?, artist: String?) {
  */
 fun toggleHeart(s: Player.State, t: Player.Track) {
     val before = s.appLiked ?: History.isLiked(t.title, t.artist)
-    if (Player.toggleAppLike()) {
+    if (Player.toggleAppLike(before)) {
         History.setLike(t.title, t.artist, !before)
         Player.showToast(if (before) "Retiré de Ma musique" else "Ajouté à Ma musique")
     } else {

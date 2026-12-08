@@ -114,14 +114,53 @@ fun Player.spShuffle(on: Boolean) {
     spScope.launch { runCatching { SpotifyApi.shuffle(on) }.onFailure { showToast(it.message ?: "Spotify ne répond pas") } }
 }
 
-/** J'aime / je n'aime plus le son en cours (dans tes « Titres likés »). */
-fun Player.spToggleLike(): Boolean {
-    val mid = controller?.metadata?.getString(android.media.MediaMetadata.METADATA_KEY_MEDIA_ID).orEmpty()
-    val id = mid.substringAfterLast(":").takeIf { SpotifyApi.isId(it) } ?: return false
-    val on = _state.value.appLiked != true
+/**
+ * Le vrai état « J'aime » de chaque son, demandé à Spotify (sa carte lecteur ne le dit pas toujours).
+ * Sans lui, le cœur pouvait être vide pour un son déjà liké : le toucher le ré-enregistrait,
+ * et pendant tes Titres likés Spotify sautait au son suivant.
+ */
+object LikeState {
+    private val known = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+    private val asking = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    fun idOf(meta: android.media.MediaMetadata?): String? =
+        meta?.getString(android.media.MediaMetadata.METADATA_KEY_MEDIA_ID).orEmpty().substringAfterLast(":").takeIf { SpotifyApi.isId(it) }
+
+    fun get(id: String?): Boolean? = id?.let { known[it] }
+    fun set(id: String, v: Boolean) { known[id] = v }
+
+    /** L'état du son en cours s'il est connu ; sinon on le demande à Spotify (une fois) et on met à jour. */
+    fun forCurrent(meta: android.media.MediaMetadata?): Boolean? {
+        val id = idOf(meta) ?: return null
+        known[id]?.let { return it }
+        if (asking.add(id)) spScope.launch {
+            try {
+                val v = SpotifyApi.isSaved(id) ?: return@launch
+                known[id] = v
+                val now = idOf(Player.controller?.metadata)
+                if (now == id) {
+                    Player._state.value = Player._state.value.copy(appLiked = v)
+                    Player._state.value.track?.let { History.setLike(it.title, it.artist, v) }
+                }
+            } finally { asking.remove(id) }
+        }
+        return null
+    }
+}
+
+/** J'aime / je n'aime plus le son en cours (dans tes « Titres likés »). [before] = ce que montre le cœur. */
+fun Player.spToggleLike(before: Boolean? = null): Boolean {
+    val id = LikeState.idOf(controller?.metadata) ?: return false
+    val known = LikeState.get(id)
+    val on = !(known ?: _state.value.appLiked ?: before ?: false)
     _state.value = _state.value.copy(appLiked = on)
+    LikeState.set(id, on)
     spScope.launch {
+        // état pas encore connu : on vérifie d'abord, pour ne jamais ré-enregistrer un son déjà liké
+        // (pendant tes Titres likés, Spotify sautait alors au son suivant)
+        if (known == null && SpotifyApi.isSaved(id) == on) return@launch
         runCatching { SpotifyApi.like(id, on) }.onFailure {
+            LikeState.set(id, !on)
             _state.value = _state.value.copy(appLiked = !on)
             showToast(it.message ?: "Spotify ne répond pas")
         }

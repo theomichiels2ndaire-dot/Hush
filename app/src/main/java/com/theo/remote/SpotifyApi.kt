@@ -413,6 +413,22 @@ object SpotifyApi {
     suspend fun repeatState(): String? = runCatching { get("/me/player").optString("repeat_state").ifBlank { null } }.getOrNull()
 
     suspend fun like(trackId: String, on: Boolean) {
-        send(if (on) "PUT" else "DELETE", "/me/tracks", JSONObject().put("ids", JSONArray(listOf(trackId))))
+        val uri = enc("spotify:track:$trackId")
+        val (code, _) = call(if (on) "PUT" else "DELETE", "/me/library?uris=$uri")
+        if (code !in 200..299) send(if (on) "PUT" else "DELETE", "/me/tracks", JSONObject().put("ids", JSONArray(listOf(trackId))))
+    }
+
+    /** Ce son est-il dans tes Titres likés ? (null si Spotify ne répond pas) */
+    suspend fun isSaved(trackId: String): Boolean? = withContext(Dispatchers.IO) {
+        val token = runCatching { SpotifyAuth.accessToken() }.getOrNull() ?: return@withContext null
+        fun ask(url: String): Boolean? = runCatching {
+            val c = URL(API + url).openConnection() as HttpURLConnection
+            c.setRequestProperty("Authorization", "Bearer $token")
+            c.setRequestProperty("Accept", "application/json")
+            c.connectTimeout = 8_000; c.readTimeout = 10_000
+            if (c.responseCode !in 200..299) return@runCatching null
+            JSONArray(c.inputStream.bufferedReader().readText()).optBoolean(0)
+        }.getOrNull()
+        ask("/me/library/contains?uris=" + enc("spotify:track:$trackId")) ?: ask("/me/tracks/contains?ids=$trackId")
     }
 }

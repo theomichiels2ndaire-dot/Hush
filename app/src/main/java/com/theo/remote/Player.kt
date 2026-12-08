@@ -93,8 +93,8 @@ object Player {
     }
 
     /** Ajoute / retire le son en cours de « Ma musique » sur Spotify. */
-    fun toggleAppLike(): Boolean {
-        return spToggleLike()
+    fun toggleAppLike(before: Boolean? = null): Boolean {
+        return spToggleLike(before)
     }
 
     /** Compare deux images rapidement (taille + 36 pixels répartis). */
@@ -798,7 +798,7 @@ object Player {
                 },
                 activeQueueId = pb?.activeQueueItemId ?: -1,
                 shuffle = wantShuffle,
-                appLiked = favoriteFrom(pb),
+                appLiked = favoriteFrom(pb) ?: LikeState.forCurrent(c.metadata),
             )
         }
     }
