@@ -49,6 +49,7 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -139,8 +140,7 @@ internal fun QueueOverlay(s: Player.State, onLyrics: (() -> Unit)? = null, onClo
     val scrim by animateFloatAsState(if (visible) 0.45f else 0f, tween(250), label = "scrim")
     // refonte : feuille sombre translucide, le lecteur (pochette floutée) se devine derrière
     val refonteQ = com.theo.remote.Features.flags.collectAsState().value.refonte
-    val qBg = if (refonteQ) Color(0xFF0A0A0C).copy(alpha = 0.80f) else SheetBg
-    val qBgEnd = if (refonteQ) Color(0xFF0A0A0C).copy(alpha = 0.96f) else SheetBg
+    val qBg = SheetBg
     fun close() { visible = false }
     LaunchedEffect(visible) { if (!visible) { delay(200); onClose() } }
 
@@ -154,7 +154,13 @@ internal fun QueueOverlay(s: Player.State, onLyrics: (() -> Unit)? = null, onClo
         ) {
             val shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
             SwipeDismissible(onDismiss = { close() }) {
-                Box(Modifier.fillMaxWidth().fillMaxHeight(if (refonteQ) 0.74f else 0.68f).clip(shape).background(qBg).then(if (refonteQ) Modifier.background(Color.White.copy(alpha = 0.05f)) else Modifier)) {
+                Box(Modifier.fillMaxWidth().fillMaxHeight(if (refonteQ) 0.74f else 0.68f).clip(shape).background(qBg)) {
+                // refonte : la pochette floutée, bien assombrie (le lecteur derrière ne se voit plus à travers)
+                if (refonteQ) {
+                    BlurredCover(s.track?.art, Modifier.matchParentSize())
+                    Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.66f)))
+                    Box(Modifier.matchParentSize().background(Color.White.copy(alpha = 0.03f)))
+                }
                 Column(
                     Modifier
                         .fillMaxSize()
@@ -182,11 +188,11 @@ internal fun QueueOverlay(s: Player.State, onLyrics: (() -> Unit)? = null, onClo
                     LaunchedEffect(Unit) { while (true) { delay(3000); out = outputLabel(qctx0) } }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         // le nom de la playlist garde sa place ; c'est le nom des écouteurs qui se raccourcit si besoin
-                        Text(plName, color = Txt2, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                        Text("  •  ", color = Txt2, fontSize = 16.sp)
-                        Icon(out.second, contentDescription = null, tint = Ok, modifier = Modifier.size(18.dp))
+                        Text(plName, color = Txt2, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        Text("  ·  ", color = Txt3, fontSize = 15.sp)
+                        Icon(out.second, contentDescription = null, tint = Ok, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(5.dp))
-                        Text(out.first, color = Ok, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        Text(out.first, color = Ok, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     }
                     Spacer(Modifier.height(12.dp))
                     // pochettes des sons de la file Spotify : donnée par Spotify, sinon retrouvée dans la playlist en cours ou ton historique
@@ -214,10 +220,10 @@ internal fun QueueOverlay(s: Player.State, onLyrics: (() -> Unit)? = null, onClo
                     // le son en cours : titre en couleur, bouton lecture rond à droite
                     s.track?.let { cur ->
                         Row(Modifier.fillMaxWidth().height(UpNextRowH), verticalAlignment = Alignment.CenterVertically) {
-                            Cover(bitmap = cur.art, radius = 6.dp, modifier = Modifier.size(QCover))
+                            Cover(bitmap = cur.art, radius = 8.dp, modifier = Modifier.size(QCover).diamondFrame(cur.title, cur.artist, 8.dp, glint = true))
                             Spacer(Modifier.width(16.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(cur.title, color = Ok, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(cur.title, color = Ok, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.diamondText(cur.title, cur.artist))
                                 if (cur.artist.isNotBlank()) Text(cur.artist, color = Txt2, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             Spacer(Modifier.width(8.dp))
@@ -233,7 +239,7 @@ internal fun QueueOverlay(s: Player.State, onLyrics: (() -> Unit)? = null, onClo
                     // toute la file défile d'un bloc (À suivre + la suite)
                     val scroll = androidx.compose.foundation.rememberScrollState()
                     DismissWhenAtTop(scroll)
-                    Column(Modifier.weight(1f, fill = false).verticalScroll(scroll)) {
+                    Column(Modifier.weight(1f).fadeEdges(scroll).verticalScroll(scroll)) {
                     if (upNext.isNotEmpty()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.weight(1f)) { QueueHeader("Suivant dans la file", null) }
@@ -328,29 +334,23 @@ internal fun QueueOverlay(s: Player.State, onLyrics: (() -> Unit)? = null, onClo
                             )
                         }
                     }
-                    Spacer(Modifier.height(110.dp))
+                    Spacer(Modifier.height(20.dp))
                     } // fin de la zone qui défile
-                }
-                // en bas, posé par-dessus la liste : le bouton aléatoire (vert quand il est actif)
-                Box(
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, qBgEnd, qBgEnd)))
-                        .navigationBarsPadding().padding(top = 18.dp, bottom = 14.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
+                // en bas, sous la liste (plus par-dessus) : aléatoire, boucle, +10
+                Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp), contentAlignment = Alignment.Center) {
                     val on = s.shuffle
                     val qctx = LocalContext.current
                     val qscope = rememberCoroutineScope()
                     var filling by remember { mutableStateOf(false) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        QueueBigButton(HI.Shuffle, "Aléatoire", if (on) Ok else Txt, width = if (refonteQ) 112.dp else 160.dp) { Player.toggleShuffle() }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        QueueBigButton(HI.Shuffle, "Aléatoire", if (on) Ok else Txt, Modifier.weight(if (refonteQ) 1f else 1.6f), active = on) { Player.toggleShuffle() }
                         // refonte : « en boucle » à côté de l'aléatoire
                         if (refonteQ) {
                             val rep by com.theo.remote.RepeatState.mode.collectAsState()
-                            QueueBigButton(HI.Repeat, when (rep) { "context" -> "Boucle"; "track" -> "Ce son"; else -> "Boucle" }, if (rep == "off") Txt else Ok, width = 112.dp) { Player.spCycleRepeat() }
+                            QueueBigButton(HI.Repeat, when (rep) { "context" -> "Boucle"; "track" -> "Ce son"; else -> "Boucle" }, if (rep == "off") Txt else Ok, Modifier.weight(1f), active = rep != "off") { Player.spCycleRepeat() }
                         }
                         // +10 : dix sons proches de celui en cours, tirés de tes favoris
-                        QueueBigButton(HI.Add, if (filling) "…" else "+10", Txt, width = 86.dp) {
+                        QueueBigButton(HI.Add, if (filling) "…" else "+10", Txt, Modifier.weight(if (refonteQ) 1f else 0.9f)) {
                             val cur = s.track ?: return@QueueBigButton
                             if (filling) return@QueueBigButton
                             filling = true
@@ -370,10 +370,30 @@ internal fun QueueOverlay(s: Player.State, onLyrics: (() -> Unit)? = null, onClo
                     }
                 }
                 }
+                }
             }
         }
     }
 }
+
+/** Le haut et le bas d'une zone qui défile s'estompent (seulement s'il reste quelque chose à voir). */
+private fun Modifier.fadeEdges(scroll: androidx.compose.foundation.ScrollState, top: Dp = 18.dp, bottom: Dp = 28.dp): Modifier = this
+    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val h = size.height
+        if (h <= 0f) return@drawWithContent
+        val t = if (scroll.value > 0) (top.toPx() / h).coerceAtMost(0.3f) else 0f
+        val b = if (scroll.canScrollForward) (bottom.toPx() / h).coerceAtMost(0.3f) else 0f
+        if (t == 0f && b == 0f) return@drawWithContent
+        drawRect(
+            androidx.compose.ui.graphics.Brush.verticalGradient(
+                0f to (if (t > 0f) Color.Transparent else Color.Black), t to Color.Black,
+                (1f - b) to Color.Black, 1f to (if (b > 0f) Color.Transparent else Color.Black),
+            ),
+            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+        )
+    }
 
 
 // ---------------------------------------------------------------- file en grandes pochettes
@@ -645,15 +665,16 @@ private fun ReorderableRows(list: List<QRow>, onMove: (Int, Int) -> Unit, onRemo
 
 /** Gros bouton du bas de la file (icône au-dessus du texte). */
 @Composable
-private fun QueueBigButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tint: Color, width: Dp = 160.dp, onClick: () -> Unit) {
+private fun QueueBigButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tint: Color, modifier: Modifier = Modifier, active: Boolean = false, onClick: () -> Unit) {
+    val bg by animateColorAsState(if (active) Ok.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.09f), tween(200), label = "qbtn")
     Column(
-        Modifier.width(width).height(86.dp).clip(Rounded(14)).background(Color.White.copy(alpha = 0.10f))
+        modifier.height(78.dp).clip(Rounded(16)).background(bg)
             .bounceClick(pressedScale = 0.96f, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(30.dp))
-        Spacer(Modifier.height(6.dp))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(28.dp))
+        Spacer(Modifier.height(5.dp))
         Text(label, color = tint, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
@@ -666,9 +687,22 @@ private fun FromHeader(shuffle: Boolean, from: String) {
             Icon(HI.Shuffle, contentDescription = null, tint = Txt2, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
         }
+        val generic = from == "Lecture en cours"
         Text(
-            (if (shuffle) "Lecture aléatoire à partir de : " else "Lecture à partir de : ") + from,
-            color = Txt2, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            androidx.compose.ui.text.buildAnnotatedString {
+                append(when {
+                    generic && shuffle -> "Ensuite, en aléatoire"
+                    generic -> "Ensuite"
+                    shuffle -> "Aléatoire depuis "
+                    else -> "Depuis "
+                })
+                if (!generic) {
+                    pushStyle(androidx.compose.ui.text.SpanStyle(color = Txt, fontWeight = FontWeight.Bold))
+                    append(from)
+                    pop()
+                }
+            },
+            color = Txt2, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -694,8 +728,8 @@ private fun SwipeAwayRow(onRemove: () -> Unit, modifier: Modifier = Modifier, co
     Box(
         modifier.fillMaxWidth().padding(vertical = 2.dp).onSizeChanged { width = it.width.coerceAtLeast(1) },
     ) {
-        Box(
-            Modifier.matchParentSize().clip(RoundedCornerShape(12.dp)).background(Ko.copy(alpha = 0.25f + 0.6f * reveal)),
+        if (offset.value != 0f) Box(
+            Modifier.matchParentSize().clip(RoundedCornerShape(12.dp)).background(Ko.copy(alpha = 0.2f + 0.65f * reveal)),
             contentAlignment = if (offset.value > 0) Alignment.CenterStart else Alignment.CenterEnd,
         ) {
             Icon(
