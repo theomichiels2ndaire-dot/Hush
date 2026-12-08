@@ -608,12 +608,13 @@ fun TrackRow(r: MusicApi.Result, playing: Boolean, modifier: Modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(if (playing) Color.White.copy(alpha = 0.08f) else Color.Transparent)
+            .diamondFrame(r.title, r.artistLine, 12.dp, row = true)
             .bounceClick(onLongClick = { TrackMenu.open(r) }, onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(50.dp).shadow(8.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp))) {
-            Cover(model = r.coverUrl, radius = 10.dp, modifier = Modifier.fillMaxSize().diamondFrame(r.title, r.artistLine, 10.dp))
+            Cover(model = r.coverUrl, radius = 10.dp, modifier = Modifier.fillMaxSize())
             if (playing) PlayingOverlay(true, Modifier.fillMaxSize())
         }
         Spacer(Modifier.width(12.dp))

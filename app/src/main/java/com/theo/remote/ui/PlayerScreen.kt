@@ -1021,6 +1021,8 @@ private fun SwipeableCover(s: Player.State, onTap: () -> Unit = {}) {
                         scaleX = coverScale * pk
                         scaleY = coverScale * pk
                     }
+                    // son en diamant : la pochette brille comme une pierre
+                    .diamondFrame(t?.title, t?.artist, radius, glint = true)
                     .then(
                         // pochette encadrée : un filet fin autour, comme un cadre de galerie
                         if (framed) Modifier.drawBehind {
@@ -1216,7 +1218,7 @@ private fun BigCover(s: Player.State, onClose: () -> Unit) {
     ) {
         Ambient(colors, strength = 1f, animated = true)
         androidx.compose.animation.Crossfade(t?.art, animationSpec = SongChange.spec(), label = "bigArt") { art ->
-            Cover(bitmap = art, radius = 22.dp, modifier = Modifier.fillMaxWidth().padding(18.dp).aspectRatio(1f).shadow(40.dp, Rounded(22)))
+            Cover(bitmap = art, radius = 22.dp, modifier = Modifier.fillMaxWidth().padding(18.dp).aspectRatio(1f).shadow(40.dp, Rounded(22)).diamondFrame(s.track?.title, s.track?.artist, 22.dp, glint = true))
         }
         Column(Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(bottom = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(t?.title.orEmpty(), color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)

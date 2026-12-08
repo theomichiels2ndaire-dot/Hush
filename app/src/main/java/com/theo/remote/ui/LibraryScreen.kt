@@ -984,6 +984,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
                     .background(bg)
+                    .diamondFrame(r.title, r.artistLine, 12.dp, row = true)
                     .bounceClick(pressedScale = 0.97f, onLongClick = { TrackMenu.open(r) }) {
                         // le son touché lance la playlist à partir de lui (la suite enchaîne)
                         val all = tracks.ifEmpty { preview }
@@ -1005,7 +1006,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp))) {
-                    Cover(model = r.coverUrl, radius = 10.dp, modifier = Modifier.fillMaxSize().diamondFrame(r.title, r.artistLine, 10.dp))
+                    Cover(model = r.coverUrl, radius = 10.dp, modifier = Modifier.fillMaxSize())
                     if (playing) PlayingOverlay(s.isPlaying, Modifier.fillMaxSize())
                 }
                 Spacer(Modifier.width(12.dp))

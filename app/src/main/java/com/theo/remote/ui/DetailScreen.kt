@@ -266,12 +266,13 @@ fun ArtistScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
                             val playing = s.launch?.trackId == r.id
                             Row(
                                 g.fillMaxWidth().height(62.dp).clip(RoundedCornerShape(8.dp))
+                                    .diamondFrame(r.title, r.artistLine, 8.dp, row = true)
                                     .bounceClick(pressedScale = 0.98f, onLongClick = { TrackMenu.open(r) }) { Player.play(r) },
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text("${i + 1}", color = if (playing || fav) accent else Txt2, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(26.dp))
                                 Box(Modifier.size(46.dp).clip(RoundedCornerShape(6.dp))) {
-                                    Cover(model = r.coverUrl, radius = 6.dp, modifier = Modifier.fillMaxSize().diamondFrame(r.title, r.artistLine, 6.dp))
+                                    Cover(model = r.coverUrl, radius = 6.dp, modifier = Modifier.fillMaxSize())
                                     if (playing) PlayingOverlay(s.isPlaying, Modifier.fillMaxSize())
                                 }
                                 Spacer(Modifier.width(12.dp))

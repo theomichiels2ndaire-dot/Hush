@@ -141,29 +141,78 @@ fun DiamondIcon(size: androidx.compose.ui.unit.Dp, lit: Boolean) {
     }
 }
 
-/** Son en diamant : un cadre qui brille autour de la pochette (rien sinon). */
-fun Modifier.diamondFrame(title: String?, artist: String?, radius: androidx.compose.ui.unit.Dp): Modifier = composed {
-    if (title.isNullOrBlank()) return@composed this
+/** Le son est-il en diamant ? */
+@Composable
+fun isDiamond(title: String?, artist: String?): Boolean {
+    if (title.isNullOrBlank()) return false
     val items by Ratings.items.collectAsState()
-    val on = remember(items, title, artist) { Ratings.track(title, artist.orEmpty())?.diamond == true }
-    if (!on) return@composed this
+    return remember(items, title, artist) { Ratings.track(title, artist.orEmpty())?.diamond == true }
+}
+
+/**
+ * Son en diamant : un cadre qui brille (rien sinon).
+ * [row] : autour de toute la ligne, avec un léger reflet de couleur dans le fond.
+ * [glint] : en plus, un éclat qui balaie la pochette et des étincelles (lecteur, mini-lecteur).
+ */
+fun Modifier.diamondFrame(
+    title: String?, artist: String?, radius: androidx.compose.ui.unit.Dp,
+    row: Boolean = false, glint: Boolean = false,
+): Modifier = composed {
+    if (!isDiamond(title, artist)) return@composed this
     val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "diaFrame")
     val k by t.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2600, easing = androidx.compose.animation.core.LinearEasing)), label = "diaFrameK")
+    val g by t.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(3400, easing = androidx.compose.animation.core.LinearEasing)), label = "diaGlint")
     this.drawWithContent {
-        drawContent()
         val w = size.width; val h = size.height
+        val r = androidx.compose.ui.geometry.CornerRadius(radius.toPx())
         val sx = -w + k * w * 3f
         val brush = androidx.compose.ui.graphics.Brush.linearGradient(listOf(DiaA, Color.White, DiaB, DiaA), start = androidx.compose.ui.geometry.Offset(sx, 0f), end = androidx.compose.ui.geometry.Offset(sx + w, h), tileMode = androidx.compose.ui.graphics.TileMode.Mirror)
-        val r = androidx.compose.ui.geometry.CornerRadius(radius.toPx())
-        val sw = 2.5.dp.toPx()
+        if (row) {
+            // reflet glacé dans le fond de la ligne
+            drawRoundRect(
+                androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(DiaA.copy(alpha = 0.13f), DiaB.copy(alpha = 0.06f), DiaA.copy(alpha = 0.11f)),
+                    start = androidx.compose.ui.geometry.Offset(sx, 0f), end = androidx.compose.ui.geometry.Offset(sx + w, h),
+                    tileMode = androidx.compose.ui.graphics.TileMode.Mirror,
+                ),
+                cornerRadius = r,
+            )
+        }
+        drawContent()
+        val sw = maxOf((if (row) 1.6 else 2.5).dp.toPx(), minOf(w, h) * 0.012f)
+        if (glint) {
+            // éclat qui balaie la pochette en diagonale, puis une pause
+            val p = (g * 1.6f - 0.3f)
+            if (p in -0.3f..1.3f) {
+                val cx = p * (w + h)
+                drawRoundRect(
+                    androidx.compose.ui.graphics.Brush.linearGradient(
+                        0f to Color.Transparent, 0.42f to Color.Transparent,
+                        0.5f to Color.White.copy(alpha = 0.32f),
+                        0.58f to Color.Transparent, 1f to Color.Transparent,
+                        start = androidx.compose.ui.geometry.Offset(cx - h, 0f), end = androidx.compose.ui.geometry.Offset(cx, h),
+                    ),
+                    cornerRadius = r,
+                )
+            }
+            // voile irisé très léger
+            drawRoundRect(androidx.compose.ui.graphics.Brush.linearGradient(listOf(DiaA.copy(alpha = 0.10f), Color.Transparent, DiaB.copy(alpha = 0.10f)), start = androidx.compose.ui.geometry.Offset.Zero, end = androidx.compose.ui.geometry.Offset(w, h)), cornerRadius = r)
+        }
         drawRoundRect(DiaA.copy(alpha = 0.25f + 0.15f * kotlin.math.sin(k * 6.283f)), cornerRadius = r, style = androidx.compose.ui.graphics.drawscope.Stroke(sw * 3f))
         drawRoundRect(brush, topLeft = androidx.compose.ui.geometry.Offset(sw / 2, sw / 2), size = androidx.compose.ui.geometry.Size(w - sw, h - sw), cornerRadius = r, style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
-        // petit éclat qui scintille en haut à droite
-        val a = (kotlin.math.sin(k * 6.283f * 2f) * 0.5f + 0.5f)
-        val c = androidx.compose.ui.geometry.Offset(w - sw * 2.2f, sw * 2.2f)
-        val len = sw * 2.4f * (0.6f + a * 0.6f)
-        drawLine(Color.White.copy(alpha = a), c.copy(x = c.x - len), c.copy(x = c.x + len), sw * 0.7f)
-        drawLine(Color.White.copy(alpha = a), c.copy(y = c.y - len), c.copy(y = c.y + len), sw * 0.7f)
+        // étincelles qui scintillent
+        val spots = if (glint) listOf(0.86f to 0.12f, 0.14f to 0.80f, 0.70f to 0.88f, 0.30f to 0.18f) else listOf(1f to 0f)
+        spots.forEachIndexed { i, (fx, fy) ->
+            val a = (kotlin.math.sin((k * 2f + i * 0.37f) * 6.283f) * 0.5f + 0.5f)
+            val c = if (glint) androidx.compose.ui.geometry.Offset(w * fx, h * fy)
+                    else androidx.compose.ui.geometry.Offset(w - sw * 2.4f - (if (row) h * 0.15f else 0f), sw * 2.4f + (if (row) h * 0.12f else 0f))
+            val base = if (glint) minOf(w, h) * 0.035f else sw * 2.4f
+            val len = base * (0.5f + a * 0.7f)
+            val col = Color.White.copy(alpha = a)
+            drawLine(col, c.copy(x = c.x - len), c.copy(x = c.x + len), sw * 0.7f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            drawLine(col, c.copy(y = c.y - len), c.copy(y = c.y + len), sw * 0.7f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            if (glint) drawCircle(col.copy(alpha = a * 0.35f), len * 0.45f, c)
+        }
     }
 }
 

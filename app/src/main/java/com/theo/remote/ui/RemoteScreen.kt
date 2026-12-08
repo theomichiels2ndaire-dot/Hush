@@ -643,7 +643,8 @@ private fun MiniPlayer(s: Player.State, backdrop: Backdrop, onOpen: () -> Unit) 
             Cover(
                 bitmap = t.art, radius = 8.dp,
                 // on retient où est la pochette du mini-lecteur : le lecteur part d'ici en s'ouvrant
-                modifier = Modifier.size(48.dp).onGloballyPositioned { CoverAnchor.mini = it.boundsInWindow() },
+                modifier = Modifier.size(48.dp).onGloballyPositioned { CoverAnchor.mini = it.boundsInWindow() }
+                    .diamondFrame(t.title, t.artist, 8.dp, glint = true),
             )
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
