@@ -55,6 +55,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import kotlin.math.abs
 import android.content.Context
 import android.media.AudioManager
@@ -869,26 +870,12 @@ private fun SwipeableCover(s: Player.State, onTap: () -> Unit = {}) {
         bigHeartAlpha.animateTo(0f, tween(260))
     }
 
-    // changement de son en douceur (option) : quand le son change tout seul ou par un bouton,
-    // la nouvelle pochette arrive en glissant depuis la droite (comme quand on la balaie soi-même)
-    var selfSwipe by remember { mutableStateOf(false) }
-    // (le titre seul : l'aperçu du son suivant puis le vrai son de Spotify ne font plus glisser la pochette deux fois)
-    val trackKey = t?.title?.let { com.theo.remote.QueueLogic.norm(it) }
-    var lastTrackKey by remember { mutableStateOf(trackKey) }
-    LaunchedEffect(trackKey) {
-        if (trackKey == null || trackKey == lastTrackKey) return@LaunchedEffect
-        val first = lastTrackKey == null
-        lastTrackKey = trackKey
-        if (first || selfSwipe || !flags.smoothChange || flags.eco) { selfSwipe = false; return@LaunchedEffect }
-        // plus court et plus vif qu'avant : la pochette suit le son au lieu d'arriver après lui
-        offset.snapTo(width * 0.18f)
-        offset.animateTo(0f, spring(dampingRatio = 0.9f, stiffness = 650f))
-    }
     // pochettes en pile : la carte d'après (et celle d'avant)
     val (nextModel, prevModel) = rememberStackModels(s)
     val stackAllowed = flags.coverStack && !flags.eco
-    // après un glissement, la carte arrivée devant reste affichée jusqu'à ce que Spotify ait changé de son
-    // (seulement à la place de l'ancienne pochette : la nouvelle de Spotify arrive en fondu par-dessus, sans retour en arrière)
+    val stackNow = androidx.compose.runtime.rememberUpdatedState(Triple(stackAllowed, nextModel, prevModel))
+    // après un changement, la carte arrivée devant reste affichée jusqu'à ce que Spotify envoie la nouvelle pochette
+    // (seulement à la place de l'ancienne pochette : la nouvelle de Spotify arrive par-dessus, sans retour en arrière)
     var pendingFront by remember { mutableStateOf<Any?>(null) }
     var coveredArt by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     LaunchedEffect(t?.art) {
@@ -899,7 +886,77 @@ private fun SwipeableCover(s: Player.State, onTap: () -> Unit = {}) {
         }
     }
     LaunchedEffect(pendingFront) { if (pendingFront != null) { kotlinx.coroutines.delay(3500); pendingFront = null; coveredArt = null } }
-    val stackNow = androidx.compose.runtime.rememberUpdatedState(Triple(stackAllowed, nextModel, prevModel))
+
+    // la pile qui bouge quand le son change (bouton, fin du son, autre appli) :
+    // suivant = l'ancienne pochette part à gauche, la carte d'après vient devant ;
+    // précédent = la carte d'avant arrive de la gauche, l'ancienne recule et devient la carte d'après.
+    val frontIn = remember { Animatable(1f) }
+    var enterDir by remember { mutableIntStateOf(0) }
+    val ghostAnim = remember { Animatable(0f) }
+    var ghostArt by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var ghostDir by remember { mutableIntStateOf(0) }
+    // la carte d'après : rangée derrière (0) ou sortie sur le côté (1)
+    val peek = remember { Animatable(1f) }
+    fun emergePeek(stale: Any?) = scope.launch {
+        kotlinx.coroutines.withTimeoutOrNull(1500) {
+            androidx.compose.runtime.snapshotFlow { stackNow.value.second }.first { it != null && it != stale }
+        }
+        peek.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = 240f))
+    }
+    // ce qu'on montrait pour le son en cours : sa clé, sa pochette, la carte d'après, la carte d'avant
+    val shown = remember { arrayOfNulls<Any?>(4) }
+
+    var selfSwipe by remember { mutableStateOf(false) }
+    // (le titre seul : l'aperçu du son suivant puis le vrai son de Spotify ne font plus bouger la pochette deux fois)
+    val trackKey = t?.title?.let { com.theo.remote.QueueLogic.norm(it) }
+    var lastTrackKey by remember { mutableStateOf(trackKey) }
+    androidx.compose.runtime.SideEffect {
+        if (trackKey != null && trackKey == lastTrackKey) {
+            if (shown[0] != trackKey) { shown[0] = trackKey; shown[1] = t?.art }
+            else if (t?.art != null) shown[1] = t.art
+            shown[2] = nextModel; shown[3] = prevModel
+        }
+    }
+    LaunchedEffect(trackKey) {
+        if (trackKey == null || trackKey == lastTrackKey) return@LaunchedEffect
+        val first = lastTrackKey == null
+        val oldKey = lastTrackKey
+        lastTrackKey = trackKey
+        if (first || selfSwipe || !flags.smoothChange || flags.eco) { selfSwipe = false; return@LaunchedEffect }
+        val turning = flags.rewards && (com.theo.remote.Rewards.isOn("cover:vinyl") || com.theo.remote.Rewards.isOn("cover:disc"))
+        if (!stackAllowed || turning) {
+            // sans la pile : la nouvelle pochette arrive en glissant un peu depuis la droite
+            offset.snapTo(width * 0.18f)
+            offset.animateTo(0f, spring(dampingRatio = 0.9f, stiffness = 650f))
+            return@LaunchedEffect
+        }
+        val now = android.os.SystemClock.elapsedRealtime()
+        val dir = if (Player.lastPrevAt > Player.lastNextAt && now - Player.lastPrevAt < 6000) -1 else 1
+        val same = shown[0] == oldKey
+        val oldArt = if (same) shown[1] as? android.graphics.Bitmap else null
+        val expected = if (same) (if (dir > 0) shown[2] else shown[3]) else null
+        val oldNext = if (same) shown[2] else null
+        // la pochette de Spotify n'est pas encore là : la carte attendue est posée devant en attendant
+        if (expected != null && (t?.art == null || t.art === oldArt)) { coveredArt = oldArt; pendingFront = expected }
+        offset.snapTo(0f)
+        enterDir = dir; ghostDir = dir; ghostArt = oldArt
+        peek.snapTo(0f); ghostAnim.snapTo(0f); frontIn.snapTo(0f)
+        val g = launch { ghostAnim.animateTo(1f, tween(if (dir > 0) 360 else 440, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
+        if (dir > 0) frontIn.animateTo(1f, spring(dampingRatio = 0.8f, stiffness = 260f))
+        else frontIn.animateTo(1f, tween(440, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+        g.join()
+        if (dir > 0) {
+            ghostArt = null; ghostDir = 0; enterDir = 0
+            emergePeek(expected)
+        } else {
+            // l'ancienne pochette est maintenant la carte d'après : on attend que la file le sache, puis on passe le relais
+            kotlinx.coroutines.withTimeoutOrNull(1500) {
+                androidx.compose.runtime.snapshotFlow { stackNow.value.second }.first { it != null && it != oldNext }
+            }
+            peek.snapTo(1f)
+            ghostArt = null; ghostDir = 0; enterDir = 0
+        }
+    }
     fun pulse(): Float = when {
         !pulseOn -> 1f
         live -> 1f + beat * 0.045f
@@ -957,19 +1014,24 @@ private fun SwipeableCover(s: Player.State, onTap: () -> Unit = {}) {
                                     offset.animateTo(-w * 1.15f, tween(200))
                                     coveredArt = oldArt
                                     pendingFront = front
+                                    peek.snapTo(0f)
                                     offset.snapTo(0f)
+                                    emergePeek(front)
                                     if (Player.state.value.track?.title == before) com.theo.remote.NextPreview.show()
                                 }
                                 (offset.value > w * 0.28f || (v > 1100f && offset.value > 24f)) && stackNow.value.first && stackNow.value.third != null -> {
                                     haptic()
                                     selfSwipe = true
                                     val front = stackNow.value.third
+                                    val staleNext = stackNow.value.second
                                     val oldArt = Player.state.value.track?.art
                                     Player.previous()
                                     offset.animateTo(w * 1.15f, tween(200))
                                     coveredArt = oldArt
                                     pendingFront = front
+                                    peek.snapTo(0f)
                                     offset.snapTo(0f)
+                                    emergePeek(staleNext)
                                 }
                                 offset.value < -w * 0.28f || (v < -1100f && offset.value < -24f) -> {
                                     haptic()
@@ -1069,10 +1131,25 @@ private fun SwipeableCover(s: Player.State, onTap: () -> Unit = {}) {
                 Cover(model = prevModel, radius = radius, modifier = Modifier.card(k, -1f).graphicsLayer { alpha = k.coerceIn(0f, 1f) })
             }
             if (nextModel != null && prog <= 0f) {
-                Cover(model = nextModel, radius = radius, modifier = Modifier.card((-prog).coerceIn(0f, 1f), 1f))
+                val k = (-prog).coerceIn(0f, 1f)
+                Cover(model = nextModel, radius = radius, modifier = Modifier.fillMaxSize().graphicsLayer {
+                    // peek : 0 = cachée pile derrière la pochette, 1 = qui dépasse sur le côté
+                    val pv = peek.value
+                    val rest = 0.86f
+                    val sc = (rest + (1f - rest) * k) * coverScale
+                    scaleX = sc; scaleY = sc
+                    translationX = (1f - k) * w * 0.13f * pv
+                    rotationZ = (1f - k) * 4f * pv
+                    alpha = (pv * 1.4f).coerceIn(0f, 1f)
+                }.drawWithContent {
+                    drawContent()
+                    drawRoundRect(Color.Black.copy(alpha = 0.5f * (1f - k)), cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius.toPx()))
+                })
             }
+            // précédent : l'ancienne pochette recule derrière, à la place de la carte d'après
+            ghostArt?.takeIf { ghostDir < 0 }?.let { ga -> GhostCard(ga, radius, -1, w, coverScale) { ghostAnim.value } }
         }
-        Crossfade(t?.art, animationSpec = SongChange.spec(), label = "art") { art ->
+        Crossfade(t?.art, animationSpec = if (stackOn) androidx.compose.animation.core.snap() else SongChange.spec(), label = "art") { art ->
             Box(Modifier.fillMaxSize()) {
             val cover = pendingFront?.takeIf { art == null || art === coveredArt }
             Cover(
@@ -1083,12 +1160,20 @@ private fun SwipeableCover(s: Player.State, onTap: () -> Unit = {}) {
                     .fillMaxSize()
                     .graphicsLayer {
                         val p = (offset.value / width).coerceIn(-1.5f, 1.5f)
-                        translationX = offset.value
-                        rotationZ = p * 5f + if (vinyl) spin.value else 0f
+                        // entrée de la pile : depuis la place de la carte d'après (suivant) ou depuis la gauche (précédent)
+                        val e = 1f - frontIn.value
+                        val ed = enterDir
+                        translationX = offset.value + when { ed > 0 -> e * width * 0.13f; ed < 0 -> -e * width * 1.1f; else -> 0f }
+                        rotationZ = p * 5f + (if (vinyl) spin.value else 0f) + when { ed > 0 -> e * 4f; ed < 0 -> -e * 7f; else -> 0f }
                         alpha = 1f - (abs(p) * 0.55f).coerceAtMost(0.7f)
-                        val pk = pulse()
+                        val pk = pulse() * (if (ed > 0) 0.86f + 0.14f * frontIn.value else 1f)
                         scaleX = coverScale * pk
                         scaleY = coverScale * pk
+                    }
+                    .drawWithContent {
+                        drawContent()
+                        val d = if (enterDir > 0) (1f - frontIn.value) * 0.5f else 0f
+                        if (d > 0.004f) drawRoundRect(Color.Black.copy(alpha = d), cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius.toPx()))
                     }
                     // son en diamant : la pochette brille comme une pierre
                     .diamondFrame(t?.title, t?.artist, radius, glint = true)
@@ -1141,6 +1226,8 @@ private fun SwipeableCover(s: Player.State, onTap: () -> Unit = {}) {
             }
             }
         }
+        // suivant : l'ancienne pochette part à gauche, par-dessus la nouvelle qui arrive
+        if (stackOn) ghostArt?.takeIf { ghostDir > 0 }?.let { ga -> GhostCard(ga, radius, 1, width.toFloat(), coverScale) { ghostAnim.value } }
         }
         // bulle « -10 s / +10 s » du double-tap sur un côté
         if (seekAlpha.value > 0f && seekFlash != 0) {
@@ -1165,6 +1252,34 @@ private fun SwipeableCover(s: Player.State, onTap: () -> Unit = {}) {
     }
 }
 
+
+/**
+ * L'ancienne pochette pendant un changement de son (pile) :
+ * dir > 0 = elle part à gauche en tournant ; dir < 0 = elle recule à la place de la carte d'après.
+ */
+@Composable
+private fun GhostCard(art: android.graphics.Bitmap, radius: androidx.compose.ui.unit.Dp, dir: Int, w: Float, coverScale: Float, progress: () -> Float) {
+    Cover(
+        bitmap = art, radius = radius,
+        modifier = Modifier.fillMaxSize().graphicsLayer {
+            val g = progress()
+            if (dir > 0) {
+                translationX = -g * w * 1.15f
+                rotationZ = -g * 7f
+                alpha = 1f - g * 0.6f
+                scaleX = coverScale; scaleY = coverScale
+            } else {
+                val sc = (1f - 0.14f * g) * coverScale
+                scaleX = sc; scaleY = sc
+                translationX = g * w * 0.13f
+                rotationZ = g * 4f
+            }
+        }.drawWithContent {
+            drawContent()
+            if (dir < 0) drawRoundRect(Color.Black.copy(alpha = 0.5f * progress()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius.toPx()))
+        },
+    )
+}
 
 @Composable
 fun ToggleChip(label: String, on: Boolean, onClick: () -> Unit) {
