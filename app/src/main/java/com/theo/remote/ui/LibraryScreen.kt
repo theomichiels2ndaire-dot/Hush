@@ -231,6 +231,9 @@ fun LibraryScreen(s: Player.State, onOpen: (MusicApi.Playlist) -> Unit) {
     // nouvelle playlist (le « + » est en haut dans la refonte, à côté des dossiers sinon)
     var creating by remember { mutableStateOf(false) }
     val pinIds by com.theo.remote.PlaylistPins.ids.collectAsState()
+    // nombre de sons en diamant (la playlist « Diamants » apparaît dès le premier)
+    val ratingsLib by com.theo.remote.Ratings.items.collectAsState()
+    val diaN = remember(ratingsLib) { com.theo.remote.DiamondList.count() }
     LaunchedEffect(Unit) { NavEvents.reselect.collect { if (it == "Library") libList.animateScrollToItem(0) } }
     val libScrolled by remember { androidx.compose.runtime.derivedStateOf { libList.firstVisibleItemIndex > 0 || libList.firstVisibleItemScrollOffset > 140 } }
     if (libFlags.refonte) CollapsingTitle("Bibliothèque", "Library", libScrolled)
@@ -400,8 +403,6 @@ fun LibraryScreen(s: Player.State, onOpen: (MusicApi.Playlist) -> Unit) {
             // grille 2 colonnes
             // refonte : « Titres likés » est la première tuile de la grille
             val sorted = list.distinctBy { it.id }.let { l -> l.filter { it.id in pinIds }.sortedBy { pinIds.indexOf(it.id) } + l.filter { it.id !in pinIds } }
-            val ratingsLib by com.theo.remote.Ratings.items.collectAsState()
-            val diaN = remember(ratingsLib) { com.theo.remote.DiamondList.count() }
             val top = folderSel == null || !libFlags.folders
             // « Diamants » juste après Titres likés, dès qu'un son est en diamant
             val dia = if (top && diaN > 0) listOf(diamondsPlaylist(diaN)) else emptyList()
