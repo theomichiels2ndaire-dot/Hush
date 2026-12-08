@@ -92,7 +92,7 @@ object MusicApi {
     suspend fun findAlbum(title: String, artist: String): Album? = withContext(Dispatchers.IO) { SpotifyApi.findAlbum(title, artist) }
 
     suspend fun artistPage(artist: Artist): ArtistPage = withContext(Dispatchers.IO) {
-        artistCache[artist.id] ?: SpotifyApi.artistPage(artist).also { artistCache[artist.id] = it }
+        artistCache[artist.id] ?: SpotifyApi.artistPage(artist).also { if (it.albums.isNotEmpty()) artistCache[artist.id] = it }
     }
 
     suspend fun albumPage(album: Album): AlbumPage = withContext(Dispatchers.IO) {

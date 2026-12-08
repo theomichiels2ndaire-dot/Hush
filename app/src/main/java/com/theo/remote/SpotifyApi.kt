@@ -176,14 +176,22 @@ object SpotifyApi {
     /** Toute une partie de la discographie (album, single, compilation, appears_on), page après page. */
     private suspend fun artistAlbums(id: String, group: String, maxPages: Int = 8): List<MusicApi.Album> {
         val out = ArrayList<MusicApi.Album>()
-        var url: String? = "/artists/$id/albums?include_groups=$group&limit=50&market=from_token"
+        // Spotify a baissé certaines limites sans prévenir : on essaie 50, puis 20, puis 10 par page
+        var limit = 0
+        var first: JSONObject? = null
+        for (l in intArrayOf(50, 20, 10)) {
+            val r = runCatching { get("/artists/$id/albums?include_groups=$group&limit=$l") }
+            if (r.isSuccess) { first = r.getOrNull(); limit = l; break }
+            Player.log("Discographie ($group, $l par page) : ${r.exceptionOrNull()?.message}")
+        }
+        var j: JSONObject? = first
         var pages = 0
-        while (url != null && pages < maxPages) {
-            val j = runCatching { get(url) }.getOrNull() ?: break
+        while (j != null && pages < maxPages * (50 / limit.coerceAtLeast(10))) {
             val a = j.optJSONArray("items") ?: JSONArray()
             (0 until a.length()).mapNotNullTo(out) { a.optJSONObject(it)?.let(::albumFrom) }
-            url = j.optString("next").takeIf { it.isNotBlank() && it != "null" }
+            val next = j.optString("next").takeIf { it.isNotBlank() && it != "null" } ?: break
             pages++
+            j = runCatching { get(next) }.onFailure { Player.log("Discographie ($group) : ${it.message}") }.getOrNull()
         }
         // mêmes sorties en double (versions explicites / propres) : on garde la plus récente
         return out.distinctBy { it.title.lowercase().trim() + "|" + it.type }.sortedByDescending { it.releaseDate ?: it.year ?: "" }
@@ -192,11 +200,14 @@ object SpotifyApi {
     suspend fun artistPage(artist: MusicApi.Artist): MusicApi.ArtistPage = kotlinx.coroutines.coroutineScope {
         val id = artist.id
         val tracks = async { artistTracks(artist.name).filter { t -> t.artists.any { it.equals(artist.name, true) } }.ifEmpty { artistTracks(artist.name) } }
-        val albums = async { artistAlbums(id, "album") }
-        // Spotify range les EP avec les singles : 4 titres ou plus = EP
-        val singles = async { artistAlbums(id, "single").map { it.copy(type = if (it.count >= 4) "EP" else "SINGLE") } }
-        val comps = async { artistAlbums(id, "compilation", maxPages = 2).map { it.copy(type = "COMPILATION") } }
-        val appears = async { artistAlbums(id, "appears_on", maxPages = 2) }
+        val disc = async {
+            val al = artistAlbums(id, "album")
+            // Spotify range les EP avec les singles : 4 titres ou plus = EP
+            val si = artistAlbums(id, "single").map { it.copy(type = if (it.count >= 4) "EP" else "SINGLE") }
+            val co = artistAlbums(id, "compilation", maxPages = 2).map { it.copy(type = "COMPILATION") }
+            val ap = artistAlbums(id, "appears_on", maxPages = 2)
+            listOf(al, si, co, ap)
+        }
         val info = async { runCatching { get("/artists/$id") }.getOrNull() }
         val pls = async {
             runCatching {
@@ -210,9 +221,9 @@ object SpotifyApi {
         MusicApi.ArtistPage(
             artist = if (artist.pictureUrl == null && picture != null) artist.copy(pictureUrl = picture) else artist,
             topTracks = tracks.await(),
-            albums = (albums.await() + singles.await()).sortedByDescending { it.releaseDate ?: it.year ?: "" },
-            compilations = comps.await(),
-            appearsOn = appears.await(),
+            albums = (disc.await()[0] + disc.await()[1]).sortedByDescending { it.releaseDate ?: it.year ?: "" },
+            compilations = disc.await()[2],
+            appearsOn = disc.await()[3],
             playlists = pls.await(),
             genres = genres,
         )
