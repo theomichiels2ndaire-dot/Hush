@@ -112,6 +112,7 @@ object MusicApi {
     suspend fun addToPlaylist(id: String, trackIds: List<String>, checkExisting: Boolean = true) =
         withContext(Dispatchers.IO) { SpotifyApi.addToPlaylist(id, trackIds, checkExisting) }
     suspend fun clearPlaylist(id: String) = withContext(Dispatchers.IO) { SpotifyApi.clearPlaylist(id) }
+    suspend fun insertTracks(id: String, trackIds: List<String>, position: Int?) = withContext(Dispatchers.IO) { SpotifyApi.insertTracks(id, trackIds, position) }
     suspend fun removeFromPlaylist(id: String, tracks: List<Result>) = withContext(Dispatchers.IO) { SpotifyApi.removeFromPlaylist(id, tracks) }
 
     /** Pochette en plus grand (Spotify donne déjà la grande en premier). */

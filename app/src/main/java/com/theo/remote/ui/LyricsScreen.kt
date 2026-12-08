@@ -70,6 +70,7 @@ import com.theo.remote.Player
 fun LyricsScreen(s: Player.State, onQueue: (() -> Unit)? = null, onClose: () -> Unit) {
     val t = s.track
     val pos = rememberLivePosition(s)
+    val live = rememberLiveReader(s)
     val likes by History.likes.collectAsState()
     val liked = t != null && likes.contains(History.keyOf(t.title, t.artist))
 
@@ -178,7 +179,7 @@ fun LyricsScreen(s: Player.State, onQueue: (() -> Unit)? = null, onClose: () -> 
                 when {
                     loading -> Box(Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 40.dp)) { SkeletonLines(6) }
                     l == null || l.isEmpty -> Message("Pas de paroles trouvées pour ce son.")
-                    l.synced != null -> SyncedLyrics(l.synced, pos, translated, onSave = if (features.quotes && t != null) { line: Lyrics.Line -> com.theo.remote.LyricQuotes.add(line.text, t.title, t.artist, line.timeMs) } else null)
+                    l.synced != null -> SyncedLyrics(l.synced, pos, translated, onSave = if (features.quotes && t != null) { line: Lyrics.Line -> com.theo.remote.LyricQuotes.add(line.text, t.title, t.artist, line.timeMs) } else null, live = live)
                     else -> PlainLyrics(l.plain.orEmpty(), translated)
                 }
             }
@@ -245,8 +246,9 @@ private fun Message(text: String) {
 private fun SyncedLyrics(
     lines: List<Lyrics.Line>, pos: Long, translated: List<String>? = null, onSave: ((Lyrics.Line) -> Unit)? = null,
     fontSize: Int = 34, pad: PaddingValues = PaddingValues(start = 28.dp, end = 28.dp, top = 40.dp, bottom = 320.dp), dismissOnTop: Boolean = true,
-    centered: Boolean = false,
+    centered: Boolean = false, live: (() -> Long)? = null,
 ) {
+    val karaoke = com.theo.remote.Features.flags.collectAsState().value.karaoke && live != null
     // petite avance pour que la ligne s'allume pile quand elle est chantée
     val raw = lines.indexOfLast { it.timeMs <= pos + 250 }
     // anti-yoyo : une petite correction de position vers l'arrière ne fait pas remonter la ligne
@@ -304,7 +306,15 @@ private fun SyncedLyrics(
                     .clip(RoundedCornerShape(8.dp))
                     .bounceClick(pressedScale = 0.96f, onLongClick = onSave?.let { f -> { if (line.text.isNotBlank()) f(line) } }) { Player.seekTo(line.timeMs) },
             ) {
-                Text(
+                if (karaoke && d == 0 && line.text.isNotBlank()) {
+                    // karaoké : la ligne se remplit de gauche à droite pendant qu'elle est chantée
+                    val nextAt = lines.getOrNull(i + 1)?.timeMs ?: (line.timeMs + 5000)
+                    val sung = (line.text.length * 115L + 900L).coerceAtLeast(1500L)
+                    KaraokeText(
+                        line.text, line.timeMs, minOf(nextAt - 120, line.timeMs + sung), live!!,
+                        fontSize, if (refonteL) FontWeight.ExtraBold else FontWeight.Black, centered,
+                    )
+                } else Text(
                     line.text.ifBlank { "♪" }, color = color, fontSize = fontSize.sp, lineHeight = (fontSize * 1.15f).sp, fontWeight = if (refonteL) FontWeight.ExtraBold else FontWeight.Black,
                     textAlign = if (centered) androidx.compose.ui.text.style.TextAlign.Center else null,
                     modifier = if (centered) Modifier.fillMaxWidth() else Modifier,
@@ -348,6 +358,7 @@ private fun PlainLyrics(text: String, translated: List<String>? = null) {
 fun InlineLyrics(s: Player.State, modifier: Modifier = Modifier, fontSize: Int = 26, centered: Boolean = false) {
     val t = s.track
     val pos = rememberLivePosition(s)
+    val live = rememberLiveReader(s)
     var lyrics by remember(t?.title, t?.artist) { mutableStateOf<Lyrics.Result?>(null) }
     var loading by remember(t?.title, t?.artist) { mutableStateOf(true) }
     LaunchedEffect(t?.title, t?.artist) {
@@ -383,9 +394,77 @@ fun InlineLyrics(s: Player.State, modifier: Modifier = Modifier, fontSize: Int =
                 // centré : de la marge en haut et en bas pour que même la 1re et la dernière ligne puissent venir au milieu
                 pad = if (centered) PaddingValues(start = 4.dp, end = 4.dp, top = 220.dp, bottom = 260.dp)
                 else PaddingValues(start = 4.dp, end = 4.dp, top = 24.dp, bottom = 160.dp),
-                dismissOnTop = false, centered = centered,
+                dismissOnTop = false, centered = centered, live = live,
             )
             else -> PlainLyrics(l.plain.orEmpty())
         }
+    }
+}
+
+/** La position du son, lue au moment où on la demande (à chaque image pour le karaoké). */
+@Composable
+private fun rememberLiveReader(s: Player.State): () -> Long {
+    val now = androidx.compose.runtime.rememberUpdatedState(s)
+    return remember { { now.value.livePosition(android.os.SystemClock.elapsedRealtime()) } }
+}
+
+/**
+ * Une ligne en karaoké : en gris clair dessous, en blanc par-dessus, révélée de gauche à droite
+ * (ligne après ligne quand elle passe à la ligne), avec un bord adouci.
+ */
+@Composable
+private fun KaraokeText(
+    text: String, startMs: Long, endMs: Long, live: () -> Long,
+    fontSize: Int, weight: FontWeight, centered: Boolean,
+) {
+    var layout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
+    val frame = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    LaunchedEffect(Unit) { while (true) androidx.compose.runtime.withFrameMillis { frame.longValue = it } }
+    val edge = with(androidx.compose.ui.platform.LocalDensity.current) { 26.dp.toPx() }
+    val align = if (centered) androidx.compose.ui.text.style.TextAlign.Center else null
+    val base = if (centered) Modifier.fillMaxWidth() else Modifier
+    Box {
+        Text(text, color = Color.White.copy(alpha = 0.36f), fontSize = fontSize.sp, lineHeight = (fontSize * 1.15f).sp, fontWeight = weight, textAlign = align, modifier = base)
+        Text(
+            text, color = Color.White, fontSize = fontSize.sp, lineHeight = (fontSize * 1.15f).sp, fontWeight = weight, textAlign = align,
+            onTextLayout = { layout = it },
+            modifier = base
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    frame.longValue // redessine à chaque image
+                    drawContent()
+                    val lay = layout ?: return@drawWithContent
+                    val span = (endMs - startMs).coerceAtLeast(300L).toFloat()
+                    val f = ((live() + 120L - startMs) / span).coerceIn(0f, 1f)
+                    if (f >= 1f) return@drawWithContent
+                    var total = 0f
+                    for (i in 0 until lay.lineCount) total += lay.getLineRight(i) - lay.getLineLeft(i)
+                    var left = f * total
+                    var cut = false
+                    for (i in 0 until lay.lineCount) {
+                        val l = lay.getLineLeft(i); val r = lay.getLineRight(i)
+                        val top = lay.getLineTop(i); val bottom = lay.getLineBottom(i)
+                        val h = bottom - top
+                        if (cut) {
+                            drawRect(Color.Black, topLeft = androidx.compose.ui.geometry.Offset(0f, top), size = androidx.compose.ui.geometry.Size(size.width, h), blendMode = BlendMode.DstOut)
+                            continue
+                        }
+                        val lw = r - l
+                        if (left >= lw) { left -= lw; continue }
+                        val x = l + left
+                        cut = true
+                        drawRect(
+                            Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), startX = x - edge / 2f, endX = x + edge / 2f),
+                            topLeft = androidx.compose.ui.geometry.Offset(x - edge / 2f, top), size = androidx.compose.ui.geometry.Size(edge, h),
+                            blendMode = BlendMode.DstOut,
+                        )
+                        drawRect(
+                            Color.Black, topLeft = androidx.compose.ui.geometry.Offset(x + edge / 2f, top),
+                            size = androidx.compose.ui.geometry.Size((size.width - x - edge / 2f).coerceAtLeast(0f) + 2f, h),
+                            blendMode = BlendMode.DstOut,
+                        )
+                    }
+                },
+        )
     }
 }

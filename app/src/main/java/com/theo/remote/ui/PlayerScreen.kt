@@ -884,6 +884,22 @@ private fun SwipeableCover(s: Player.State, onTap: () -> Unit = {}) {
         offset.snapTo(width * 0.18f)
         offset.animateTo(0f, spring(dampingRatio = 0.9f, stiffness = 650f))
     }
+    // pochettes en pile : la carte d'après (et celle d'avant)
+    val (nextModel, prevModel) = rememberStackModels(s)
+    val stackAllowed = flags.coverStack && !flags.eco
+    // après un glissement, la carte arrivée devant reste affichée jusqu'à ce que Spotify ait changé de son
+    // (seulement à la place de l'ancienne pochette : la nouvelle de Spotify arrive en fondu par-dessus, sans retour en arrière)
+    var pendingFront by remember { mutableStateOf<Any?>(null) }
+    var coveredArt by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    LaunchedEffect(t?.art) {
+        val a = t?.art
+        if (pendingFront != null && a != null && a !== coveredArt) {
+            kotlinx.coroutines.delay(700)
+            pendingFront = null; coveredArt = null
+        }
+    }
+    LaunchedEffect(pendingFront) { if (pendingFront != null) { kotlinx.coroutines.delay(3500); pendingFront = null; coveredArt = null } }
+    val stackNow = androidx.compose.runtime.rememberUpdatedState(Triple(stackAllowed, nextModel, prevModel))
     fun pulse(): Float = when {
         !pulseOn -> 1f
         live -> 1f + beat * 0.045f
@@ -930,6 +946,31 @@ private fun SwipeableCover(s: Player.State, onTap: () -> Unit = {}) {
                         val w = width.toFloat()
                         scope.launch {
                             when {
+                                (offset.value < -w * 0.28f || (v < -1100f && offset.value < -24f)) && stackNow.value.first && stackNow.value.second != null -> {
+                                    // pile : la pochette part à gauche, la carte d'après finit d'arriver devant
+                                    haptic()
+                                    selfSwipe = true
+                                    val before = Player.state.value.track?.title
+                                    val front = stackNow.value.second
+                                    val oldArt = Player.state.value.track?.art
+                                    Player.next(showPreview = false)
+                                    offset.animateTo(-w * 1.15f, tween(200))
+                                    coveredArt = oldArt
+                                    pendingFront = front
+                                    offset.snapTo(0f)
+                                    if (Player.state.value.track?.title == before) com.theo.remote.NextPreview.show()
+                                }
+                                (offset.value > w * 0.28f || (v > 1100f && offset.value > 24f)) && stackNow.value.first && stackNow.value.third != null -> {
+                                    haptic()
+                                    selfSwipe = true
+                                    val front = stackNow.value.third
+                                    val oldArt = Player.state.value.track?.art
+                                    Player.previous()
+                                    offset.animateTo(w * 1.15f, tween(200))
+                                    coveredArt = oldArt
+                                    pendingFront = front
+                                    offset.snapTo(0f)
+                                }
                                 offset.value < -w * 0.28f || (v < -1100f && offset.value < -24f) -> {
                                     haptic()
                                     selfSwipe = true
@@ -1005,10 +1046,38 @@ private fun SwipeableCover(s: Player.State, onTap: () -> Unit = {}) {
             val tr = t
             if (flags.videoCovers && !flags.eco && tr != null) value = com.theo.remote.VideoCovers.get(tr.title, tr.artist, tr.album)
         }
+        // pochettes en pile : la carte d'après dépasse derrière, à droite, un peu de travers ;
+        // elle grossit et vient au centre quand on fait glisser la pochette vers la gauche.
+        // La carte d'avant arrive de la gauche quand on glisse vers la droite.
+        val stackOn = stackAllowed && !vinyl
+        if (stackOn) {
+            val w = width.toFloat()
+            fun Modifier.card(k: Float, side: Float): Modifier = this.fillMaxSize().graphicsLayer {
+                val rest = 0.86f
+                val sc = (rest + (1f - rest) * k) * coverScale
+                scaleX = sc; scaleY = sc
+                translationX = side * (1f - k) * w * 0.13f
+                rotationZ = side * (1f - k) * 4f
+            }.drawWithContent {
+                drawContent()
+                // derrière : plus sombre, s'éclaircit en venant devant
+                drawRoundRect(Color.Black.copy(alpha = 0.5f * (1f - k)), cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius.toPx()))
+            }
+            val prog = (offset.value / w.coerceAtLeast(1f)).coerceIn(-1f, 1f)
+            if (prevModel != null && prog > 0f) {
+                val k = prog
+                Cover(model = prevModel, radius = radius, modifier = Modifier.card(k, -1f).graphicsLayer { alpha = k.coerceIn(0f, 1f) })
+            }
+            if (nextModel != null && prog <= 0f) {
+                Cover(model = nextModel, radius = radius, modifier = Modifier.card((-prog).coerceIn(0f, 1f), 1f))
+            }
+        }
         Crossfade(t?.art, animationSpec = SongChange.spec(), label = "art") { art ->
             Box(Modifier.fillMaxSize()) {
+            val cover = pendingFront?.takeIf { art == null || art === coveredArt }
             Cover(
-                bitmap = art,
+                bitmap = if (cover == null) art else null,
+                model = cover,
                 radius = radius,
                 modifier = Modifier
                     .fillMaxSize()

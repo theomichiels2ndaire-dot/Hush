@@ -181,6 +181,8 @@ class MainActivity : ComponentActivity() {
         // en Wi-Fi : paroles et pochettes gardées pour le hors ligne (au plus toutes les 12 h)
         PlaylistPins.load()
         OfflineCache.maybeRun(this)
+        // tes diamants copiés dans une vraie playlist Spotify (option)
+        DiamondSync.init(this)
         // Revient des réglages ? On re-vérifie la permission et on se rebranche.
         Player.start(this)
         // Spotify endormi : on le réveille en fond tout de suite, pour que le premier son parte sans attente

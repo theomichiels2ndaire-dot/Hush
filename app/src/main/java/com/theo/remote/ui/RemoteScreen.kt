@@ -479,6 +479,8 @@ fun RemoteApp() {
         }
         PlaylistCoverDialog()
         WhereIsItDialog()
+        // un son vient de passer en diamant : explosion d'éclats (par-dessus tout)
+        DiamondMomentHost()
 
         // écoute d'album sans distraction (par-dessus tout)
         FocusAlbumHost(s)

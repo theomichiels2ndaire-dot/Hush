@@ -35,8 +35,15 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import com.theo.remote.Ratings
 import kotlin.math.PI
 import kotlin.math.abs
@@ -300,7 +307,11 @@ fun Modifier.gem(radius: Dp, row: Boolean = false, glint: Boolean = false): Modi
 
 /** Titre d'un son en diamant : le texte prend les feux du diamant, avec un reflet qui passe. */
 fun Modifier.diamondText(title: String?, artist: String?): Modifier = composed {
-    if (!isDiamond(title, artist)) return@composed this
+    if (!isDiamond(title, artist)) this else this.gemText()
+}
+
+/** Le texte prend les feux du diamant (sans condition). */
+fun Modifier.gemText(): Modifier = composed {
     val clock = rememberDiaClock()
     this
         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -340,4 +351,183 @@ fun DiamondArt(radius: Dp, modifier: Modifier) {
     ) {
         DiamondIcon(maxWidth * 0.46f, lit = true)
     }
+}
+
+// ---------------------------------------------------------------- le moment diamant
+
+/** Par-dessus tout : un son vient de passer en diamant, l'écran explose en éclats. */
+@Composable
+fun DiamondMomentHost() {
+    val shot by com.theo.remote.DiamondMoment.shot.collectAsState()
+    val sh = shot ?: return
+    androidx.compose.runtime.key(sh.at) { DiamondMomentView(sh) }
+}
+
+private class Shard(
+    val angle: Float, val speed: Float, val size: Float, val spin: Float, val rot0: Float,
+    val color: Color, val delay: Float, val stretch: Float,
+)
+
+@Composable
+private fun DiamondMomentView(sh: com.theo.remote.DiamondMoment.Shot) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    val clock = rememberDiaClock()
+    val fade = remember { androidx.compose.animation.core.Animatable(0f) }
+    val pop = remember { androidx.compose.animation.core.Animatable(0.25f) }
+    val badge = remember { androidx.compose.animation.core.Animatable(0f) }
+    val words = remember { androidx.compose.animation.core.Animatable(0f) }
+    var leaving by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    fun leave() {
+        if (leaving) return
+        leaving = true
+        scope.launch {
+            fade.animateTo(0f, androidx.compose.animation.core.tween(360))
+            com.theo.remote.DiamondMoment.done()
+        }
+    }
+    LaunchedEffect(Unit) {
+        // vibration : un coup franc, puis de petites tapes qui pétillent comme les éclats
+        if (com.theo.remote.Features.flags.value.haptics) {
+            Haptics.confirm(view)
+            launch {
+                kotlinx.coroutines.delay(130)
+                repeat(5) { i ->
+                    view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                    kotlinx.coroutines.delay(60L + i * 22L)
+                }
+            }
+        }
+        launch { fade.animateTo(1f, androidx.compose.animation.core.tween(160)) }
+        launch { pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.48f, stiffness = 320f)) }
+        launch { kotlinx.coroutines.delay(170); badge.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.42f, stiffness = 420f)) }
+        launch { kotlinx.coroutines.delay(320); words.animateTo(1f, androidx.compose.animation.core.tween(420)) }
+        kotlinx.coroutines.delay(2600)
+        leave()
+    }
+    val shards = remember {
+        val rnd = kotlin.random.Random(sh.at)
+        List(42) {
+            Shard(
+                angle = rnd.nextFloat() * 2f * PI.toFloat(),
+                speed = 0.55f + rnd.nextFloat() * 0.75f,
+                size = 5f + rnd.nextFloat() * 9f,
+                spin = (rnd.nextFloat() - 0.5f) * 9f,
+                rot0 = rnd.nextFloat() * 6.28f,
+                color = Fire[rnd.nextInt(Fire.size)],
+                delay = rnd.nextFloat() * 0.12f,
+                stretch = 1.1f + rnd.nextFloat() * 0.9f,
+            )
+        }
+    }
+    // la pochette : celle du son en cours si c'est lui, sinon celle de la note
+    val st by com.theo.remote.Player.state.collectAsState()
+    val bmp = st.track?.takeIf { it.title == sh.title }?.art
+
+    androidx.compose.foundation.layout.Box(
+        Modifier.fillMaxSize()
+            .graphicsLayer { alpha = fade.value }
+            .pointerTapToDismiss { leave() },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val t = clock.value
+            val w = size.width; val h = size.height
+            val c = Offset(w / 2f, h / 2f - 107.dp.toPx())
+            val maxR = max(w, h) * 0.75f
+            // fond : noir profond et une lueur glacée au centre
+            drawRect(Color.Black.copy(alpha = 0.72f))
+            drawCircle(Brush.radialGradient(listOf(DiaA.copy(alpha = 0.30f), DiaB.copy(alpha = 0.10f), Color.Transparent), center = c, radius = maxR * 0.6f), maxR * 0.6f, c)
+            // rayons de lumière qui tournent lentement
+            val rays = 14
+            for (i in 0 until rays) {
+                val a = i * (2f * PI.toFloat() / rays) + t * 0.25f
+                val len = maxR * (0.55f + 0.15f * sin(t * 2f + i))
+                val end = Offset(c.x + cos(a) * len, c.y + sin(a) * len)
+                drawLine(
+                    Brush.linearGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent), start = c, end = end),
+                    c, end, strokeWidth = 10.dp.toPx() * (0.6f + 0.4f * sin(t * 3f + i * 1.7f).coerceAtLeast(0f)), cap = StrokeCap.Round,
+                )
+            }
+            // deux ondes de choc
+            for ((k, d) in listOf(0f to DiaA, 0.14f to DiaB)) {
+                val q = ((t - k) / 0.8f).coerceIn(0f, 1f)
+                if (q in 0.001f..0.999f) {
+                    val e = 1f - (1f - q).pow(3)
+                    drawCircle(d.copy(alpha = (1f - q) * 0.75f), maxR * 0.7f * e, c, style = Stroke((7.dp.toPx() * (1f - q)).coerceAtLeast(1f)))
+                }
+            }
+            // les éclats : ils partent du centre, ralentissent, retombent un peu et s'éteignent
+            val unit = 1.dp.toPx()
+            shards.forEach { s ->
+                val tt = (t - s.delay).coerceAtLeast(0f)
+                if (tt <= 0f) return@forEach
+                val travel = (1f - kotlin.math.exp(-tt * 2.6f)) * maxR * 0.62f * s.speed
+                val p = Offset(c.x + cos(s.angle) * travel, c.y + sin(s.angle) * travel + 38f * unit * tt * tt)
+                val a = when { tt < 1.5f -> 1f; tt < 2.4f -> 1f - (tt - 1.5f) / 0.9f; else -> 0f }
+                if (a <= 0f) return@forEach
+                val r = s.size * unit
+                val rot = s.rot0 + s.spin * tt
+                fun pt(x: Float, y: Float) = Offset(p.x + x * cos(rot) - y * sin(rot), p.y + x * sin(rot) + y * cos(rot))
+                val path = Path().apply {
+                    val a1 = pt(0f, -r); val a2 = pt(r * 0.62f, 0f); val a3 = pt(0f, r * s.stretch); val a4 = pt(-r * 0.62f, 0f)
+                    moveTo(a1.x, a1.y); lineTo(a2.x, a2.y); lineTo(a3.x, a3.y); lineTo(a4.x, a4.y); close()
+                }
+                // chaque éclat accroche la lumière en tournant
+                val glint = (sin(rot * 2f) * 0.5f + 0.5f).pow(4)
+                drawPath(path, s.color.copy(alpha = a))
+                drawPath(path, Color.White.copy(alpha = a * glint * 0.8f))
+                drawPath(path, Color.White.copy(alpha = a * 0.7f), style = Stroke(unit * 0.8f))
+            }
+            // étincelles autour de la pochette
+            for (i in 0 until 9) {
+                val life = 0.9f
+                val tt = t / life + i * 0.37f
+                val cyc = tt.toInt(); val f = tt - cyc
+                val seed = cyc * 13 + i * 5
+                val ang = hash(seed) * 2f * PI.toFloat()
+                val rr = (110f + hash(seed + 1) * 90f) * unit
+                val pos = Offset(c.x + cos(ang) * rr, c.y + sin(ang) * rr)
+                sparkle(pos, (7f + hash(seed + 2) * 9f) * unit, sin(f * PI.toFloat()).pow(2), rot = f * 0.6f)
+            }
+        }
+        androidx.compose.foundation.layout.Column(
+            Modifier.padding(bottom = 120.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            androidx.compose.foundation.layout.Box(contentAlignment = Alignment.TopCenter) {
+                Cover(
+                    bitmap = bmp, model = if (bmp == null) sh.cover else null, radius = 22.dp,
+                    modifier = Modifier.padding(top = 34.dp).size(200.dp)
+                        .graphicsLayer { scaleX = pop.value; scaleY = pop.value; rotationZ = (1f - pop.value) * -12f }
+                        .gem(22.dp, glint = true),
+                )
+                androidx.compose.foundation.layout.Box(
+                    Modifier.graphicsLayer {
+                        scaleX = badge.value; scaleY = badge.value
+                        rotationZ = (1f - badge.value) * 30f
+                        translationY = (1f - badge.value) * 40.dp.toPx()
+                    },
+                ) { DiamondIcon(68.dp, lit = true) }
+            }
+            androidx.compose.foundation.layout.Spacer(Modifier.size(22.dp))
+            androidx.compose.material3.Text(
+                "MASTERCLASS", color = Color.White, fontSize = 32.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
+                letterSpacing = 5.sp,
+                modifier = Modifier.graphicsLayer { alpha = words.value; translationY = (1f - words.value) * 14.dp.toPx() }.gemText(),
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.size(6.dp))
+            androidx.compose.material3.Text(
+                sh.title + if (sh.artist.isNotBlank()) " · " + sh.artist else "",
+                color = Color.White.copy(alpha = 0.72f), fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 32.dp).graphicsLayer { alpha = words.value },
+            )
+        }
+    }
+}
+
+private fun Modifier.fillMaxSize() = this.then(androidx.compose.foundation.layout.fillMaxSize())
+private fun Modifier.pointerTapToDismiss(onTap: () -> Unit) = this.pointerInput(Unit) {
+    androidx.compose.foundation.gestures.detectTapGestures { onTap() }
 }

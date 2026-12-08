@@ -85,6 +85,8 @@ object Ratings {
         val e = Entry(t.kind, t.title, t.artist, t.cover ?: old?.cover, if (diamond) 5f else stars.coerceIn(0.5f, 5f), review.trim(), old?.at ?: System.currentTimeMillis(), diamond)
         _items.value = _items.value + (e.key to e)
         save()
+        // un son qui passe en diamant : on le fête
+        if (diamond && t.kind == Kind.Track && old?.diamond != true) DiamondMoment.fire(t.title, t.artist, e.cover)
         // pas de pochette (son lancé depuis Spotify) : on la retrouve sur Spotify
         if (e.cover == null) scope.launch {
             val url = runCatching {

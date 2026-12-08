@@ -329,6 +329,10 @@ fun DisplayCard() {
         OptionRow("Hush + Orbite", "Ton île Orbite reçoit directement le son en cours et pilote Hush (les suivant en double sont ignorés)", f.orbiteBridge) { Features.set(f.copy(orbiteBridge = it)) }
         OptionRow("Paroles dans Orbite", "La ligne de paroles en cours s'affiche sous ton île Orbite (Orbite 3.9.5 ou plus)", f.orbiteLyrics) { Features.set(f.copy(orbiteLyrics = it)) }
         OptionRow("Hors ligne", "En Wi-Fi, Hush garde les paroles et pochettes de tes playlists de voiture, épinglées et de tes likes", f.offlineCache) { Features.set(f.copy(offlineCache = it)) }
+        OptionRow("Moment diamant", "Quand tu mets un son en diamant : explosion d'éclats sur tout l'écran et vibration", f.diamondMoment) { Features.set(f.copy(diamondMoment = it)) }
+        OptionRow("Diamants sur Spotify", "Une playlist Diamants sur ton compte Spotify, tenue à jour par Hush (tu la retrouves dans l'appli Spotify, en voiture, sur PC)", f.diamondSync) { Features.set(f.copy(diamondSync = it)) }
+        OptionRow("Pochettes en pile", "Dans le lecteur, la pochette suivante dépasse derrière comme une carte, et arrive quand tu fais glisser", f.coverStack) { Features.set(f.copy(coverStack = it)) }
+        OptionRow("Paroles karaoké", "La ligne chantée se remplit de gauche à droite au rythme du son", f.karaoke) { Features.set(f.copy(karaoke = it)) }
         OptionRow("Volume selon la vitesse", "Mode voiture ouvert : le volume monte un peu quand tu roules vite et redescend à l'arrêt (utilise la position)", f.speedVolume) { Features.set(f.copy(speedVolume = it)) }
         OptionRow("Ma musique lue par Spotify", "Tes titres favoris sont lancés par Spotify lui-même (comme dans Android Auto) : suivant aussi rapide que dans Spotify. Si Spotify ne les montre pas, Hush enchaîne comme avant", f.favNative) { Features.set(f.copy(favNative = it)) }
         OptionRow("Retour direct dans la playlist", "Après un son d'À suivre, Hush relance une fois ta playlist Spotify au bon son, puis c'est Spotify qui enchaîne : suivant reste aussi rapide que dans Spotify", f.nativeResume) { Features.set(f.copy(nativeResume = it)) }

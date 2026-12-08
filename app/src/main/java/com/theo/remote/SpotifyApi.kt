@@ -343,6 +343,16 @@ object SpotifyApi {
         if (code !in 200..299) send("PUT", "/playlists/$id/tracks", body)
     }
 
+    /** Ajoute des sons à une position précise (0 = en haut), sans message (synchronisation en fond). */
+    suspend fun insertTracks(id: String, trackIds: List<String>, position: Int?) {
+        trackIds.chunked(100).forEachIndexed { i, chunk ->
+            val body = JSONObject().put("uris", JSONArray(chunk.map { "spotify:track:$it" }))
+            if (position != null) body.put("position", position + i * 100)
+            val (code, _) = call("POST", "/playlists/$id/items", body)
+            if (code !in 200..299) send("POST", "/playlists/$id/tracks", body)
+        }
+    }
+
     suspend fun removeFromPlaylist(id: String, tracks: List<MusicApi.Result>) {
         val list = JSONArray(tracks.map { JSONObject().put("uri", it.itemId ?: "spotify:track:${it.id}") })
         val (code, _) = call("DELETE", "/playlists/$id/items", JSONObject().put("items", list))

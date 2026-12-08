@@ -2,6 +2,9 @@ package com.theo.remote
 
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -70,4 +73,91 @@ object DiamondList {
             java.io.File(ctx.filesDir, FILE).writeText(o.toString())
         }
     }
+}
+
+/**
+ * La copie de « Diamants » sur ton compte Spotify : une vraie playlist, créée une fois,
+ * puis tenue à jour (le dernier diamant en haut). Rien n'est fait sans le droit de modifier tes playlists.
+ */
+@OptIn(kotlinx.coroutines.FlowPreview::class)
+object DiamondSync {
+    private const val PREFS = "diamond_sync"
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+    private var started = false
+    @Volatile private var myId: String? = null
+    private var loadedId = false
+
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /** La playlist Spotify tenue par Hush (cachée dans Hush : la playlist Diamants de Hush la remplace). */
+    fun isMine(id: String): Boolean {
+        if (!loadedId) {
+            Player.appContext?.let { myId = prefs(it).getString("pl", null); loadedId = true }
+        }
+        return id == myId
+    }
+
+    fun init(ctx: Context) {
+        if (started) return
+        started = true
+        val app = ctx.applicationContext
+        myId = prefs(app).getString("pl", null); loadedId = true
+        scope.launch {
+            kotlinx.coroutines.flow.combine(
+                Ratings.items,
+                Features.flags,
+                com.theo.remote.SpotifyAuth.canWrite,
+            ) { items, f, canWrite ->
+                val keys = items.values.filter { it.kind == Ratings.Kind.Track && it.diamond }.sortedByDescending { it.at }.map { it.key }
+                Triple(keys, f.diamondSync, canWrite)
+            }
+                .distinctUntilChanged()
+                .debounce(2500)
+                .collect { (keys, on, canWrite) ->
+                    if (on && canWrite) runCatching { sync(app, keys) }.onFailure { Player.log("Diamants sur Spotify : ${it.message}") }
+                }
+        }
+    }
+
+    private suspend fun sync(ctx: Context, keys: List<String>) {
+        val p = prefs(ctx)
+        val sig = keys.joinToString("\n")
+        var id = p.getString("pl", null)
+        if (id != null && p.getString("sig", null) == sig) return
+        // pas encore de diamant : on ne crée pas une playlist vide
+        if (id == null && keys.isEmpty()) return
+        val wanted = DiamondList.tracks(ctx).map { it.id }
+        if (id == null) {
+            id = MusicApi.createPlaylist("Diamants", "Tes sons en diamant, tenue à jour par Hush").id
+            p.edit().putString("pl", id).apply()
+            myId = id
+        }
+        // ce qu'il y a déjà dans la playlist Spotify
+        val current = ArrayList<MusicApi.Result>()
+        var next: String? = null
+        do {
+            val page = MusicApi.playlistPage(id, next)
+            current += page.tracks
+            next = page.next
+        } while (next != null && current.size < 2000)
+        val have = current.map { it.id }.toSet()
+        val toAdd = wanted.filter { it !in have }
+        val toRemove = current.filter { it.id !in wanted.toSet() }
+        if (toAdd.isNotEmpty()) MusicApi.insertTracks(id, toAdd, 0)
+        if (toRemove.isNotEmpty()) MusicApi.removeFromPlaylist(id, toRemove)
+        p.edit().putString("sig", sig).apply()
+        if (toAdd.isNotEmpty() || toRemove.isNotEmpty()) Player.log("Diamants sur Spotify : +${toAdd.size} −${toRemove.size}")
+    }
+}
+
+/** Le « moment diamant » : un son vient de passer en diamant (l'écran le fête). */
+object DiamondMoment {
+    data class Shot(val title: String, val artist: String, val cover: String?, val at: Long = System.currentTimeMillis())
+    private val _shot = kotlinx.coroutines.flow.MutableStateFlow<Shot?>(null)
+    val shot: kotlinx.coroutines.flow.StateFlow<Shot?> = _shot
+    fun fire(title: String, artist: String, cover: String?) {
+        if (!Features.flags.value.diamondMoment) return
+        _shot.value = Shot(title, artist, cover)
+    }
+    fun done() { _shot.value = null }
 }

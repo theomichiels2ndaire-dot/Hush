@@ -96,7 +96,8 @@ object PlaylistStore {
         mutex.lock()
         try {
             // la playlist technique « Hush · en cours » n'apparaît pas dans ta liste
-            val fresh = MusicApi.myPlaylists()
+            // la copie Spotify de « Diamants » non plus : la playlist Diamants de Hush la remplace
+            val fresh = MusicApi.myPlaylists().filterNot { com.theo.remote.DiamondSync.isMine(it.id) }
             _list.value = fresh
             writeDisk(fresh)
         } finally {
@@ -112,7 +113,7 @@ object PlaylistStore {
             (0 until a.length()).map { i ->
                 val o = a.getJSONObject(i)
                 MusicApi.Playlist(o.getString("id"), o.getString("name"), o.optInt("count"), o.optString("cover").ifBlank { null })
-            }.ifEmpty { null }
+            }.filterNot { com.theo.remote.DiamondSync.isMine(it.id) }.ifEmpty { null }
         }.getOrNull()
     }
 
