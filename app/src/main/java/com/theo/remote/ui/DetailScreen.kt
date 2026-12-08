@@ -277,7 +277,7 @@ fun ArtistScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
                                 }
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(r.fullTitle, color = if (playing || fav) accent else Txt, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(r.fullTitle, color = if (playing || fav) accent else Txt, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.diamondText(r.title, r.artistLine))
                                     Text(
                                         when {
                                             fav -> "Ton préféré · $n écoute${if (n > 1) "s" else ""}"
@@ -646,6 +646,7 @@ fun AlbumScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
                         val hi = playing || fav
                         Row(
                             g.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(8.dp))
+                                .diamondFrame(r.title, r.artistLine, 8.dp, row = true)
                                 .bounceClick(pressedScale = 0.98f, onLongClick = { TrackMenu.open(r) }) { Player.play(r) },
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -654,7 +655,7 @@ fun AlbumScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
                                 else Text("${i + 1}", color = if (fav) accent else Txt2, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                             }
                             Column(Modifier.weight(1f)) {
-                                Text(r.fullTitle, color = if (hi) accent else Txt, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(r.fullTitle, color = if (hi) accent else Txt, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.diamondText(r.title, r.artistLine))
                                 val feat = r.artistLine.takeIf { !it.equals(artist, true) }
                                 val tag = when {
                                     fav -> "Ton préféré · $n écoute${if (n > 1) "s" else ""}"

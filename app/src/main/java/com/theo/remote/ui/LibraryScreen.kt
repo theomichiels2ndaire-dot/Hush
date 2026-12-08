@@ -1011,7 +1011,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(r.fullTitle, color = Txt, fontSize = 15.sp, fontWeight = if (playing) FontWeight.ExtraBold else FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(r.fullTitle, color = Txt, fontSize = 15.sp, fontWeight = if (playing) FontWeight.ExtraBold else FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.diamondText(r.title, r.artistLine))
                     Text(r.artistLine, color = Txt2, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.width(8.dp))

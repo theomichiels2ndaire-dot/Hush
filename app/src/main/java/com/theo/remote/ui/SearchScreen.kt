@@ -623,6 +623,7 @@ fun TrackRow(r: MusicApi.Result, playing: Boolean, modifier: Modifier = Modifier
                 r.fullTitle,
                 color = Txt, fontSize = 15.sp, fontWeight = if (playing) FontWeight.ExtraBold else FontWeight.Bold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.diamondText(r.title, r.artistLine),
             )
             Spacer(Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {

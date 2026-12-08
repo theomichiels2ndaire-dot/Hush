@@ -602,7 +602,7 @@ private fun ReorderableRows(list: List<QRow>, onMove: (Int, Int) -> Unit, onRemo
                         Cover(model = r.cover, radius = 8.dp, modifier = Modifier.size(QCover).shadow(if (dragging) 10.dp else 0.dp, RoundedCornerShape(8.dp)))
                         Spacer(Modifier.width(16.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(r.title, color = Txt, fontSize = 18.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(r.title, color = Txt, fontSize = 18.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.diamondText(r.result?.title, r.result?.artistLine))
                             if (r.artist.isNotBlank()) Text(r.artist, color = Txt2, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         r.result?.let { RatingBadge(it.title, it.artistLine) }

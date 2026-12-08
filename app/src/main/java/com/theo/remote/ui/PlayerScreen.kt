@@ -279,7 +279,7 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             title ?: "—", color = Txt, fontSize = if (refonte) 24.sp else 26.sp, fontWeight = if (refonte) FontWeight.Bold else FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, letterSpacing = if (refonte) (-0.2).sp else androidx.compose.ui.unit.TextUnit.Unspecified,
-                            modifier = Modifier.weight(1f, fill = false).clip(RoundedCornerShape(6.dp)).marqueeIf(refonte).bounceClick(pressedScale = 0.97f, onLongClick = { t?.let { TrackMenu.open(TrackMenu.Target(it.title, it.artist, it.art, album = it.album)) } }) {
+                            modifier = Modifier.weight(1f, fill = false).clip(RoundedCornerShape(6.dp)).diamondText(t?.title, t?.artist).marqueeIf(refonte).bounceClick(pressedScale = 0.97f, onLongClick = { t?.let { TrackMenu.open(TrackMenu.Target(it.title, it.artist, it.art, album = it.album)) } }) {
                                 val ar = t?.artist.orEmpty()
                                 val al = t?.album.orEmpty()
                                 when {
@@ -1221,7 +1221,7 @@ private fun BigCover(s: Player.State, onClose: () -> Unit) {
             Cover(bitmap = art, radius = 22.dp, modifier = Modifier.fillMaxWidth().padding(18.dp).aspectRatio(1f).shadow(40.dp, Rounded(22)).diamondFrame(s.track?.title, s.track?.artist, 22.dp, glint = true))
         }
         Column(Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(bottom = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(t?.title.orEmpty(), color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(t?.title.orEmpty(), color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.diamondText(t?.title, t?.artist))
             Text(t?.artist.orEmpty(), color = Txt2, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }

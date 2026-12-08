@@ -653,7 +653,7 @@ private fun MiniPlayer(s: Player.State, backdrop: Backdrop, onOpen: () -> Unit) 
                     transitionSpec = { (slideInVertically(tween(140)) { it / 2 } + fadeIn(tween(140))) togetherWith (slideOutVertically(tween(110)) { -it / 2 } + fadeOut(tween(110))) },
                     label = "miniTitle",
                 ) { title ->
-                    Text(title, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.marqueeIf(givre))
+                    Text(title, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.diamondText(t.title, t.artist).marqueeIf(givre))
                 }
                 Text(
                     subtitle, color = subColor, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
