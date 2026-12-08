@@ -1,6 +1,11 @@
 package com.theo.remote.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -172,7 +177,11 @@ fun Modifier.diamondFrame(
     title: String?, artist: String?, radius: Dp,
     row: Boolean = false, glint: Boolean = false,
 ): Modifier = composed {
-    if (!isDiamond(title, artist)) return@composed this
+    if (!isDiamond(title, artist)) this else this.gem(radius, row, glint)
+}
+
+/** L'effet diamant lui-même (cadre, feux, facettes, étincelles), sans condition. */
+fun Modifier.gem(radius: Dp, row: Boolean = false, glint: Boolean = false): Modifier = composed {
     val clock = rememberDiaClock()
     this.drawWithCache {
         val w = size.width; val h = size.height; val m = min(w, h)
@@ -316,4 +325,19 @@ fun Modifier.diamondText(title: String?, artist: String?): Modifier = composed {
                 )
             }
         }
+}
+
+// ---------------------------------------------------------------- pochette de la playlist « Diamants »
+
+/** Pochette « Diamants » : un bleu nuit glacé, un grand diamant au centre, la pierre qui brille. */
+@Composable
+fun DiamondArt(radius: Dp, modifier: Modifier) {
+    BoxWithConstraints(
+        modifier.clip(RoundedCornerShape(radius))
+            .background(Brush.linearGradient(listOf(Color(0xFF0B1C2E), Color(0xFF173A57), Color(0xFF2E2A5E))))
+            .gem(radius, glint = true),
+        contentAlignment = Alignment.Center,
+    ) {
+        DiamondIcon(maxWidth * 0.46f, lit = true)
+    }
 }

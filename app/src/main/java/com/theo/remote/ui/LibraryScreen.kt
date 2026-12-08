@@ -400,11 +400,16 @@ fun LibraryScreen(s: Player.State, onOpen: (MusicApi.Playlist) -> Unit) {
             // grille 2 colonnes
             // refonte : « Titres likés » est la première tuile de la grille
             val sorted = list.distinctBy { it.id }.let { l -> l.filter { it.id in pinIds }.sortedBy { pinIds.indexOf(it.id) } + l.filter { it.id !in pinIds } }
-            val grid = if (libFlags.refonte && (folderSel == null || !libFlags.folders)) listOf(FavoritesPlaylist) + sorted else sorted
+            val ratingsLib by com.theo.remote.Ratings.items.collectAsState()
+            val diaN = remember(ratingsLib) { com.theo.remote.DiamondList.count() }
+            val top = folderSel == null || !libFlags.folders
+            // « Diamants » juste après Titres likés, dès qu'un son est en diamant
+            val dia = if (top && diaN > 0) listOf(diamondsPlaylist(diaN)) else emptyList()
+            val grid = (if (libFlags.refonte && top) listOf(FavoritesPlaylist) else emptyList()) + dia + sorted
             itemsIndexed(grid.chunked(2), key = { _, row -> row.first().id }) { ri, row ->
                 Row(Modifier.animateItem().cascadeIn(ri + 2, "plrow" + row.first().id), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     row.forEach { p ->
-                        PlaylistCard(p, Modifier.weight(1f), onLong = if ((libFlags.folders || libFlags.refonte) && p.id != FAVORITES_ID) ({ PlaylistFolders.editing.value = p }) else null) { onOpen(p) }
+                        PlaylistCard(p, Modifier.weight(1f), onLong = if ((libFlags.folders || libFlags.refonte) && p.id != FAVORITES_ID && p.id != DIAMONDS_ID) ({ PlaylistFolders.editing.value = p }) else null) { onOpen(p) }
                     }
                     if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
@@ -487,7 +492,7 @@ private fun PlaylistCard(p: MusicApi.Playlist, modifier: Modifier, onLong: (() -
     val isNow = nowId == p.id
     var mosaic by remember(p.id) { mutableStateOf<List<String>>(emptyList()) }
     val art = rememberPlaylistArt(p)
-    if (art == null && p.id != FAVORITES_ID) LaunchedEffect(p.id) { mosaic = MosaicCache.get(ctx, p.id) }
+    if (art == null && p.id != FAVORITES_ID && p.id != DIAMONDS_ID) LaunchedEffect(p.id) { mosaic = MosaicCache.get(ctx, p.id) }
     // ombre aux couleurs de la pochette, comme dans Apple Music
     val refonte = com.theo.remote.Features.flags.collectAsState().value.refonte
     val glow = if (refonte) Color.Transparent else rememberUrlCoverColors((art as? String) ?: p.coverUrl ?: mosaic.firstOrNull()).a
@@ -495,6 +500,7 @@ private fun PlaylistCard(p: MusicApi.Playlist, modifier: Modifier, onLong: (() -
     Column(modifier.bounceClick(pressedScale = 0.95f, onLongClick = onLong) { PlaylistAnchor.set(p.id, coverAt); onClick() }.padding(bottom = 6.dp)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).onGloballyPositioned { coverAt = it.boundsInWindow() }.shadow(20.dp, Rounded(18), ambientColor = glow, spotColor = glow).clip(Rounded(18))) {
             if (p.id == FAVORITES_ID) LikedArt(14.dp, Modifier.fillMaxSize())
+            else if (p.id == DIAMONDS_ID) DiamondArt(16.dp, Modifier.fillMaxSize())
             else if (art != null) Cover(model = art, radius = 16.dp, modifier = Modifier.fillMaxSize().then(if (refonte) Modifier else Modifier.glare()))
             else Mosaic(mosaic, 16.dp, Modifier.fillMaxSize())
             if (isNow) Box(
@@ -505,7 +511,7 @@ private fun PlaylistCard(p: MusicApi.Playlist, modifier: Modifier, onLong: (() -
         Spacer(Modifier.height(8.dp))
         Text(p.name, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
-            (if (p.id == FAVORITES_ID) "Tes likes Spotify" else "${p.count} titre${if (p.count > 1) "s" else ""}") + if (isNow) " · en cours" else "",
+            (if (p.id == FAVORITES_ID) "Tes likes Spotify" else if (p.id == DIAMONDS_ID) "${p.count} masterclass" else "${p.count} titre${if (p.count > 1) "s" else ""}") + if (isNow) " · en cours" else "",
             color = Txt2, fontSize = if (refonte) 13.sp else 12.sp,
         )
     }
@@ -516,6 +522,10 @@ private fun PlaylistCard(p: MusicApi.Playlist, modifier: Modifier, onLong: (() -
 /** Identifiant spécial : « Ma musique » (tes favoris Spotify) s'ouvre comme une playlist. */
 const val FAVORITES_ID = "__favorites"
 val FavoritesPlaylist = MusicApi.Playlist(FAVORITES_ID, "Titres likés", 0, null)
+
+/** Identifiant spécial : la playlist « Diamants » (tous tes sons notés en diamant). */
+const val DIAMONDS_ID = "__diamonds"
+fun diamondsPlaylist(count: Int) = MusicApi.Playlist(DIAMONDS_ID, "Diamants", count, null)
 
 private enum class Sort(val label: String) { Recent("Ordre"), Newest("Plus récent"), Oldest("Plus ancien"), EnergyUp("Calme → énervé"), EnergyDown("Énervé → calme"), Title("Titre"), Artist("Artiste"), Album("Album"), Duration("Durée"), Rating("Ta note") }
 
@@ -541,6 +551,9 @@ private fun byEnergy(list: List<MusicApi.Result>, up: Boolean): List<MusicApi.Re
 @Composable
 fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
     val isFav = p.id == FAVORITES_ID
+    // « Diamants » : playlist propre à Hush, en lecture seule (comme Titres likés)
+    val isDia = p.id == DIAMONDS_ID
+    val isVirt = isFav || isDia
     var tracks by remember(p.id) { mutableStateOf(cachedTracks[p.id] ?: emptyList()) }
     var next by remember(p.id) { mutableStateOf(cachedNext[p.id]) }
     var started by remember(p.id) { mutableStateOf(cachedTracks.containsKey(p.id)) }
@@ -561,7 +574,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
     var preview by remember(p.id) { mutableStateOf<List<MusicApi.Result>>(emptyList()) }
     // tes fichiers locaux rangés dans cette playlist (visibles seulement dans Hush)
     val attachedMap by com.theo.remote.LocalMusic.attached.collectAsState()
-    val locals = if (isFav) emptyList() else attachedMap[p.id].orEmpty().mapNotNull { com.theo.remote.LocalMusic.byId(it) }
+    val locals = if (isVirt) emptyList() else attachedMap[p.id].orEmpty().mapNotNull { com.theo.remote.LocalMusic.byId(it) }
     val nowLocal by com.theo.remote.LocalPlayer.now.collectAsState()
     LaunchedEffect(p.id) { if (tracks.isEmpty()) preview = PlaylistDisk.get(pctx, p.id) }
     val list = rememberLazyListState()
@@ -575,6 +588,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
         scope.launch {
             try {
                 val page = if (isFav) MusicApi.favoritesPage(if (started) next else null)
+                else if (isDia) MusicApi.TrackPage(com.theo.remote.DiamondList.tracks(pctx), null)
                 else MusicApi.playlistPage(p.id, if (started) next else null)
                 tracks = tracks + page.tracks
                 next = page.next
@@ -598,7 +612,16 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
     // le réseau revient : on recharge la vraie version
     LaunchedEffect(online) { if (online && offlineCopy) { tracks = emptyList(); started = false; next = null; error = null; loadMore() } }
     // on charge toute la playlist en fond, pour que l'aléatoire tire dans tous les sons sans attendre
+    // Diamants : un son mis en diamant (ou retiré) met la playlist à jour tout de suite
+    if (isDia) {
+        val ratingsLive by com.theo.remote.Ratings.items.collectAsState()
+        val diaKeys = remember(ratingsLive) { com.theo.remote.DiamondList.entries().map { it.key } }
+        LaunchedEffect(diaKeys) {
+            if (started) { tracks = com.theo.remote.DiamondList.tracks(pctx); cachedTracks[p.id] = tracks }
+        }
+    }
     LaunchedEffect(p.id) {
+        if (isDia) return@LaunchedEffect
         kotlinx.coroutines.delay(500)
         val key = PlaylistFull.key(p.id, isFav)
         PlaylistFull.fetch(pctx, key) { n -> if (isFav) MusicApi.favoritesPage(n) else MusicApi.playlistPage(p.id, n) }
@@ -620,8 +643,21 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
         // on lance tout de suite avec ce qui est déjà chargé, le reste arrive en arrière-plan
         val loaded = tracks.ifEmpty { preview }
         val needAll = startLocal >= 0 || loaded.isEmpty()
-        suspend fun page(n: String?) = if (isFav) MusicApi.favoritesPage(n) else MusicApi.playlistPage(p.id, n)
+        suspend fun page(n: String?) = if (isFav) MusicApi.favoritesPage(n)
+            else if (isDia) MusicApi.TrackPage(com.theo.remote.DiamondList.tracks(pctx), null)
+            else MusicApi.playlistPage(p.id, n)
         scope.launch {
+            // Diamants : toute la liste est déjà là, Hush la mélange et l'enchaîne
+            if (isDia && shuffle) {
+                val all = loaded.ifEmpty { com.theo.remote.DiamondList.tracks(pctx) }
+                if (all.isEmpty()) return@launch
+                val entries = all.distinctBy { it.id }.map { T(it) }
+                Player.setShuffle(false)
+                NowPlaylist.set(p.id)
+                com.theo.remote.MixQueue.play(pctx, mix(entries), 0, original = entries)
+                Player.markShuffle(true)
+                return@launch
+            }
             // aléatoire : on tire dans TOUTE la playlist, pas seulement dans la première page chargée
             // (avant, le premier son sortait toujours des ~20 premiers, d'où les mêmes sons qui revenaient)
             if (shuffle && startLocal < 0) {
@@ -804,7 +840,9 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
             Spacer(Modifier.height(50.dp))
             Spacer(Modifier.height(6.dp))
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                if (isFav && flags.refonte) {
+                if (isDia) {
+                    DiamondArt(18.dp, Modifier.flyFrom(flyFromRect).size(240.dp).shadow(34.dp, Rounded(18), ambientColor = DiaA, spotColor = DiaA))
+                } else if (isFav && flags.refonte) {
                     LikedArt(16.dp, Modifier.size(240.dp).shadow(30.dp, RoundedCornerShape(16.dp)))
                 } else if (isFav) {
                     Box(
@@ -861,11 +899,12 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth(),
                 )
             }
-            val count = if (isFav) tracks.size else p.count
+            val count = if (isVirt) tracks.size else p.count
             Text(
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                 text = 
-                if (isFav) "$count titre${if (count > 1) "s" else ""}" + if (next != null) " · chargement…" else "" else "${p.count} titre${if (p.count > 1) "s" else ""}" + if (locals.isNotEmpty()) " + ${locals.size} fichier${if (locals.size > 1) "s" else ""} local${if (locals.size > 1) "aux" else ""}" else "",
+                if (isDia) (if (started) "$count son${if (count > 1) "s" else ""} en diamant · tes masterclass" else "Tes masterclass")
+                else if (isFav) "$count titre${if (count > 1) "s" else ""}" + if (next != null) " · chargement…" else "" else "${p.count} titre${if (p.count > 1) "s" else ""}" + if (locals.isNotEmpty()) " + ${locals.size} fichier${if (locals.size > 1) "s" else ""} local${if (locals.size > 1) "aux" else ""}" else "",
                 color = Txt2, fontSize = if (flags.refonte) 14.sp else 13.sp,
             )
             Spacer(Modifier.height(if (flags.refonte) 18.dp else 16.dp))
@@ -875,7 +914,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                     if (sort != Sort.Recent) playInOrder(shown, 0)
                     // favoris et playlists avec fichiers locaux : Hush enchaîne lui-même toute la liste
                     // Hush enchaîne lui-même la playlist : ça démarre direct, et la file se réordonne au doigt
-                    else if (locals.isNotEmpty() || isFav || com.theo.remote.Features.flags.value.hushChain) playMixed(false)
+                    else if (locals.isNotEmpty() || isVirt || com.theo.remote.Features.flags.value.hushChain) playMixed(false)
                     else {
                         Player.setShuffle(false)
                         NowPlaylist.set(p.id)
@@ -885,7 +924,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                 ActionPill(HI.Shuffle, "Aléatoire", filled = false, modifier = Modifier.weight(1f)) {
                     // vrai aléatoire sur toute la playlist (pas une file d'attente) : Hush mélange tout, le bouton du lecteur reste actif
                     val all = tracks.ifEmpty { preview }
-                    if (locals.isNotEmpty() || isFav || (com.theo.remote.Features.flags.value.smartShuffle && all.size >= 3)) playMixed(true)
+                    if (locals.isNotEmpty() || isVirt || (com.theo.remote.Features.flags.value.smartShuffle && all.size >= 3)) playMixed(true)
                     else {
                         NowPlaylist.set(p.id)
                         Player.playPlaylistShuffled(p.name, p.id.takeIf { !isFav })
@@ -913,7 +952,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
             }
             // reprise exacte : là où tu t'étais arrêté
             val spots by com.theo.remote.PlaylistResume.spots.collectAsState()
-            val spot = if (!isFav && flags.resumePlaylist) spots[p.id] else null
+            val spot = if (!isVirt && flags.resumePlaylist) spots[p.id] else null
             val spotIdx = remember(spot, tracks.size) { spot?.let { com.theo.remote.PlaylistResume.indexIn(it, tracks) } ?: -1 }
             if (spot != null && spotIdx >= 0) {
                 Spacer(Modifier.height(12.dp))
@@ -994,7 +1033,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                             sort != Sort.Recent -> playInOrder(shown, idx)
                             at < 0 -> Player.play(r)
                             // playlist Spotify simple : Spotify la lit dans son ordre, on saute juste au son touché
-                            !isFav && locals.isEmpty() -> {
+                            !isVirt && locals.isEmpty() -> {
                                 NowPlaylist.set(p.id)
                                 val occ = all.take(at).count { it.title.equals(r.title, true) }
                                 Player.playPlaylistFrom(p.name, r.fullTitle, r.title, occ, p.id.takeIf { !isFav }, trackId = r.id) { playMixed(false, startTrack = r.id) }
@@ -1058,6 +1097,10 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                 }
                 loading && tracks.isEmpty() && preview.isEmpty() -> SkeletonList(8)
                 loading && !isFav -> SkeletonList(3)
+                started && tracks.isEmpty() && locals.isEmpty() && isDia -> EmptyState(
+                    "Aucun diamant",
+                    "Dans la note d'un son, touche le diamant après les 5 étoiles : il arrive ici.",
+                )
                 started && tracks.isEmpty() && locals.isEmpty() -> EmptyState(
                     if (isFav) "Aucun favori" else "Playlist vide",
                     if (isFav) "Touche le cœur dans le lecteur pour garder un son ici." else "Ajoute des sons depuis la recherche, ou avec ⋯ → Ajouter à une playlist.",
@@ -1066,7 +1109,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
             }
         }
 
-        if (!isFav && flags.playlistRecs && started && next == null && tracks.isNotEmpty()) {
+        if (!isVirt && flags.playlistRecs && started && next == null && tracks.isNotEmpty()) {
             item(key = "recs") {
                 PlaylistRecs(p, tracks, canWrite, name) { r ->
                     tracks = tracks + r
@@ -1089,7 +1132,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
             GlassCircle(HI.Swap, "Transitions", backdrop = plGlass) { TransitionEdit.forPlaylist(name, shown.ifEmpty { tracks }) }
             Spacer(Modifier.width(8.dp))
             GlassCircle(HI.Flow, "Ordre parfait", backdrop = plGlass) { FlowUi.open(name, shown.ifEmpty { tracks }, canWrite) }
-            if (!isFav && canWrite && flags.playlistDoctor) {
+            if (!isVirt && canWrite && flags.playlistDoctor) {
                 Spacer(Modifier.width(8.dp))
                 GlassCircle(HI.Broom, "Docteur de playlist", backdrop = plGlass) {
                     PlaylistDoctorState.open(p) {
@@ -1100,7 +1143,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                     }
                 }
             }
-            if (!isFav && canWrite) {
+            if (!isVirt && canWrite) {
                 Spacer(Modifier.width(8.dp))
                 GlassCircle(HI.Edit, "Modifier", backdrop = plGlass) { editing = true; confirmDelete = false }
             }

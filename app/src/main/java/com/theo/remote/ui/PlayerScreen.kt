@@ -228,7 +228,7 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
         if (refonte) {
             // refonte : flèche à gauche, « Lecture depuis … » au centre, menu à droite
             val plId by NowPlaylist.id.collectAsState()
-            val from = remember(plId) { plId?.let { id -> PlaylistStore.list.value?.firstOrNull { it.id == id }?.name } }
+            val from = remember(plId) { plId?.let { id -> if (id == DIAMONDS_ID) "Diamants" else PlaylistStore.list.value?.firstOrNull { it.id == id }?.name } }
             Box(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 0.dp)) {
                 Box(
                     Modifier.align(Alignment.CenterStart).offset(x = (-10).dp).size(44.dp).clip(RoundPill).bounceClick(onClick = onClose),

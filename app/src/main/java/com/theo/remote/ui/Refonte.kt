@@ -125,6 +125,7 @@ fun LikedArt(radius: Dp, modifier: Modifier) {
 @Composable
 fun PlaylistArt(p: MusicApi.Playlist, radius: Dp, modifier: Modifier) {
     if (p.id == FAVORITES_ID) { LikedArt(radius, modifier); return }
+    if (p.id == DIAMONDS_ID) { DiamondArt(radius, modifier); return }
     val ctx = LocalContext.current
     var mosaic by remember(p.id) { mutableStateOf<List<String>>(emptyList()) }
     val art = rememberPlaylistArt(p)
@@ -337,7 +338,7 @@ private fun BigPlaylistCard(p: MusicApi.Playlist, onClick: () -> Unit) {
         PlaylistArt(p, 14.dp, Modifier.size(270.dp))
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                if (p.id == FAVORITES_ID) "Playlist · tes likes" else "Playlist · ${p.count} titre${if (p.count > 1) "s" else ""}",
+                if (p.id == FAVORITES_ID) "Playlist · tes likes" else if (p.id == DIAMONDS_ID) "Playlist · tes masterclass" else "Playlist · ${p.count} titre${if (p.count > 1) "s" else ""}",
                 color = R6.Txt3, fontSize = 13.sp, maxLines = 1,
             )
             Text(p.name, color = Txt, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
