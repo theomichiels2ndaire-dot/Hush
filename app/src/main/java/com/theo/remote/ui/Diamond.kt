@@ -136,7 +136,7 @@ fun DiamondIcon(size: Dp, lit: Boolean) {
             return@Canvas
         }
         val t = clock.value
-        fun tri(vararg pts: Offset) = Path().apply { moveTo(pts[0].x, pts[0].y); for (i in 1 until pts.size) lineTo(pts[i].x, pts[i].y); close() }
+        fun tri(a: Offset, b: Offset, c: Offset) = Path().apply { moveTo(a.x, a.y); lineTo(b.x, b.y); lineTo(c.x, c.y); close() }
         // chaque facette a sa teinte de base, puis la lumière passe dessus l'une après l'autre
         val facets = listOf(
             tri(tl, g0, g1) to 0.78f, tri(tl, g1, tm) to 0.95f, tri(tm, g1, g2) to 1f, tri(tm, g2, tr) to 0.9f, tri(tr, g2, g3) to 0.72f,
