@@ -296,7 +296,9 @@ object LocalPlayer {
      * Vitesse de la voiture (km/h, null = mode voiture fermé) : rien sous 50 km/h,
      * jusqu'à +15 % vers 130 km/h. Le changement se fait par petites touches, sans à-coup.
      */
-    fun onSpeed(kmh: Float?) = main.post {
+    fun onSpeed(kmh: Float?) { main.post { onSpeedNow(kmh) } }
+
+    private fun onSpeedNow(kmh: Float?) {
         tempoTarget = if (kmh == null || !Features.flags.value.speedTempo) 1f
             else 1f + 0.15f * ((kmh - 50f) / 80f).coerceIn(0f, 1f)
         val step = 0.02f
@@ -308,7 +310,7 @@ object LocalPlayer {
         val rounded = kotlin.math.round(next * 100f) / 100f
         if (rounded != tempo) { tempo = rounded; applyTempo() }
         // pas encore arrivé : on continue à glisser vers la cible chaque seconde, même sans nouvelle position
-        if (kotlin.math.abs(tempoTarget - tempo) > 0.005f) main.postDelayed({ onSpeed(if (tempoTarget == 1f && kmh == null) null else kmh) }, 1000)
+        if (kotlin.math.abs(tempoTarget - tempo) > 0.005f) main.postDelayed({ onSpeedNow(kmh) }, 1000)
     }
 
     /** Applique le tempo (seulement en lecture : sur un lecteur en pause, Android relancerait le son). */
