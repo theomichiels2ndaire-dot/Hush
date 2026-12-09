@@ -612,6 +612,7 @@ object Player {
     fun start(context: Context) {
         val ctx = context.applicationContext
         appContext = ctx
+        SoftPause.recover()
         HushWidget.watch(ctx)
         Transitions.init(ctx)
         if (!shuffleLoaded) {
@@ -821,7 +822,10 @@ object Player {
             _state.update { it.copy(isPlaying = !playing) }
         }
         Speed.start(if (playing) "pause" else "lecture")
-        if (playing) c.pause() else c.play()
+        // pause en douceur (option) : fondu du volume avant la pause / après la reprise
+        if (!SoftPause.run(playing) { if (playing) c.pause() else c.play() }) {
+            if (playing) c.pause() else c.play()
+        }
         // Spotify n'a pas réagi au bout de 2 s : on renvoie la commande une fois (pas besoin de rappuyer)
         if (Features.flags.value.autoRetry) {
             val wantPlay = !playing

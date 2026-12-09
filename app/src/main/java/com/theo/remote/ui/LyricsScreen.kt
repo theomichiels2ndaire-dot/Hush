@@ -2,6 +2,7 @@ package com.theo.remote.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.AvTimer
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -69,8 +70,12 @@ import com.theo.remote.Player
 @Composable
 fun LyricsScreen(s: Player.State, onQueue: (() -> Unit)? = null, onClose: () -> Unit) {
     val t = s.track
-    val pos = rememberLivePosition(s)
-    val live = rememberLiveReader(s)
+    val offsets by com.theo.remote.LyricOffsets.all.collectAsState()
+    val off = remember(offsets, t?.title, t?.artist) { com.theo.remote.LyricOffsets.get(t?.title, t?.artist).toLong() }
+    val pos = rememberLivePosition(s) + off
+    val liveRaw = rememberLiveReader(s)
+    val offNow = androidx.compose.runtime.rememberUpdatedState(off)
+    val live = remember { { liveRaw() + offNow.value } }
     val likes by History.likes.collectAsState()
     val liked = t != null && likes.contains(History.keyOf(t.title, t.artist))
 
@@ -85,6 +90,7 @@ fun LyricsScreen(s: Player.State, onQueue: (() -> Unit)? = null, onClose: () -> 
     // traduction (option activable dans les Réglages)
     val features by com.theo.remote.Features.flags.collectAsState()
     val showTr by com.theo.remote.LyricsTranslate.show.collectAsState()
+    var showSync by remember { mutableStateOf(false) }
     val wantTr = features.translate && showTr
     var tr by remember(t?.title, t?.artist) { mutableStateOf<com.theo.remote.LyricsTranslate.Result?>(null) }
     LaunchedEffect(wantTr, lyrics) {
@@ -128,6 +134,18 @@ fun LyricsScreen(s: Player.State, onQueue: (() -> Unit)? = null, onClose: () -> 
                     }
                     Spacer(Modifier.width(8.dp))
                 }
+                // paroles en avance / en retard : réglage pour ce son
+                if (lyrics?.synced != null) {
+                    Box(
+                        Modifier.size(44.dp).clip(PillShape)
+                            .background(if (showSync || off != 0L) Txt.copy(alpha = if (showSync) 1f else 0.14f) else Color.Transparent)
+                            .bounceClick { showSync = !showSync },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Rounded.AvTimer, contentDescription = "Recaler les paroles", tint = if (showSync) Ink else Txt, modifier = Modifier.size(22.dp))
+                    }
+                    Spacer(Modifier.width(8.dp))
+                }
                 // 2.0 : la file d'attente en un tap depuis les paroles
                 if (onQueue != null) {
                     Box(
@@ -139,6 +157,30 @@ fun LyricsScreen(s: Player.State, onQueue: (() -> Unit)? = null, onClose: () -> 
                     Spacer(Modifier.width(4.dp))
                 }
                 HeartButton(s.appLiked ?: liked) { t?.let { toggleHeart(s, it) } }
+            }
+            androidx.compose.animation.AnimatedVisibility(visible = showSync && t != null && lyrics?.synced != null) {
+                Row(
+                    Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.10f)).padding(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    @Composable
+                    fun step(label: String, delta: Int) = Box(
+                        Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.10f))
+                            .bounceClick { t?.let { com.theo.remote.LyricOffsets.shift(it.title, it.artist, delta) } }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(label, color = Txt, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+                    step("Plus tard", -500)
+                    Column(Modifier.weight(1f).bounceClick { t?.let { com.theo.remote.LyricOffsets.set(it.title, it.artist, 0) } }, horizontalAlignment = Alignment.CenterHorizontally) {
+                        val sec = String.format(java.util.Locale.FRANCE, "%.1f s", kotlin.math.abs(off) / 1000f)
+                        Text(
+                            when { off > 0 -> "$sec plus tôt"; off < 0 -> "$sec plus tard"; else -> "Synchro d'origine" },
+                            color = Txt, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold,
+                        )
+                        Text(if (off != 0L) "Gardé pour ce son · touche pour remettre" else "Paroles en retard : Plus tôt", color = Txt2, fontSize = 11.sp, maxLines = 1)
+                    }
+                    step("Plus tôt", 500)
+                }
             }
             if (wantTr) {
                 Spacer(Modifier.height(6.dp))
@@ -304,7 +346,7 @@ private fun SyncedLyrics(
                     }
                     .blur(blur)
                     .clip(RoundedCornerShape(8.dp))
-                    .bounceClick(pressedScale = 0.96f, onLongClick = onSave?.let { f -> { if (line.text.isNotBlank()) f(line) } }) { Player.seekTo(line.timeMs) },
+                    .bounceClick(pressedScale = 0.96f, onLongClick = onSave?.let { f -> { if (line.text.isNotBlank()) f(line) } }) { Player.seekTo((line.timeMs - (com.theo.remote.Player.state.value.track?.let { com.theo.remote.LyricOffsets.get(it.title, it.artist) } ?: 0)).coerceAtLeast(0).toLong()) },
             ) {
                 if (karaoke && d == 0 && line.text.isNotBlank()) {
                     // karaoké : la ligne se remplit de gauche à droite pendant qu'elle est chantée
@@ -357,8 +399,13 @@ private fun PlainLyrics(text: String, translated: List<String>? = null) {
 @Composable
 fun InlineLyrics(s: Player.State, modifier: Modifier = Modifier, fontSize: Int = 26, centered: Boolean = false) {
     val t = s.track
-    val pos = rememberLivePosition(s)
-    val live = rememberLiveReader(s)
+    // décalage choisi pour ce son (paroles en avance / en retard)
+    val offsets by com.theo.remote.LyricOffsets.all.collectAsState()
+    val off = remember(offsets, t?.title, t?.artist) { com.theo.remote.LyricOffsets.get(t?.title, t?.artist).toLong() }
+    val pos = rememberLivePosition(s) + off
+    val liveRaw = rememberLiveReader(s)
+    val offNow = androidx.compose.runtime.rememberUpdatedState(off)
+    val live = remember { { liveRaw() + offNow.value } }
     var lyrics by remember(t?.title, t?.artist) { mutableStateOf<Lyrics.Result?>(null) }
     var loading by remember(t?.title, t?.artist) { mutableStateOf(true) }
     LaunchedEffect(t?.title, t?.artist) {

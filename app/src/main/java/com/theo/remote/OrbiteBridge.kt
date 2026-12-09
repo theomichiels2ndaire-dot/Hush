@@ -70,7 +70,7 @@ object OrbiteBridge {
                 }
                 val ls = lines
                 if (ls != null && s.isPlaying) {
-                    val pos = s.livePosition()
+                    val pos = s.livePosition() + LyricOffsets.get(s.track?.title, s.track?.artist)
                     val idx = ls.indexOfLast { it.timeMs <= pos + 150 }
                     val line = if (idx >= 0) ls[idx].text.trim() else ""
                     if (line != lastSent || now - lastSentAt > 8000) {
