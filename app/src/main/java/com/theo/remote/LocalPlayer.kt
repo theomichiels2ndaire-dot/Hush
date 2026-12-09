@@ -291,6 +291,7 @@ object LocalPlayer {
     /** Vitesse de lecture actuelle (1 = normale). */
     @Volatile private var tempo = 1f
     private var tempoTarget = 1f
+    private var stepper: Runnable? = null
 
     /**
      * Vitesse de la voiture (km/h, null = mode voiture fermé) : rien sous 50 km/h,
@@ -310,7 +311,9 @@ object LocalPlayer {
         val rounded = kotlin.math.round(next * 100f) / 100f
         if (rounded != tempo) { tempo = rounded; applyTempo() }
         // pas encore arrivé : on continue à glisser vers la cible chaque seconde, même sans nouvelle position
-        if (kotlin.math.abs(tempoTarget - tempo) > 0.005f) main.postDelayed({ onSpeedNow(kmh) }, 1000)
+        stepper?.let { main.removeCallbacks(it) }
+        stepper = null
+        if (kotlin.math.abs(tempoTarget - tempo) > 0.005f) stepper = Runnable { onSpeedNow(kmh) }.also { main.postDelayed(it, 1000) }
     }
 
     /** Applique le tempo (seulement en lecture : sur un lecteur en pause, Android relancerait le son). */
