@@ -561,6 +561,8 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
     var started by remember(p.id) { mutableStateOf(cachedTracks.containsKey(p.id)) }
     var loading by remember(p.id) { mutableStateOf(false) }
     var error by remember(p.id) { mutableStateOf<String?>(null) }
+    // depuis 2026, Spotify ne donne les sons que des playlists qui t'appartiennent (les autres se lancent quand même)
+    var notMine by remember(p.id) { mutableStateOf(false) }
     /** Affichée depuis la copie gardée sur le téléphone (pas de réseau). */
     var offlineCopy by remember(p.id) { mutableStateOf(false) }
     val online by Net.online.collectAsState()
@@ -604,6 +606,8 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                 val saved = if (!started) PlaylistFull.known(pctx, PlaylistFull.key(p.id, isFav)) ?: PlaylistDisk.get(pctx, p.id).ifEmpty { null } else null
                 if (saved != null) {
                     tracks = saved; next = null; started = true; offlineCopy = true
+                } else if (Net.online.value && !isVirt && (e.message.orEmpty().contains("Forbidden", true) || e.message.orEmpty().contains("403"))) {
+                    notMine = true; started = true; next = null
                 } else error = if (!Net.online.value) OFFLINE_MSG else netError(e)
             }
             loading = false
@@ -916,7 +920,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                     if (sort != Sort.Recent) playInOrder(shown, 0)
                     // favoris et playlists avec fichiers locaux : Hush enchaîne lui-même toute la liste
                     // Hush enchaîne lui-même la playlist : ça démarre direct, et la file se réordonne au doigt
-                    else if (locals.isNotEmpty() || isVirt || com.theo.remote.Features.flags.value.hushChain) playMixed(false)
+                    else if (!notMine && (locals.isNotEmpty() || isVirt || com.theo.remote.Features.flags.value.hushChain)) playMixed(false)
                     else {
                         Player.setShuffle(false)
                         NowPlaylist.set(p.id)
@@ -926,7 +930,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                 ActionPill(HI.Shuffle, "Aléatoire", filled = false, modifier = Modifier.weight(1f)) {
                     // vrai aléatoire sur toute la playlist (pas une file d'attente) : Hush mélange tout, le bouton du lecteur reste actif
                     val all = tracks.ifEmpty { preview }
-                    if (locals.isNotEmpty() || isVirt || (com.theo.remote.Features.flags.value.smartShuffle && all.size >= 3)) playMixed(true)
+                    if (!notMine && (locals.isNotEmpty() || isVirt || (com.theo.remote.Features.flags.value.smartShuffle && all.size >= 3))) playMixed(true)
                     else {
                         NowPlaylist.set(p.id)
                         Player.playPlaylistShuffled(p.name, p.id.takeIf { !isFav })
@@ -1092,6 +1096,16 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
         item(key = "footer") {
             if (offlineCopy) Text("Hors connexion · version gardée sur ton téléphone", color = Txt2, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
             when {
+                notMine && tracks.isEmpty() -> Column(
+                    Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.07f)).padding(16.dp),
+                ) {
+                    Text("Liste des sons non disponible", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Depuis 2026, Spotify ne montre aux applis perso que les sons des playlists qui sont à toi. Celle-ci, tu la suis seulement. Lecture et Aléatoire marchent quand même : c'est Spotify qui la joue.",
+                        color = Txt2, fontSize = 13.sp, lineHeight = 18.sp,
+                    )
+                }
                 error != null -> Column(Modifier.padding(top = 8.dp)) {
                     Text(error!!, color = if (error == OFFLINE_MSG) Txt2 else Ko, fontSize = 13.sp)
                     Spacer(Modifier.height(12.dp))
