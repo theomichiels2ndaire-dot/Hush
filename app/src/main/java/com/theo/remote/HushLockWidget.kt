@@ -3,6 +3,8 @@ package com.theo.remote
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -48,9 +50,12 @@ class HushLockWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         History.init(context)
         Player.start(context)
-        val s = Player.state.value
-        val cover = s.track?.art?.let { Bitmap.createScaledBitmap(it, 120, 120, true) }
-        provideContent { Content(s.track?.title, s.track?.artist, s.isPlaying, cover) }
+        provideContent {
+            // en direct : la pochette suit chaque changement de son
+            val s by Player.state.collectAsState()
+            val cover = androidx.compose.runtime.remember(s.track?.art) { s.track?.art?.let { Bitmap.createScaledBitmap(it, 120, 120, true) } }
+            Content(s.track?.title, s.track?.artist, s.isPlaying, cover)
+        }
     }
 
     @Composable

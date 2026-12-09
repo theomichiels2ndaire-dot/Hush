@@ -3,6 +3,9 @@ package com.theo.remote
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -50,93 +53,127 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-/** Widget d'écran d'accueil : pochette floutée en fond, verre, et commandes. */
+/**
+ * Widget d'écran d'accueil : pochette floutée en fond (verre), la pochette nette, le son, et les commandes.
+ * Le son est lu en direct (pas une seule fois à la création du widget) : la pochette suit chaque changement.
+ */
 class HushWidget : GlanceAppWidget() {
 
-    override val sizeMode = SizeMode.Responsive(setOf(DpSize(180.dp, 90.dp), DpSize(260.dp, 110.dp)))
+    override val sizeMode = SizeMode.Responsive(setOf(DpSize(180.dp, 90.dp), DpSize(260.dp, 110.dp), DpSize(260.dp, 170.dp)))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         History.init(context)
         Player.start(context)
-        val s = Player.state.value
-        val art = s.track?.art
-        val cover = art?.let { scaled(it, 260) }
-        // 3.0 : Noir ou Clair (uni), ou Pochette (les lumières de la pochette, comme avant)
-        val style = Features.flags.value.widgetStyle
-        // refonte : « verre dépoli » = la pochette floutée, assombrie, avec un voile clair
-        val blurred = if (style == "pochette") glowBitmap(art, 560, 260) else if (style == "givre") frostBitmap(art) else null
-        val liked = s.track?.let { s.appLiked ?: History.isLiked(it.title, it.artist) } ?: false
-        provideContent { Content(s.track?.title, s.track?.artist, s.isPlaying, liked, cover, blurred, style == "clair") }
+        provideContent {
+            // en direct : chaque changement de son ou de lecture redessine le widget
+            val s by Player.state.collectAsState()
+            val flags by Features.flags.collectAsState()
+            val likes by History.likes.collectAsState()
+            val art = s.track?.art
+            val style = flags.widgetStyle
+            val light = style == "clair"
+            val cover = remember(art) { art?.let { scaled(it, 300) } }
+            val accent = remember(art) { accentOf(art) }
+            val backdrop = remember(art, style) { backdrop(art, style, accent) }
+            val liked = s.track?.let { t -> s.appLiked ?: likes.let { History.isLiked(t.title, t.artist) } } ?: false
+            Content(s.track?.title, s.track?.artist, s.isPlaying, liked, cover, backdrop, light, accent)
+        }
     }
 
     @Composable
-    private fun Content(title: String?, artist: String?, playing: Boolean, liked: Boolean, cover: Bitmap?, blurred: Bitmap?, light: Boolean) {
-        val wide = LocalSize.current.width >= 250.dp
-        val ink = if (light) Color(0xFF0B0C10) else Color(0xFFF5F6F8)
-        val sub = if (light) Color(0xFF0B0C10).copy(alpha = 0.6f) else Color.White.copy(alpha = 0.7f)
-        val bg = if (light) Color(0xFFF2F3F5) else Color(0xFF0B0C10)
-        val btn = if (light) Color.Black.copy(alpha = 0.07f) else Color.White.copy(alpha = if (blurred != null) 0.14f else 0.10f)
-        Box(GlanceModifier.fillMaxSize().cornerRadius(26.dp).background(bg)) {
-            if (blurred != null) Image(ImageProvider(blurred), null, GlanceModifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            Row(
-                GlanceModifier.fillMaxSize().padding(12.dp).clickable(actionStartActivity<MainActivity>()),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val coverSize = if (wide) 96.dp else 70.dp
-                if (cover != null) {
-                    Image(ImageProvider(cover), null, GlanceModifier.size(coverSize).cornerRadius(18.dp), contentScale = ContentScale.Crop)
-                } else {
-                    Box(GlanceModifier.size(coverSize).cornerRadius(18.dp).background(btn), contentAlignment = Alignment.Center) {
-                        Image(ImageProvider(R.drawable.ic_launcher_fg), null, GlanceModifier.size(coverSize))
-                    }
-                }
-                Spacer(GlanceModifier.width(12.dp))
-                Column(GlanceModifier.defaultWeight()) {
-                    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    private fun Content(title: String?, artist: String?, playing: Boolean, liked: Boolean, cover: Bitmap?, backdrop: Bitmap, light: Boolean, accent: Int) {
+        val size = LocalSize.current
+        val wide = size.width >= 250.dp
+        val tall = size.height >= 160.dp
+        val ink = if (light) Color(0xFF0B0C10) else Color(0xFFF7F7F9)
+        val sub = if (light) Color(0xFF0B0C10).copy(alpha = 0.58f) else Color.White.copy(alpha = 0.66f)
+        val faint = if (light) Color.Black.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.12f)
+        val acc = Color(accent)
+        Box(GlanceModifier.fillMaxSize().cornerRadius(28.dp).clickable(actionStartActivity<MainActivity>())) {
+            Image(ImageProvider(backdrop), null, GlanceModifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+            if (tall) {
+                // grand widget : grande pochette en haut à gauche, le son à côté, les commandes en bas sur toute la largeur
+                Column(GlanceModifier.fillMaxSize().padding(16.dp)) {
+                    Row(GlanceModifier.fillMaxWidth().defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
+                        CoverTile(cover, 92.dp, faint)
+                        Spacer(GlanceModifier.width(14.dp))
                         Column(GlanceModifier.defaultWeight()) {
-                            Text(title ?: "Hush", maxLines = 1, style = TextStyle(color = ColorProvider(ink), fontSize = if (wide) 18.sp else 15.sp, fontWeight = FontWeight.Bold))
-                            Text(artist ?: "Lance un son dans Spotify", maxLines = 1, style = TextStyle(color = ColorProvider(sub), fontSize = if (wide) 14.sp else 12.sp))
-                        }
-                        if (wide && title != null) Box(
-                            GlanceModifier.size(36.dp).cornerRadius(18.dp).clickable(actionRunCallback<LikeAction>()),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Image(
-                                ImageProvider(R.drawable.ic_w_heart), "J'aime", GlanceModifier.size(22.dp),
-                                colorFilter = ColorFilter.tint(ColorProvider(if (liked) Color(Accent.current()) else sub)),
-                            )
+                            NowLabel(playing, acc, sub)
+                            Spacer(GlanceModifier.height(4.dp))
+                            Text(title ?: "Hush", maxLines = 2, style = TextStyle(color = ColorProvider(ink), fontSize = 19.sp, fontWeight = FontWeight.Bold))
+                            Text(artist ?: "Lance un son", maxLines = 1, style = TextStyle(color = ColorProvider(sub), fontSize = 14.sp))
                         }
                     }
-                    Spacer(GlanceModifier.height(10.dp))
-                    // les boutons : des rectangles aux bords adoucis, lecture au milieu en grand
-                    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Control(R.drawable.ic_w_prev, actionRunCallback<PrevAction>(), btn, ink, GlanceModifier.defaultWeight())
-                        Spacer(GlanceModifier.width(8.dp))
-                        Box(
-                            GlanceModifier.defaultWeight().height(44.dp).cornerRadius(14.dp).background(ink)
-                                .clickable(actionRunCallback<PlayPauseAction>()),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Image(
-                                ImageProvider(if (playing) R.drawable.ic_w_pause else R.drawable.ic_w_play), if (playing) "Pause" else "Lecture",
-                                GlanceModifier.size(24.dp), colorFilter = ColorFilter.tint(ColorProvider(bg)),
-                            )
-                        }
-                        Spacer(GlanceModifier.width(8.dp))
-                        Control(R.drawable.ic_w_next, actionRunCallback<NextAction>(), btn, ink, GlanceModifier.defaultWeight())
+                    Spacer(GlanceModifier.height(12.dp))
+                    Controls(title != null, playing, liked, ink, sub, faint, acc, light, big = true)
+                }
+            } else {
+                Row(GlanceModifier.fillMaxSize().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CoverTile(cover, if (wide) 92.dp else 66.dp, faint)
+                    Spacer(GlanceModifier.width(12.dp))
+                    Column(GlanceModifier.defaultWeight()) {
+                        if (wide) { NowLabel(playing, acc, sub); Spacer(GlanceModifier.height(2.dp)) }
+                        Text(title ?: "Hush", maxLines = 1, style = TextStyle(color = ColorProvider(ink), fontSize = if (wide) 17.sp else 15.sp, fontWeight = FontWeight.Bold))
+                        Text(artist ?: "Lance un son", maxLines = 1, style = TextStyle(color = ColorProvider(sub), fontSize = if (wide) 13.sp else 12.sp))
+                        Spacer(GlanceModifier.height(if (wide) 8.dp else 6.dp))
+                        Controls(wide && title != null, playing, liked, ink, sub, faint, acc, light, big = false)
                     }
                 }
             }
         }
     }
 
+    /** La pochette nette, avec un fin liseré clair (comme une carte posée sur le verre). */
     @Composable
-    private fun Control(icon: Int, action: androidx.glance.action.Action, bg: Color, tint: Color, modifier: GlanceModifier) {
-        Box(
-            modifier.height(44.dp).cornerRadius(14.dp).background(bg).clickable(action),
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(ImageProvider(icon), null, GlanceModifier.size(22.dp), colorFilter = ColorFilter.tint(ColorProvider(tint)))
+    private fun CoverTile(cover: Bitmap?, size: androidx.compose.ui.unit.Dp, faint: Color) {
+        Box(GlanceModifier.size(size).cornerRadius(20.dp).background(faint).padding(1.dp), contentAlignment = Alignment.Center) {
+            if (cover != null) {
+                Image(ImageProvider(cover), null, GlanceModifier.fillMaxSize().cornerRadius(19.dp), contentScale = ContentScale.Crop)
+            } else {
+                Image(ImageProvider(R.drawable.ic_launcher_fg), null, GlanceModifier.fillMaxSize())
+            }
+        }
+    }
+
+    /** « En lecture » avec un point de la couleur de la pochette (ou « En pause »). */
+    @Composable
+    private fun NowLabel(playing: Boolean, acc: Color, sub: Color) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(GlanceModifier.size(7.dp).cornerRadius(4.dp).background(if (playing) acc else sub)) {}
+            Spacer(GlanceModifier.width(6.dp))
+            Text(if (playing) "EN LECTURE" else "EN PAUSE", style = TextStyle(color = ColorProvider(sub), fontSize = 10.sp, fontWeight = FontWeight.Bold))
+        }
+    }
+
+    /** Cœur, précédent, lecture (rond, couleur de la pochette), suivant. */
+    @Composable
+    private fun Controls(heart: Boolean, playing: Boolean, liked: Boolean, ink: Color, sub: Color, faint: Color, acc: Color, light: Boolean, big: Boolean) {
+        val h = if (big) 52.dp else 42.dp
+        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (heart) {
+                IconTap(R.drawable.ic_w_heart, actionRunCallback<LikeAction>(), if (liked) acc else sub, h, GlanceModifier.defaultWeight(), 22.dp)
+            }
+            IconTap(R.drawable.ic_w_prev, actionRunCallback<PrevAction>(), ink, h, GlanceModifier.defaultWeight(), 24.dp)
+            Box(GlanceModifier.defaultWeight(), contentAlignment = Alignment.Center) {
+                Box(
+                    GlanceModifier.size(h).cornerRadius(h / 2).background(if (light) Color(0xFF0B0C10) else acc)
+                        .clickable(actionRunCallback<PlayPauseAction>()),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        ImageProvider(if (playing) R.drawable.ic_w_pause else R.drawable.ic_w_play), if (playing) "Pause" else "Lecture",
+                        GlanceModifier.size(if (big) 26.dp else 22.dp), colorFilter = ColorFilter.tint(ColorProvider(if (light) Color.White else Color(0xFF0B0C10))),
+                    )
+                }
+            }
+            IconTap(R.drawable.ic_w_next, actionRunCallback<NextAction>(), ink, h, GlanceModifier.defaultWeight(), 24.dp)
+        }
+    }
+
+    @Composable
+    private fun IconTap(icon: Int, action: androidx.glance.action.Action, tint: Color, h: androidx.compose.ui.unit.Dp, modifier: GlanceModifier, iconSize: androidx.compose.ui.unit.Dp) {
+        Box(modifier.height(h).cornerRadius(h / 2).clickable(action), contentAlignment = Alignment.Center) {
+            Image(ImageProvider(icon), null, GlanceModifier.size(iconSize), colorFilter = ColorFilter.tint(ColorProvider(tint)))
         }
     }
 
@@ -147,6 +184,67 @@ class HushWidget : GlanceAppWidget() {
         private fun scaled(b: Bitmap, max: Int): Bitmap {
             val r = max.toFloat() / maxOf(b.width, b.height)
             return if (r >= 1f) b else Bitmap.createScaledBitmap(b, (b.width * r).toInt().coerceAtLeast(1), (b.height * r).toInt().coerceAtLeast(1), true)
+        }
+
+        /** La couleur de la pochette (la plus vive, éclaircie pour bien ressortir sur le verre sombre). */
+        internal fun accentOf(art: Bitmap?): Int {
+            art ?: return 0xFFF2F2F5.toInt()
+            return runCatching {
+                val tiny = Bitmap.createScaledBitmap(art, 6, 6, true)
+                var best = 0; var bestScore = -1f
+                val hsv = FloatArray(3)
+                for (x in 0 until 6) for (y in 0 until 6) {
+                    val c = tiny.getPixel(x, y)
+                    android.graphics.Color.colorToHSV(c, hsv)
+                    val score = hsv[1] * (0.4f + hsv[2])
+                    if (score > bestScore) { bestScore = score; best = c }
+                }
+                android.graphics.Color.colorToHSV(best, hsv)
+                if (hsv[1] < 0.18f) return@runCatching 0xFFF2F2F5.toInt()
+                hsv[1] = hsv[1].coerceIn(0.35f, 0.7f)
+                hsv[2] = hsv[2].coerceAtLeast(0.92f)
+                android.graphics.Color.HSVToColor(hsv)
+            }.getOrDefault(0xFFF2F2F5.toInt())
+        }
+
+        /**
+         * Le fond du widget, dessiné en image : la pochette très floutée (verre), assombrie de gauche à droite,
+         * une lueur de la couleur de la pochette, et un reflet clair en haut. Noir / Clair : uni avec une lueur discrète.
+         */
+        internal fun backdrop(art: Bitmap?, style: String, accent: Int): Bitmap {
+            val w = 520; val h = 260
+            val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val c = android.graphics.Canvas(out)
+            val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG)
+            val light = style == "clair"
+            if (art != null && (style == "givre" || style == "pochette")) {
+                // flou en deux passes (petit puis moyen) : plus doux qu'un simple agrandissement
+                val t1 = Bitmap.createScaledBitmap(art, 8, 8, true)
+                val t2 = Bitmap.createScaledBitmap(t1, 40, 20, true)
+                c.drawBitmap(t2, null, android.graphics.RectF(-30f, -30f, w + 30f, h + 30f), p)
+                p.shader = android.graphics.LinearGradient(0f, 0f, w.toFloat(), 0f,
+                    intArrayOf(0x8C000000.toInt(), 0xB0000000.toInt()), null, android.graphics.Shader.TileMode.CLAMP)
+                c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
+            } else {
+                c.drawColor(if (light) 0xFFF3F4F6.toInt() else 0xFF0C0D11.toInt())
+            }
+            // lueur de la couleur de la pochette, en bas à gauche
+            if (art != null) {
+                val a = if (light) 0x30 else 0x55
+                val glow = (accent and 0x00FFFFFF) or (a shl 24)
+                p.shader = android.graphics.RadialGradient(w * 0.12f, h * 1.0f, h * 1.3f, intArrayOf(glow, accent and 0x00FFFFFF), null, android.graphics.Shader.TileMode.CLAMP)
+                c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
+            }
+            // reflet du verre : un voile clair qui descend du haut, et un fin liseré
+            p.shader = android.graphics.LinearGradient(0f, 0f, 0f, h * 0.55f,
+                intArrayOf(if (light) 0x40FFFFFF else 0x1FFFFFFF, 0x00FFFFFF), null, android.graphics.Shader.TileMode.CLAMP)
+            c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
+            p.shader = null
+            p.style = android.graphics.Paint.Style.STROKE
+            p.strokeWidth = 2.5f
+            p.color = if (light) 0x14000000 else 0x26FFFFFF
+            c.drawRoundRect(android.graphics.RectF(1.5f, 1.5f, w - 1.5f, h - 1.5f), 56f, 56f, p)
+            return out
         }
 
         /** Verre dépoli pour le widget : pochette très floutée, assombrie, puis un voile clair. */
@@ -203,13 +301,13 @@ class HushSquareWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         History.init(context)
         Player.start(context)
-        val s = Player.state.value
-        val art = s.track?.art?.let { b ->
-            val r = 360f / maxOf(b.width, b.height)
-            if (r >= 1f) b else Bitmap.createScaledBitmap(b, (b.width * r).toInt().coerceAtLeast(1), (b.height * r).toInt().coerceAtLeast(1), true)
-        }
-        val playing = s.isPlaying
         provideContent {
+            val s by Player.state.collectAsState()
+            val art = remember(s.track?.art) { s.track?.art?.let { b ->
+                val r = 360f / maxOf(b.width, b.height)
+                if (r >= 1f) b else Bitmap.createScaledBitmap(b, (b.width * r).toInt().coerceAtLeast(1), (b.height * r).toInt().coerceAtLeast(1), true)
+            } }
+            val playing = s.isPlaying
             Box(
                 GlanceModifier.fillMaxSize().cornerRadius(26.dp).background(Color(0xFF0B0B10)).clickable(actionStartActivity<MainActivity>()),
                 contentAlignment = Alignment.Center,
@@ -242,10 +340,10 @@ class HushDiscWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         History.init(context)
         Player.start(context)
-        val s = Player.state.value
-        val disc = discBitmap(s.track?.art)
-        val playing = s.isPlaying
         provideContent {
+            val s by Player.state.collectAsState()
+            val disc = remember(s.track?.art) { discBitmap(s.track?.art) }
+            val playing = s.isPlaying
             Box(GlanceModifier.fillMaxSize().clickable(actionStartActivity<MainActivity>()), contentAlignment = Alignment.Center) {
                 Image(ImageProvider(disc), null, GlanceModifier.fillMaxSize(), contentScale = ContentScale.Fit)
                 Box(
