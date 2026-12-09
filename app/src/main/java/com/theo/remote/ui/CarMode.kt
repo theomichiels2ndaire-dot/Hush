@@ -100,7 +100,7 @@ fun CarModeScreen(s: Player.State) {
     }
 
     // volume selon la vitesse : tant que le mode voiture est ouvert (et la position autorisée)
-    val speedOn = vf.speedVolume
+    val speedOn = vf.speedVolume || vf.speedTempo
     var locOk by remember { mutableStateOf(com.theo.remote.SpeedVolume.hasPermission(voiceCtx)) }
     val askLoc = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),

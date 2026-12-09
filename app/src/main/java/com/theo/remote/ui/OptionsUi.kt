@@ -333,6 +333,7 @@ fun DisplayCard() {
         OptionRow("Diamants sur Spotify", "Une playlist Diamants sur ton compte Spotify, tenue à jour par Hush (tu la retrouves dans l'appli Spotify, en voiture, sur PC)", f.diamondSync) { Features.set(f.copy(diamondSync = it)) }
         OptionRow("Pochettes en pile", "Dans le lecteur, la pochette suivante dépasse derrière comme une carte, et arrive quand tu fais glisser", f.coverStack) { Features.set(f.copy(coverStack = it)) }
         OptionRow("Paroles karaoké", "La ligne chantée se remplit de gauche à droite au rythme du son", f.karaoke) { Features.set(f.copy(karaoke = it)) }
+        OptionRow("Musique qui accélère avec toi", "Mode voiture ouvert : tes sons du téléphone (pas Spotify) jouent jusqu'à 15 % plus vite quand tu roules vite, sans que les voix deviennent aiguës (utilise la position)", f.speedTempo) { Features.set(f.copy(speedTempo = it)) }
         OptionRow("Pause en douceur", "Le son baisse en fondu avant la pause et remonte en douceur à la reprise", f.softPause) { Features.set(f.copy(softPause = it)) }
         OptionRow("Volume selon la vitesse", "Mode voiture ouvert : le volume monte un peu quand tu roules vite et redescend à l'arrêt (utilise la position)", f.speedVolume) { Features.set(f.copy(speedVolume = it)) }
         OptionRow("Ma musique lue par Spotify", "Tes titres favoris sont lancés par Spotify lui-même (comme dans Android Auto) : suivant aussi rapide que dans Spotify. Si Spotify ne les montre pas, Hush enchaîne comme avant", f.favNative) { Features.set(f.copy(favNative = it)) }

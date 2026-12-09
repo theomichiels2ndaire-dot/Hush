@@ -61,15 +61,18 @@ object SpeedVolume {
         }
         boost.value = 0
         speedKmh.value = null
+        LocalPlayer.onSpeed(null)
     }
 
     private fun onLocation(ctx: Context, loc: Location) {
-        if (!Features.flags.value.speedVolume) return
         if (!loc.hasSpeed()) return
         recent.addLast(loc.speed * 3.6f)
         while (recent.size > 3) recent.removeFirst()
         val kmh = recent.average().toFloat()
         speedKmh.value = kmh.toInt()
+        // tes sons du téléphone accélèrent avec la voiture (option)
+        LocalPlayer.onSpeed(kmh)
+        if (!Features.flags.value.speedVolume) return
 
         val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)

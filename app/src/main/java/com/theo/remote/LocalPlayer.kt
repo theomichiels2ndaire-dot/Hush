@@ -231,7 +231,7 @@ object LocalPlayer {
                 attachFx(it)
                 fadeInFrom = if (at < 1500) SystemClock.elapsedRealtime() else 0L
                 applyVolume()
-                if (autoStart) { it.start(); clockOn() }
+                if (autoStart) { it.start(); clockOn(); if (tempo != 1f) applyTempo() }
                 publishState()
                 main.removeCallbacks(ticker); main.post(ticker)
             }
@@ -286,6 +286,39 @@ object LocalPlayer {
         )
     }
 
+    // ---------------------------------------------------------------- tempo qui suit la voiture
+
+    /** Vitesse de lecture actuelle (1 = normale). */
+    @Volatile private var tempo = 1f
+    private var tempoTarget = 1f
+
+    /**
+     * Vitesse de la voiture (km/h, null = mode voiture fermé) : rien sous 50 km/h,
+     * jusqu'à +15 % vers 130 km/h. Le changement se fait par petites touches, sans à-coup.
+     */
+    fun onSpeed(kmh: Float?) = main.post {
+        tempoTarget = if (kmh == null || !Features.flags.value.speedTempo) 1f
+            else 1f + 0.15f * ((kmh - 50f) / 80f).coerceIn(0f, 1f)
+        val step = 0.02f
+        val next = when {
+            tempoTarget > tempo + 0.005f -> minOf(tempo + step, tempoTarget)
+            tempoTarget < tempo - 0.005f -> maxOf(tempo - step, tempoTarget)
+            else -> tempoTarget
+        }
+        val rounded = kotlin.math.round(next * 100f) / 100f
+        if (rounded != tempo) { tempo = rounded; applyTempo() }
+        // pas encore arrivé : on continue à glisser vers la cible chaque seconde, même sans nouvelle position
+        if (kotlin.math.abs(tempoTarget - tempo) > 0.005f) main.postDelayed({ onSpeed(if (tempoTarget == 1f && kmh == null) null else kmh) }, 1000)
+    }
+
+    /** Applique le tempo (seulement en lecture : sur un lecteur en pause, Android relancerait le son). */
+    private fun applyTempo() {
+        val p = mp ?: return
+        if (!prepared || !runCatching { p.isPlaying }.getOrDefault(false)) return
+        runCatching { p.playbackParams = android.media.PlaybackParams().setSpeed(tempo).setPitch(1f) }
+        publishState()
+    }
+
     private fun publishState(forced: Int? = null) {
         val p = mp
         val playing = prepared && p?.isPlaying == true
@@ -298,7 +331,7 @@ object LocalPlayer {
                         PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or
                         PlaybackState.ACTION_SEEK_TO or PlaybackState.ACTION_STOP
                 )
-                .setState(st, pos, if (st == PlaybackState.STATE_PLAYING) 1f else 0f, SystemClock.elapsedRealtime())
+                .setState(st, pos, if (st == PlaybackState.STATE_PLAYING) tempo else 0f, SystemClock.elapsedRealtime())
                 .build()
         )
     }
@@ -307,7 +340,7 @@ object LocalPlayer {
         if (!active) return
         requestFocus()
         wantsPlay = true
-        if (prepared) { mp?.start(); clockOn(); publishState() } else load()
+        if (prepared) { mp?.start(); clockOn(); if (tempo != 1f) applyTempo(); publishState() } else load()
     }
 
     fun pause() {
