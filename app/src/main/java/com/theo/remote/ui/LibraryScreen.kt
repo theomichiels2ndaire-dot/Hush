@@ -563,6 +563,14 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
     var error by remember(p.id) { mutableStateOf<String?>(null) }
     // depuis 2026, Spotify ne donne les sons que des playlists qui t'appartiennent (les autres se lancent quand même)
     var notMine by remember(p.id) { mutableStateOf(false) }
+    // (propriétaire de la playlist, compte connecté à Hush, est-ce le même)
+    var ownerInfo by remember(p.id) { mutableStateOf<Triple<String, String, Boolean>?>(null) }
+    LaunchedEffect(notMine) {
+        if (notMine) {
+            ownerInfo = MusicApi.ownerCheck(p.id)
+            ownerInfo?.let { com.theo.remote.Player.log("Playlist ${p.name} : propriétaire « ${it.first} », connecté « ${it.second} », même compte = ${it.third}") }
+        }
+    }
     /** Affichée depuis la copie gardée sur le téléphone (pas de réseau). */
     var offlineCopy by remember(p.id) { mutableStateOf(false) }
     val online by Net.online.collectAsState()
@@ -608,6 +616,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                     tracks = saved; next = null; started = true; offlineCopy = true
                 } else if (Net.online.value && !isVirt && (e.message.orEmpty().contains("Forbidden", true) || e.message.orEmpty().contains("403"))) {
                     notMine = true; started = true; next = null
+                    com.theo.remote.Player.log("Playlist ${p.name} : sons refusés par Spotify (${e.message})")
                 } else error = if (!Net.online.value) OFFLINE_MSG else netError(e)
             }
             loading = false
@@ -1101,8 +1110,13 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                 ) {
                     Text("Liste des sons non disponible", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
+                    val oi = ownerInfo
                     Text(
-                        "Depuis 2026, Spotify ne montre aux applis perso que les sons des playlists qui sont à toi. Celle-ci, tu la suis seulement. Lecture et Aléatoire marchent quand même : c'est Spotify qui la joue.",
+                        when {
+                            oi != null && !oi.third -> "Spotify dit que cette playlist appartient au compte « ${oi.first} », alors que Hush est connecté avec « ${oi.second} ». Depuis 2026, il ne montre que les sons des playlists du compte connecté. Si c'est ton autre compte, reconnecte Hush avec lui dans les Réglages."
+                            oi != null -> "Spotify confirme qu'elle est à toi (« ${oi.second} ») mais refuse quand même d'en donner les sons. Envoie-moi un rapport depuis les Réglages."
+                            else -> "Depuis 2026, Spotify ne montre aux applis perso que les sons des playlists du compte connecté."
+                        } + " Lecture et Aléatoire marchent quand même : c'est Spotify qui la joue.",
                         color = Txt2, fontSize = 13.sp, lineHeight = 18.sp,
                     )
                 }

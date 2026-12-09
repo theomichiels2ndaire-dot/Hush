@@ -259,6 +259,17 @@ object SpotifyApi {
 
     private var meId: String? = null
 
+    /** À qui est cette playlist, et avec quel compte Hush est connecté (pour expliquer un refus). */
+    suspend fun ownerCheck(id: String): Triple<String, String, Boolean>? = runCatching {
+        val p = get("/playlists/$id?fields=owner(id,display_name),collaborative")
+        val o = p.optJSONObject("owner")
+        val ownerId = o?.optString("id").orEmpty()
+        val ownerName = o?.optString("display_name").orEmpty().ifBlank { ownerId }
+        val meJ = get("/me")
+        val myName = meJ.optString("display_name").ifBlank { meJ.optString("id") }
+        Triple(ownerName, myName, ownerId == meJ.optString("id"))
+    }.getOrNull()
+
     suspend fun me(): String {
         meId?.let { return it }
         return get("/me").optString("id").also { meId = it }
@@ -280,9 +291,11 @@ object SpotifyApi {
 
     suspend fun playlistPage(id: String, next: String?): MusicApi.TrackPage {
         val j = if (next != null) get(next) else {
-            // nouvelle adresse (« items », 2026), sinon l'ancienne
+            // nouvelle adresse (« items », 2026), sinon l'ancienne, sinon la playlist entière (ses 100 premiers sons + la suite)
             runCatching { get("/playlists/$id/items?limit=50&market=from_token") }.getOrNull()
-                ?: get("/playlists/$id/tracks?limit=50&market=from_token")
+                ?: runCatching { get("/playlists/$id/tracks?limit=50&market=from_token") }.getOrNull()
+                ?: runCatching { get("/playlists/$id?market=from_token").let { it.optJSONObject("items") ?: it.optJSONObject("tracks") } }.getOrNull()
+                ?: get("/playlists/$id/items?limit=50&market=from_token")
         }
         val a = j.optJSONArray("items") ?: JSONArray()
         val tracks = (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(::rowTrack) }
