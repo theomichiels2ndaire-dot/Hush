@@ -546,11 +546,14 @@ private fun PlaylistCard(p: MusicApi.Playlist, modifier: Modifier, onLong: (() -
 const val FAVORITES_ID = "__favorites"
 val FavoritesPlaylist = MusicApi.Playlist(FAVORITES_ID, "Titres likés", 0, null)
 
+/** Titres likés et MASTERCLASS : déjà rangés du plus récent au plus ancien. */
+private fun isVirtId(id: String) = id == FAVORITES_ID || id == DIAMONDS_ID
+
 /** Identifiant spécial : la playlist « Diamants » (tous tes sons notés en diamant). */
 const val DIAMONDS_ID = "__diamonds"
 fun diamondsPlaylist(count: Int) = MusicApi.Playlist(DIAMONDS_ID, "MASTERCLASS", count, null)
 
-private enum class Sort(val label: String) { Recent("Ordre"), Newest("Plus récent"), Oldest("Plus ancien"), EnergyUp("Calme → énervé"), EnergyDown("Énervé → calme"), Title("Titre"), Artist("Artiste"), Album("Album"), Duration("Durée"), Rating("Ta note") }
+private enum class Sort(val label: String) { Recent("Ordre"), Newest("Derniers ajoutés"), Oldest("Premiers ajoutés"), EnergyUp("Calme → énervé"), EnergyDown("Énervé → calme"), Title("Titre"), Artist("Artiste"), Album("Album"), Duration("Durée"), Rating("Ta note") }
 
 /**
  * Énergie d'un son, estimée d'après ce que Spotify donne : le tempo surtout, un peu plus pour une tonalité
@@ -607,7 +610,13 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
     val selHaptic = rememberHaptic()
     var confirmDelete by remember(p.id) { mutableStateOf(false) }
     var filter by remember(p.id) { mutableStateOf("") }
-    var sort by remember(p.id) { mutableStateOf(Sort.Recent) }
+    val sortPrefs = LocalContext.current.getSharedPreferences("playlist_sort", android.content.Context.MODE_PRIVATE)
+    var sort by remember(p.id) {
+        val saved = sortPrefs.getString(p.id, null)?.let { n -> Sort.entries.firstOrNull { it.name == n } }
+        val def = if (com.theo.remote.Features.flags.value.newestFirst && !isVirtId(p.id)) Sort.Newest else Sort.Recent
+        mutableStateOf(saved ?: def)
+    }
+    LaunchedEffect(sort) { sortPrefs.edit().putString(p.id, sort.name).apply() }
     val canWrite by SpotifyAuth.canWrite.collectAsState()
     val flags by com.theo.remote.Features.flags.collectAsState()
     val pctx = LocalContext.current
@@ -663,11 +672,15 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
             if (started) { tracks = com.theo.remote.DiamondList.tracks(pctx); cachedTracks[p.id] = tracks }
         }
     }
+    // la playlist entière (gardée sur le téléphone, puis rafraîchie) : un tri par date d'ajout est juste tout de suite,
+    // sans attendre que toutes les pages soient chargées
+    var fullList by remember(p.id) { mutableStateOf<List<MusicApi.Result>?>(null) }
     LaunchedEffect(p.id) {
         if (isDia) return@LaunchedEffect
-        kotlinx.coroutines.delay(500)
         val key = PlaylistFull.key(p.id, isFav)
-        PlaylistFull.fetch(pctx, key) { n -> if (isFav) MusicApi.favoritesPage(n) else MusicApi.playlistPage(p.id, n) }
+        fullList = PlaylistFull.known(pctx, key)
+        kotlinx.coroutines.delay(500)
+        PlaylistFull.fetch(pctx, key) { n -> if (isFav) MusicApi.favoritesPage(n) else MusicApi.playlistPage(p.id, n) }?.let { fullList = it }
     }
 
     /** Playlist + fichiers locaux : on charge tout puis Hush enchaîne Spotify et local. */
@@ -805,9 +818,11 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
     }
 
     val ratingsNow by com.theo.remote.Ratings.items.collectAsState()
-    val shown = remember(tracks, preview, filter, sort, if (sort == Sort.Rating) ratingsNow else null) {
+    val shown = remember(tracks, preview, filter, sort, fullList, next, if (sort == Sort.Rating) ratingsNow else null) {
         val q = filter.trim().lowercase()
-        val base = if (tracks.isEmpty() && !started) preview else tracks
+        val base0 = if (tracks.isEmpty() && !started) preview else tracks
+        val fl = fullList
+        val base = if ((sort == Sort.Newest || sort == Sort.Oldest) && next != null && fl != null && fl.size > base0.size) fl else base0
         val f = if (q.isEmpty()) base else base.filter {
             it.fullTitle.lowercase().contains(q) || it.artistLine.lowercase().contains(q) || (it.album?.lowercase()?.contains(q) == true)
         }
