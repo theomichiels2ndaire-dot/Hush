@@ -821,8 +821,8 @@ private fun SwipeableCover(s: Player.State, onTap: () -> Unit = {}) {
     val beat by animateFloatAsState(if (pulseOn && live) level else 0f, spring(dampingRatio = 0.5f, stiffness = 900f), label = "beat")
 
     // double-tap à gauche / à droite : -10 s / +10 s, avec une bulle qui le montre
-    val sNow = androidx.compose.runtime.rememberUpdatedState(s)
-    val posNow = remember { object { val value: Long get() = sNow.value.livePosition() } }
+    val sPos = androidx.compose.runtime.rememberUpdatedState(s)
+    val posNow = remember { object { val value: Long get() = sPos.value.livePosition() } }
     var seekFlash by remember { mutableIntStateOf(0) }
     var seekKey by remember { mutableIntStateOf(0) }
     val seekAlpha = remember { Animatable(0f) }
