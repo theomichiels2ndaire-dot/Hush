@@ -795,7 +795,9 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
     /** Lit une liste dans l'ordre affiché (ex. tri par énergie), à partir d'un son. Hush enchaîne lui-même. */
     fun playInOrder(list: List<MusicApi.Result>, start: Int) {
         if (list.isEmpty()) return
-        val entries = list.map { com.theo.remote.LocalMusic.Entry.T(it) as com.theo.remote.LocalMusic.Entry }
+        // tes fichiers du téléphone rangés dans cette playlist suivent, à la fin (comme dans la liste affichée)
+        val entries = list.map { com.theo.remote.LocalMusic.Entry.T(it) as com.theo.remote.LocalMusic.Entry } +
+            (if (filter.isBlank()) locals.map { com.theo.remote.LocalMusic.Entry.L(it) } else emptyList())
         Player.setShuffle(false)
         NowPlaylist.set(p.id)
         com.theo.remote.MixQueue.play(pctx, entries, start.coerceIn(0, entries.lastIndex))
