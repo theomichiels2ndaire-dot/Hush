@@ -528,7 +528,7 @@ val FavoritesPlaylist = MusicApi.Playlist(FAVORITES_ID, "Titres likés", 0, null
 
 /** Identifiant spécial : la playlist « Diamants » (tous tes sons notés en diamant). */
 const val DIAMONDS_ID = "__diamonds"
-fun diamondsPlaylist(count: Int) = MusicApi.Playlist(DIAMONDS_ID, "Diamants", count, null)
+fun diamondsPlaylist(count: Int) = MusicApi.Playlist(DIAMONDS_ID, "MASTERCLASS", count, null)
 
 private enum class Sort(val label: String) { Recent("Ordre"), Newest("Plus récent"), Oldest("Plus ancien"), EnergyUp("Calme → énervé"), EnergyDown("Énervé → calme"), Title("Titre"), Artist("Artiste"), Album("Album"), Duration("Durée"), Rating("Ta note") }
 
@@ -919,7 +919,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
             Text(
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                 text = 
-                if (isDia) (if (started) "$count son${if (count > 1) "s" else ""} en diamant · tes masterclass" else "Tes masterclass")
+                if (isDia) (if (started) "$count son${if (count > 1) "s" else ""} · tes masterclass" else "Tes masterclass")
                 else if (isFav) "$count titre${if (count > 1) "s" else ""}" + if (next != null) " · chargement…" else "" else "${p.count} titre${if (p.count > 1) "s" else ""}" + if (locals.isNotEmpty()) " + ${locals.size} fichier${if (locals.size > 1) "s" else ""} local${if (locals.size > 1) "aux" else ""}" else "",
                 color = Txt2, fontSize = if (flags.refonte) 14.sp else 13.sp,
             )
@@ -1129,7 +1129,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                 loading && tracks.isEmpty() && preview.isEmpty() -> SkeletonList(8)
                 loading && !isFav -> SkeletonList(3)
                 started && tracks.isEmpty() && locals.isEmpty() && isDia -> EmptyState(
-                    "Aucun diamant",
+                    "Pas encore de masterclass",
                     "Dans la note d'un son, touche le diamant après les 5 étoiles : il arrive ici.",
                 )
                 started && tracks.isEmpty() && locals.isEmpty() -> EmptyState(

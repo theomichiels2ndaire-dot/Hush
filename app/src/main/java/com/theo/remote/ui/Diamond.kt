@@ -56,16 +56,20 @@ import kotlin.math.sin
 
 // ---------------------------------------------------------------- diamant (6e étoile)
 //
-// Un son en diamant brille partout où il apparaît : cadre irisé qui tourne,
-// facettes qui s'allument sous la lumière, étincelles, titre qui scintille.
+// Un son MASTERCLASS (en diamant) brille partout où il apparaît : cadre de cristal taillé rose et violet
+// (facettes qui s'allument quand la lumière passe), double liseré néon, halo, étincelles, titre qui scintille.
 
-val DiaA = Color(0xFF8FE9FF)
-val DiaB = Color(0xFFC9B8FF)
+val DiaA = Color(0xFFEE7BEA)   // rose cristal
+val DiaB = Color(0xFF9B74FF)   // violet cristal
+private val CrysPink = Color(0xFFE45FD8)
+private val CrysViolet = Color(0xFF7D55E6)
+private val CrysDeep = Color(0xFF1A0826)
+private val Neon = Color(0xFFFF8CF2)
 
-/** Les feux du diamant : blanc glacé, avec un peu d'arc-en-ciel (la dispersion). */
+/** Les reflets du cristal : roses, lilas, violets, blanc. */
 private val Fire = listOf(
-    Color(0xFFBDF3FF), Color.White, Color(0xFFFFD3F2), Color(0xFFD7C8FF),
-    Color.White, Color(0xFFFFF1C4), Color(0xFF9FE9FF), Color(0xFFBDF3FF),
+    Color(0xFFFFC4F5), Color.White, Color(0xFFE77BF0), Color(0xFFB98CFF),
+    Color(0xFF8E5BEA), Color(0xFFFFE3FA), Color(0xFFC45FE0), Color(0xFFFFC4F5),
 )
 
 /** Le son est-il en diamant ? */
@@ -160,7 +164,7 @@ fun DiamondIcon(size: Dp, lit: Boolean) {
         drawPath(outline, fire)
         facets.forEachIndexed { i, (p, base) ->
             val wave = (sin(t * 3.2f - i * 0.8f) * 0.5f + 0.5f).pow(3)
-            drawPath(p, Color(0xFF3A6C8C).copy(alpha = (1f - base) * 0.55f))
+            drawPath(p, Color(0xFF3B1450).copy(alpha = (1f - base) * 0.55f))
             drawPath(p, Color.White.copy(alpha = wave * 0.55f))
         }
         // arêtes fines
@@ -188,121 +192,152 @@ fun Modifier.diamondFrame(
     if (!isDiamond(title, artist)) this else this.gem(radius, row, glint)
 }
 
-/** L'effet diamant lui-même (cadre, feux, facettes, étincelles), sans condition. */
-fun Modifier.gem(radius: Dp, row: Boolean = false, glint: Boolean = false): Modifier = composed {
+/**
+ * L'effet MASTERCLASS lui-même, sans condition : un cadre de cristal taillé (facettes triangulaires roses
+ * et violettes qui s'allument quand la lumière fait le tour), un liseré clair dehors, un double liseré néon
+ * dedans, un halo rose, et des étincelles. [row] = autour d'une ligne de liste (fond teinté) ;
+ * [glint] = sur une pochette (un éclat la balaie) ; [band] = épaisseur du cristal imposée.
+ */
+fun Modifier.gem(radius: Dp, row: Boolean = false, glint: Boolean = false, band: Dp? = null): Modifier = composed {
     val clock = rememberDiaClock()
     this.drawWithCache {
         val w = size.width; val h = size.height; val m = min(w, h)
-        val cx = w / 2f; val cy = h / 2f
-        val r = CornerRadius(min(radius.toPx(), m / 2f))
-        val sw = max((if (row) 1.5 else 2.2).dp.toPx(), m * 0.011f)
-        val fire = Sweep(cx, cy, Fire)
-        // deux reflets blancs opposés qui font le tour du cadre
-        val clear = Color.White.copy(alpha = 0f)
-        val shine = Sweep(cx, cy, listOf(clear, Color.White, clear, clear, Color.White.copy(alpha = 0.8f), clear, clear),
-            floatArrayOf(0f, 0.04f, 0.1f, 0.5f, 0.54f, 0.6f, 1f))
-        val wash = Sweep(cx, cy, listOf(DiaA.copy(alpha = 0.16f), DiaB.copy(alpha = 0.07f), Color(0xFFFFD3F2).copy(alpha = 0.10f), DiaA.copy(alpha = 0.05f), DiaA.copy(alpha = 0.16f)))
-        val clip = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, w, h, r)) }
-        val bevel = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = 0.3f)), start = Offset.Zero, end = Offset(w, h))
-
-        // ---- taille brillant vue de dessus : table octogonale + facettes jusqu'au bord
-        val cut = glint && m > 110.dp.toPx()
-        class Facet(val path: Path, val angle: Float, val tint: Color)
-        val facets = if (!cut) emptyList() else buildList {
-            val rt = m * 0.25f
-            val v = List(8) { i -> val a = (22.5f + 45f * i) * (PI.toFloat() / 180f); Offset(cx + cos(a) * rt, cy + sin(a) * rt) }
-            // rayon depuis le centre jusqu'au bord du carré
-            fun edgeAt(deg: Float): Offset {
-                val a = deg * (PI.toFloat() / 180f); val dx = cos(a); val dy = sin(a)
-                val k = min(if (abs(dx) > 1e-4f) (w / 2f) / abs(dx) else Float.MAX_VALUE, if (abs(dy) > 1e-4f) (h / 2f) / abs(dy) else Float.MAX_VALUE)
-                return Offset(cx + dx * k, cy + dy * k)
-            }
-            val p = List(16) { j -> edgeAt(22.5f * j) }
-            fun tri(a: Offset, b: Offset, c: Offset) = Path().apply { moveTo(a.x, a.y); lineTo(b.x, b.y); lineTo(c.x, c.y); close() }
-            val tints = listOf(Color.White, DiaA, Color.White, Color(0xFFFFD3F2), Color.White, DiaB, Color.White, Color(0xFFFFF1C4))
-            for (i in 0 until 8) {
-                val a = 22.5f + 45f * i
-                add(Facet(tri(v[i], p[2 * i], p[2 * i + 1]), a - 11f, tints[i]))
-                add(Facet(tri(v[i], p[2 * i + 1], p[(2 * i + 2) % 16]), a + 11f, tints[(i + 3) % 8]))
-                add(Facet(tri(v[i], v[(i + 1) % 8], p[(2 * i + 2) % 16]), a + 22.5f, tints[(i + 5) % 8]))
-            }
-            add(Facet(Path().apply { moveTo(v[0].x, v[0].y); for (i in 1 until 8) lineTo(v[i].x, v[i].y); close() }, -999f, Color.White))
+        val r = min(radius.toPx(), m / 2f)
+        val bw = band?.toPx() ?: when {
+            row -> 4.dp.toPx()
+            glint -> max(4.dp.toPx(), m * 0.048f)
+            else -> max(3.dp.toPx(), m * 0.04f)
         }
-        val facetLines = if (!cut) null else Path().apply { facets.forEach { addPath(it.path) } }
+        val flen = if (row || band != null) max(8.dp.toPx(), bw * 2.2f) else max(7.dp.toPx(), bw * 1.3f)
+        val ir = max(2f, r - bw)
+        val cr = CornerRadius(r)
+        val cx = w / 2f; val cy = h / 2f
+
+        // ---- les facettes : points le long du bord extérieur, et du bord intérieur décalés d'un demi-pas
+        val outerP = android.graphics.Path().apply { addRoundRect(0f, 0f, w, h, r, r, android.graphics.Path.Direction.CW) }
+        val innerP = android.graphics.Path().apply { addRoundRect(bw, bw, w - bw, h - bw, ir, ir, android.graphics.Path.Direction.CW) }
+        val mo = android.graphics.PathMeasure(outerP, true)
+        val mi = android.graphics.PathMeasure(innerP, true)
+        val n = max(12, (mo.length / flen).toInt())
+        val tmp = FloatArray(2)
+        val o = Array(n + 1) { i -> mo.getPosTan(mo.length * (i % n) / n, tmp, null); Offset(tmp[0], tmp[1]) }
+        val inn = Array(n + 1) { i -> mi.getPosTan(mi.length * (((i % n) + 0.5f) / n % 1f), tmp, null); Offset(tmp[0], tmp[1]) }
+        class Facet(val path: Path, val angle: Float, val base: Color, val hi: Boolean, val seed: Float)
+        fun lerpC(a: Color, b: Color, k: Float) = androidx.compose.ui.graphics.lerp(a, b, k.coerceIn(0f, 1f))
+        val facets = ArrayList<Facet>(n * 2)
+        for (i in 0 until n) {
+            val tris = listOf(Triple(o[i], o[i + 1], inn[i]), Triple(inn[i], o[i + 1], inn[(i + 1) % n]))
+            tris.forEachIndexed { j, (p1, p2, p3) ->
+                val fx = (p1.x + p2.x + p3.x) / 3f; val fy = (p1.y + p2.y + p3.y) / 3f
+                // rose à gauche, violet à droite (comme la lumière d'une pierre)
+                val tone = lerpC(CrysPink, CrysViolet, (fx / w) * 0.85f + (fy / h) * 0.15f)
+                val hv = hash(i * 2 + j + 11)
+                val hi = hv >= 0.84f
+                val base = when {
+                    hv < 0.24f -> lerpC(CrysDeep, tone, 0.45f)
+                    hv < 0.58f -> lerpC(CrysDeep, tone, 0.78f)
+                    !hi -> tone
+                    else -> lerpC(tone, Color.White, 0.62f)
+                }
+                facets += Facet(
+                    Path().apply { moveTo(p1.x, p1.y); lineTo(p2.x, p2.y); lineTo(p3.x, p3.y); close() },
+                    kotlin.math.atan2(fy - cy, fx - cx), base, hi, hash(i * 7 + j * 3 + 5),
+                )
+            }
+        }
+        // les arêtes entre les facettes : une ligne en zigzag
+        val zig = Path().apply {
+            moveTo(o[0].x, o[0].y)
+            for (i in 0 until n) { lineTo(inn[i].x, inn[i].y); lineTo(o[i + 1].x, o[i + 1].y) }
+        }
+        val gap = bw * 0.45f + 2.5.dp.toPx()
+        val neonR = CornerRadius(max(2f, ir - gap))
+        val clip = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, w, h, cr)) }
+        val wash = Brush.linearGradient(listOf(CrysPink.copy(alpha = 0.13f), CrysViolet.copy(alpha = 0.06f), CrysPink.copy(alpha = 0.09f)), start = Offset.Zero, end = Offset(w, h))
+        val unit = 1.dp.toPx()
 
         onDrawWithContent {
             val t = clock.value
-            if (row) {
-                wash.rotate(t * 40f)
-                drawRoundRect(wash.brush, cornerRadius = r)
-            }
+            if (row) drawRoundRect(wash, cornerRadius = cr)
             drawContent()
 
+            // éclat qui balaie la pochette en diagonale (bords rosés), puis une pause
             if (glint) clipPath(clip) {
-                // facettes : la lumière tourne lentement, chaque facette s'allume quand elle passe
-                if (cut) {
-                    val light = t * 38f
-                    facets.forEach { f ->
-                        val k = if (f.angle < -900f) 0.35f + 0.25f * sin(t * 1.3f)
-                                else { val d = ((f.angle - light) % 360f + 540f) % 360f - 180f; cos(d * PI.toFloat() / 180f).coerceAtLeast(0f).pow(6) }
-                        if (k > 0.02f) drawPath(f.path, f.tint.copy(alpha = 0.13f * k))
-                    }
-                    drawPath(facetLines!!, Color.White.copy(alpha = 0.07f), style = Stroke(max(1f, m * 0.0025f)))
-                }
-                // éclat qui balaie la pochette (bords un peu irisés), puis une pause
-                val ph = (t / 4.2f) % 1f
-                val p = ph * 1.7f - 0.35f
+                val p = ((t / 4.2f) % 1f) * 1.7f - 0.35f
                 if (p in -0.35f..1.35f) {
                     val x = p * (w + h)
                     drawRect(
                         Brush.linearGradient(
-                            0f to Color.Transparent, 0.40f to Color.Transparent,
-                            0.455f to DiaA.copy(alpha = 0.16f), 0.5f to Color.White.copy(alpha = 0.42f), 0.545f to Color(0xFFFFD3F2).copy(alpha = 0.16f),
-                            0.60f to Color.Transparent, 1f to Color.Transparent,
+                            0f to Color.Transparent, 0.42f to Color.Transparent,
+                            0.465f to DiaA.copy(alpha = 0.14f), 0.5f to Color.White.copy(alpha = 0.34f), 0.535f to DiaB.copy(alpha = 0.14f),
+                            0.58f to Color.Transparent, 1f to Color.Transparent,
                             start = Offset(x - h, 0f), end = Offset(x, h),
                         ),
                     )
                 }
-                // voile irisé très léger
-                drawRect(Brush.linearGradient(listOf(DiaA.copy(alpha = 0.09f), Color.Transparent, DiaB.copy(alpha = 0.09f)), start = Offset.Zero, end = Offset(w, h)))
             }
 
-            // ---- le cadre : halo, feux qui tournent, deux reflets, biseau intérieur
-            fire.rotate(t * 30f)
-            shine.rotate(-t * 110f)
-            val half = sw / 2f
-            val tlp = Offset(half, half); val inner = Size(w - sw, h - sw)
-            drawRoundRect(fire.brush, cornerRadius = r, style = Stroke(sw * 6f), alpha = 0.07f)
-            drawRoundRect(fire.brush, cornerRadius = r, style = Stroke(sw * 3.4f), alpha = 0.14f)
-            drawRoundRect(fire.brush, topLeft = tlp, size = inner, cornerRadius = r, style = Stroke(sw))
-            drawRoundRect(shine.brush, topLeft = tlp, size = inner, cornerRadius = r, style = Stroke(sw * 1.3f))
-            val ins = sw * 1.9f
-            drawRoundRect(bevel, topLeft = Offset(ins, ins), size = Size(w - 2 * ins, h - 2 * ins),
-                cornerRadius = CornerRadius(max(0f, r.x - ins)), style = Stroke(max(1f, sw * 0.45f)))
+            // halo rose autour du cadre
+            drawRoundRect(CrysPink.copy(alpha = 0.10f), cornerRadius = cr, style = Stroke(bw * 2.6f))
+            drawRoundRect(CrysPink.copy(alpha = 0.20f), cornerRadius = cr, style = Stroke(bw * 1.3f))
 
-            // ---- étincelles : chacune naît, brille, s'éteint, puis réapparaît ailleurs
-            val n = when { glint && cut -> 6; glint -> 3; row -> 3; else -> 1 }
-            val life = 1.7f
-            for (i in 0 until n) {
-                val tt = t / life + i * (1f / n) * 1.37f
-                val cycle = tt.toInt(); val f = tt - cycle
+            // le cristal : chaque facette s'éclaire quand la lumière qui tourne passe dessus ; les plus claires scintillent
+            val light = t * 0.7f
+            facets.forEach { f ->
+                var d = (f.angle - light) % (2f * PI.toFloat())
+                if (d > PI) d -= 2f * PI.toFloat()
+                if (d < -PI) d += 2f * PI.toFloat()
+                val l = cos(d).coerceAtLeast(0f).pow(10)
+                val tw = if (f.hi) (sin(t * 3.1f + f.seed * 12f) * 0.5f + 0.5f) * 0.35f else 0f
+                drawPath(f.path, lerpC(f.base, Color.White, l * 0.55f + tw))
+            }
+            drawPath(zig, Color(0xFFFFE6FF).copy(alpha = 0.33f), style = Stroke(max(0.6f, unit * 0.7f)))
+            // liseré clair dehors, liseré rose dedans
+            drawRoundRect(Color(0xFFFFD7FF).copy(alpha = 0.95f), topLeft = Offset(unit * 0.6f, unit * 0.6f), size = Size(w - unit * 1.2f, h - unit * 1.2f), cornerRadius = cr, style = Stroke(unit * 1.1f))
+            drawRoundRect(Color(0xFFFFAAFA).copy(alpha = 0.9f), topLeft = Offset(bw, bw), size = Size(w - 2 * bw, h - 2 * bw), cornerRadius = CornerRadius(ir), style = Stroke(unit * 0.9f))
+            // double liseré néon à l'intérieur, qui respire un peu
+            val breathe = 0.75f + 0.25f * sin(t * 2.2f)
+            if (w - 2 * (bw + gap) > 4f && h - 2 * (bw + gap) > 4f) {
+                val tl = Offset(bw + gap, bw + gap); val sz = Size(w - 2 * (bw + gap), h - 2 * (bw + gap))
+                drawRoundRect(Neon.copy(alpha = 0.22f * breathe), topLeft = tl, size = sz, cornerRadius = neonR, style = Stroke(unit * 4f))
+                drawRoundRect(Neon.copy(alpha = 0.95f), topLeft = tl, size = sz, cornerRadius = neonR, style = Stroke(unit * 1.2f))
+            }
+
+            // étincelles sur le cristal (et sur la pochette)
+            val count = when { glint && m > 110.dp.toPx() -> 5; glint -> 2; row -> 3; else -> 2 }
+            val life = 1.6f
+            for (i in 0 until count) {
+                val tt = t / life + i * (1f / count) * 1.37f
+                val cyc = tt.toInt(); val f = tt - cyc
                 val a = sin(f * PI.toFloat()).pow(2)
-                val seed = cycle * 31 + i * 7
-                val c = when {
-                    row -> perimeterPoint(w - sw, h - sw, hash(seed) * 2 * (w + h)).let { Offset(it.x + half, it.y + half) }
-                    glint -> {
-                        // plutôt près des bords et des coins, là où la pierre accroche la lumière
-                        val edge = hash(seed + 3) < 0.6f
-                        if (edge) perimeterPoint(w * 0.86f, h * 0.86f, hash(seed) * 2 * (w + h)).let { Offset(it.x + w * 0.07f, it.y + h * 0.07f) }
-                        else Offset(w * (0.15f + hash(seed) * 0.7f), h * (0.15f + hash(seed + 1) * 0.7f))
-                    }
-                    else -> Offset(w - sw * 2.4f, sw * 2.4f)
-                }
-                val base = when { row -> max(4.dp.toPx(), h * 0.09f); glint -> max(5.dp.toPx(), m * 0.05f); else -> sw * 2.4f }
-                val len = base * (0.75f + hash(seed + 2) * 0.5f) * (0.5f + 0.5f * a)
-                sparkle(c, len, a, rot = (hash(seed + 5) - 0.5f) * 0.5f + f * 0.4f)
+                val seed = cyc * 31 + i * 7
+                val c = if (glint && hash(seed + 3) < 0.35f && m > 110.dp.toPx())
+                    Offset(w * (0.15f + hash(seed) * 0.7f), h * (0.15f + hash(seed + 1) * 0.7f))
+                else perimeterPoint(w - bw, h - bw, hash(seed) * 2 * (w + h)).let { Offset(it.x + bw / 2f, it.y + bw / 2f) }
+                val len = max(4.dp.toPx(), bw * 1.4f) * (0.7f + hash(seed + 2) * 0.6f) * (0.5f + 0.5f * a)
+                sparkle(c, len, a, rot = f * 0.5f)
             }
         }
+    }
+}
+
+/** La plaque « MASTERCLASS » (comme sur une carte rare), à poser sous le titre d'un son en diamant. */
+@Composable
+fun MasterclassPlate(title: String?, artist: String?, modifier: Modifier = Modifier) {
+    if (!isDiamond(title, artist)) return
+    androidx.compose.foundation.layout.Row(
+        modifier.clip(RoundedCornerShape(14.dp))
+            .background(Brush.horizontalGradient(listOf(Color(0xFF2A0F3A), Color(0xFF1A0A2A), Color(0xFF241046))))
+            .gem(14.dp, row = true, band = 2.5.dp)
+            .padding(horizontal = 16.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.material3.Text(
+            "MASTERCLASS", color = Color.White, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
+            letterSpacing = 5.sp, modifier = Modifier.gemText(),
+        )
+        androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
+        DiamondIcon(14.dp, lit = true)
     }
 }
 
@@ -324,7 +359,7 @@ fun Modifier.gemText(): Modifier = composed {
                 val sx = -w + ((t / 3.2f) % 1f) * w * 2f
                 drawRect(
                     Brush.linearGradient(
-                        listOf(Color(0xFFD8F7FF), Color.White, Color(0xFFFFE0F5), Color(0xFFE2D8FF), Color.White, Color(0xFFBFF0FF)),
+                        listOf(Color(0xFFFFD6F7), Color.White, Color(0xFFF3A6F4), Color(0xFFD4BDFF), Color.White, Color(0xFFFFC4F5)),
                         start = Offset(sx, 0f), end = Offset(sx + max(w, 1f) * 0.6f, h), tileMode = TileMode.Mirror,
                     ),
                     blendMode = BlendMode.SrcIn,
@@ -346,7 +381,7 @@ fun Modifier.gemText(): Modifier = composed {
 fun DiamondArt(radius: Dp, modifier: Modifier) {
     BoxWithConstraints(
         modifier.clip(RoundedCornerShape(radius))
-            .background(Brush.linearGradient(listOf(Color(0xFF0B1C2E), Color(0xFF173A57), Color(0xFF2E2A5E))))
+            .background(Brush.linearGradient(listOf(Color(0xFF1B0A2A), Color(0xFF3A1458), Color(0xFF241046))))
             .gem(radius, glint = true),
         contentAlignment = Alignment.Center,
     ) {

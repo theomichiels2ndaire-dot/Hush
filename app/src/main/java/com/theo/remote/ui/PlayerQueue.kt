@@ -180,7 +180,7 @@ internal fun QueueOverlay(s: Player.State, onLyrics: (() -> Unit)? = null, onClo
                     val plName = remember(plId, dj.on) {
                         when {
                             dj.on -> "DJ Hush"
-                            plId == DIAMONDS_ID -> "Diamants"
+                            plId == DIAMONDS_ID -> "MASTERCLASS"
                             plId != null -> PlaylistStore.list.value?.firstOrNull { it.id == plId }?.name ?: "Ta playlist"
                             else -> "Lecture en cours"
                         }

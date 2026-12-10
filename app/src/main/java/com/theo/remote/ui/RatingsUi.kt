@@ -201,7 +201,7 @@ fun RateDialog() {
                 PillButton("Garder") {
                     if (stars > 0f) {
                         Ratings.set(target, stars, text, diamond); close()
-                        Player.showToast(if (diamond) "Diamant : masterclass" else "Noté ${starsLabel(stars)}")
+                        Player.showToast(if (diamond) "MASTERCLASS" else "Noté ${starsLabel(stars)}")
                     } else Player.showToast("Choisis d'abord une note")
                 }
                 if (old != null) PillButton("Effacer", filled = false) { Ratings.remove(target); close() }

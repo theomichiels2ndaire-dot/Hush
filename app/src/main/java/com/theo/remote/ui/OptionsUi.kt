@@ -329,8 +329,8 @@ fun DisplayCard() {
         OptionRow("Hush + Orbite", "Ton île Orbite reçoit directement le son en cours et pilote Hush (les suivant en double sont ignorés)", f.orbiteBridge) { Features.set(f.copy(orbiteBridge = it)) }
         OptionRow("Paroles dans Orbite", "La ligne de paroles en cours s'affiche sous ton île Orbite (Orbite 3.9.5 ou plus)", f.orbiteLyrics) { Features.set(f.copy(orbiteLyrics = it)) }
         OptionRow("Hors ligne", "En Wi-Fi, Hush garde les paroles et pochettes de tes playlists de voiture, épinglées et de tes likes", f.offlineCache) { Features.set(f.copy(offlineCache = it)) }
-        OptionRow("Moment diamant", "Quand tu mets un son en diamant : explosion d'éclats sur tout l'écran et vibration", f.diamondMoment) { Features.set(f.copy(diamondMoment = it)) }
-        OptionRow("Diamants sur Spotify", "Une playlist Diamants sur ton compte Spotify, tenue à jour par Hush (tu la retrouves dans l'appli Spotify, en voiture, sur PC)", f.diamondSync) { Features.set(f.copy(diamondSync = it)) }
+        OptionRow("Moment MASTERCLASS", "Quand tu mets un son en MASTERCLASS (le diamant) : explosion d'éclats sur tout l'écran et vibration", f.diamondMoment) { Features.set(f.copy(diamondMoment = it)) }
+        OptionRow("MASTERCLASS sur Spotify", "Une playlist MASTERCLASS sur ton compte Spotify, tenue à jour par Hush (tu la retrouves dans l'appli Spotify, en voiture, sur PC)", f.diamondSync) { Features.set(f.copy(diamondSync = it)) }
         OptionRow("Pochettes en pile", "Dans le lecteur, la pochette suivante dépasse derrière comme une carte, et arrive quand tu fais glisser", f.coverStack) { Features.set(f.copy(coverStack = it)) }
         OptionRow("Paroles karaoké", "La ligne chantée se remplit de gauche à droite au rythme du son", f.karaoke) { Features.set(f.copy(karaoke = it)) }
         OptionRow("Musique qui accélère avec toi", "Mode voiture ouvert : tes sons du téléphone (pas Spotify) jouent jusqu'à 15 % plus vite quand tu roules vite, sans que les voix deviennent aiguës (utilise la position)", f.speedTempo) { Features.set(f.copy(speedTempo = it)) }

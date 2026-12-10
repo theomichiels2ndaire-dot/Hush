@@ -123,14 +123,18 @@ object DiamondSync {
         val p = prefs(ctx)
         val sig = keys.joinToString("\n")
         var id = p.getString("pl", null)
-        if (id != null && p.getString("sig", null) == sig) return
+        if (id != null && p.getString("sig", null) == sig && p.getString("name", null) == "MASTERCLASS") return
         // pas encore de diamant : on ne crée pas une playlist vide
         if (id == null && keys.isEmpty()) return
         val wanted = DiamondList.tracks(ctx).map { it.id }
         if (id == null) {
-            id = MusicApi.createPlaylist("Diamants", "Tes sons en diamant, tenue à jour par Hush").id
-            p.edit().putString("pl", id).apply()
+            id = MusicApi.createPlaylist("MASTERCLASS", "Tes sons MASTERCLASS, tenue à jour par Hush").id
+            p.edit().putString("pl", id).putString("name", "MASTERCLASS").apply()
             myId = id
+        }
+        // l'ancienne « Diamants » est renommée une fois
+        if (p.getString("name", null) != "MASTERCLASS") {
+            runCatching { MusicApi.renamePlaylist(id, "MASTERCLASS") }.onSuccess { p.edit().putString("name", "MASTERCLASS").apply() }
         }
         // ce qu'il y a déjà dans la playlist Spotify
         val current = ArrayList<MusicApi.Result>()
