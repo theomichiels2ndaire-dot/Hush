@@ -7,6 +7,23 @@ import com.theo.remote.spPlayLiked
 import com.theo.remote.playPlaylistFrom
 import com.theo.remote.playPlaylistShuffled
 import com.theo.remote.setShuffle
+import com.theo.remote.spQueue
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.graphics.graphicsLayer
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -581,6 +598,13 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
 
     var name by remember(p.id) { mutableStateOf(p.name) }
     var editing by remember(p.id) { mutableStateOf(false) }
+    // sélection multiple : appui long sur un son, puis on coche les autres
+    var selection by remember(p.id) { mutableStateOf<Set<MusicApi.Result>>(emptySet()) }
+    val selecting = selection.isNotEmpty()
+    LaunchedEffect(selecting) { SelectionMode.active.value = selecting }
+    androidx.compose.runtime.DisposableEffect(p.id) { onDispose { SelectionMode.active.value = false } }
+    androidx.activity.compose.BackHandler(enabled = selecting) { selection = emptySet() }
+    val selHaptic = rememberHaptic()
     var confirmDelete by remember(p.id) { mutableStateOf(false) }
     var filter by remember(p.id) { mutableStateOf("") }
     var sort by remember(p.id) { mutableStateOf(Sort.Recent) }
@@ -799,6 +823,33 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
             Sort.Rating -> f.sortedByDescending { com.theo.remote.Ratings.track(it.title, it.artistLine)?.stars ?: 0f }
             Sort.EnergyUp -> byEnergy(f, up = true)
             Sort.EnergyDown -> byEnergy(f, up = false)
+        }
+    }
+
+    fun removeMany(rs: List<MusicApi.Result>) {
+        if (rs.isEmpty()) return
+        val before = tracks
+        val gone = rs.toSet()
+        tracks = tracks.filterNot { it in gone }
+        cachedTracks[p.id] = tracks
+        scope.launch {
+            try {
+                MusicApi.removeFromPlaylist(p.id, rs)
+                PlaylistEdit.refreshLater(null)
+                Player.offerUndo(if (rs.size == 1) "Retiré : ${rs[0].fullTitle}" else "${rs.size} sons retirés") {
+                    tracks = before
+                    cachedTracks[p.id] = before
+                    scope.launch {
+                        runCatching { MusicApi.addToPlaylist(p.id, rs.map { it.id }) }
+                            .onFailure { Player.showToast("Impossible de les remettre") }
+                        PlaylistEdit.refreshLater(null)
+                    }
+                }
+            } catch (e: Exception) {
+                tracks = before
+                cachedTracks[p.id] = before
+                Player.showToast(e.message ?: "Échec")
+            }
         }
     }
 
@@ -1035,15 +1086,24 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
 
         itemsIndexed(shown, key = { i, r -> "$i-${r.id}-${r.itemId}" }) { idx, r ->
             val playing = s.launch?.trackId == r.id && s.launch.status != Player.LaunchStatus.NoChange
-            val bg by animateColorAsState(if (playing) Color.White.copy(alpha = 0.08f) else Color.Transparent, tween(250), label = "rowBg")
-            SwipeToQueue(r, Modifier.animateItem().cascadeIn(idx, p.id + idx), enabled = !editing) {
+            val picked = r in selection
+            val bg by animateColorAsState(
+                when { picked -> Ok.copy(alpha = 0.16f); playing -> Color.White.copy(alpha = 0.08f); else -> Color.Transparent },
+                tween(200), label = "rowBg",
+            )
+            SwipeToQueue(r, Modifier.animateItem().cascadeIn(idx, p.id + idx), enabled = !editing && !selecting) {
             Row(
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
                     .background(bg)
                     .diamondFrame(r.title, r.artistLine, 12.dp, row = true)
-                    .bounceClick(pressedScale = 0.97f, onLongClick = { TrackMenu.open(r) }) {
+                    .bounceClick(pressedScale = 0.97f, onLongClick = {
+                        // appui long : on commence (ou complète) une sélection ; le menu du son reste dans la barre « Plus »
+                        if (flags.multiSelect && !editing) { selHaptic(); selection = selection + r } else TrackMenu.open(r)
+                    }) {
+                        // en sélection : toucher coche / décoche
+                        if (selecting) { selection = if (picked) selection - r else selection + r; return@bounceClick }
                         // le son touché lance la playlist à partir de lui (la suite enchaîne)
                         val all = tracks.ifEmpty { preview }
                         val at = all.indexOfFirst { it.id == r.id }
@@ -1063,6 +1123,12 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                     .padding(horizontal = 6.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                // en sélection : une case ronde à gauche
+                AnimatedVisibility(
+                    visible = selecting,
+                    enter = fadeIn(tween(160)) + expandHorizontally(),
+                    exit = fadeOut(tween(120)) + shrinkHorizontally(),
+                ) { SelectCheck(picked, Modifier.padding(end = 10.dp)) }
                 Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp))) {
                     Cover(model = r.coverUrl, radius = 10.dp, modifier = Modifier.fillMaxSize())
                     if (playing) PlayingOverlay(s.isPlaying, Modifier.fillMaxSize())
@@ -1085,7 +1151,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                     // tri par énergie : on montre le tempo à la place de la durée
                     if ((sort == Sort.EnergyUp || sort == Sort.EnergyDown) && r.bpm != null) Text("${r.bpm.toInt()} BPM", color = Txt2, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     else Text(fmt(r.durationMs), color = Txt2, fontSize = 12.sp)
-                    AddToQueueButton(r)
+                    if (!selecting) AddToQueueButton(r) else Spacer(Modifier.width(8.dp))
                 }
             }
             }
@@ -1156,7 +1222,23 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
     val scrolledPast by remember { androidx.compose.runtime.derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 420 } }
     // en haut : fermer à gauche, Transitions, Docteur et Modifier à droite.
     // Ils restent en place quand on fait défiler, en verre liquide par-dessus la pochette et les sons.
-    Row(
+    if (selecting) Row(
+        Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GlassCircle(Icons.Rounded.Close, "Arrêter la sélection", backdrop = plGlass) { selection = emptySet() }
+        Spacer(Modifier.width(12.dp))
+        Text(
+            "${selection.size} sélectionné${if (selection.size > 1) "s" else ""}",
+            color = Txt, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f),
+        )
+        val allShown = shown.isNotEmpty() && selection.size >= shown.size
+        Box(
+            Modifier.clip(PillShape).background(Color.White.copy(alpha = 0.12f))
+                .bounceClick { selection = if (allShown) emptySet() else shown.toSet() }
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+        ) { Text(if (allShown) "Aucun" else "Tout", color = Txt, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+    } else Row(
         Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1184,6 +1266,80 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
         }
     }
 
+    // sélection : les actions en bas (à la place du mini-lecteur et de la barre, qui se cachent)
+    AnimatedVisibility(
+        visible = selecting,
+        enter = slideInVertically(spring(dampingRatio = 0.86f, stiffness = 420f)) { it } + fadeIn(tween(160)),
+        exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(160)),
+        modifier = Modifier.align(Alignment.BottomCenter),
+    ) {
+        // dans l'ordre affiché
+        val chosen = remember(selection, shown) { shown.filter { it in selection }.ifEmpty { selection.toList() } }
+        SelectionActions(
+            plGlass,
+            count = chosen.size,
+            canRemove = !isVirt && canWrite,
+            onQueue = { Player.spQueue(chosen); selection = emptySet() },
+            onAdd = { PlaylistEdit.pick(chosen); selection = emptySet() },
+            onRemove = { removeMany(chosen); selection = emptySet() },
+            onMore = if (chosen.size == 1) ({ TrackMenu.open(chosen[0]); selection = emptySet() }) else null,
+        )
+    }
+
+    }
+}
+
+/** La sélection multiple en cours (le bas de l'écran laisse alors la place aux actions). */
+object SelectionMode {
+    val active = kotlinx.coroutines.flow.MutableStateFlow(false)
+}
+
+/** La case ronde d'une ligne en sélection. */
+@Composable
+private fun SelectCheck(on: Boolean, modifier: Modifier = Modifier) {
+    val fill by animateColorAsState(if (on) Ok else Color.Transparent, tween(160), label = "selFill")
+    val sc by animateFloatAsState(if (on) 1f else 0.9f, spring(dampingRatio = 0.5f, stiffness = 700f), label = "selScale")
+    Box(
+        modifier.size(24.dp).graphicsLayer { scaleX = sc; scaleY = sc }.clip(CircleShape).background(fill)
+            .border(2.dp, if (on) Ok else Txt2, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (on) Icon(Icons.Rounded.Check, contentDescription = "Sélectionné", tint = Ink, modifier = Modifier.size(16.dp))
+    }
+}
+
+/** Les actions de la sélection : à suivre, ajouter à une playlist, retirer, et le menu du son s'il n'y en a qu'un. */
+@Composable
+private fun SelectionActions(
+    glass: Backdrop, count: Int, canRemove: Boolean,
+    onQueue: () -> Unit, onAdd: () -> Unit, onRemove: () -> Unit, onMore: (() -> Unit)?,
+) {
+    val shape = Rounded(26)
+    Box(
+        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 12.dp)
+            .shadow(20.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
+            .clip(shape),
+    ) {
+        BackdropBlur(glass, shape, cornerRadius = 26.dp, modifier = Modifier.matchParentSize())
+        Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.34f)).background(Color.White.copy(alpha = 0.10f)))
+        Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            SelAction(HI.Next, "À suivre", Modifier.weight(1f), onClick = onQueue)
+            SelAction(Icons.Rounded.PlaylistAdd, "Ajouter à…", Modifier.weight(1f), onClick = onAdd)
+            if (canRemove) SelAction(HI.Remove, if (count > 1) "Retirer ($count)" else "Retirer", Modifier.weight(1f), tint = Ko, onClick = onRemove)
+            if (onMore != null) SelAction(Icons.Rounded.MoreHoriz, "Plus", Modifier.weight(1f), onClick = onMore)
+        }
+    }
+}
+
+@Composable
+private fun SelAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, modifier: Modifier, tint: Color = Txt, onClick: () -> Unit) {
+    Column(
+        modifier.clip(Rounded(18)).bounceClick(pressedScale = 0.9f, onClick = onClick).padding(vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.height(4.dp))
+        Text(label, color = tint, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 

@@ -326,8 +326,15 @@ fun RemoteApp() {
                 TopTitleBar(backdrop, visible = openPlaylist == null && details.isEmpty())
             }
 
-            // mini-lecteur + barre de navigation
-            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+            // mini-lecteur + barre de navigation (cachés pendant une sélection multiple : ses actions prennent la place)
+            val selActive by SelectionMode.active.collectAsState()
+            AnimatedVisibility(
+                visible = !selActive,
+                enter = slideInVertically(SoftSpringInt) { it } + fadeIn(),
+                exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(160)),
+                modifier = Modifier.align(Alignment.BottomCenter),
+            ) {
+            Column(Modifier.fillMaxWidth()) {
                 val toast by Player.toast.collectAsState()
                 var lastToast by remember { mutableStateOf("") }
                 SideEffect { toast?.let { lastToast = it } }
@@ -440,6 +447,7 @@ fun RemoteApp() {
                     tab = it; openPlaylist = null; details = emptyList()
                 }
                 }
+            }
             }
 
             // assombrit l'arrière-plan quand le lecteur est ouvert
