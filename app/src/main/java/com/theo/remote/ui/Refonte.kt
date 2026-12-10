@@ -267,8 +267,7 @@ fun HomeRefonte(
             Spacer(Modifier.width(10.dp))
             Box(
                 Modifier.size(44.dp).clip(CircleShape).background(Color(0xFF2A2A31))
-                    .bounceClick(pressedScale = 0.9f) { Panels.show(Panels.Kind.Settings) }
-    },
+                    .bounceClick(pressedScale = 0.9f) { Panels.show(Panels.Kind.Settings) },
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Rounded.Person, contentDescription = "Réglages", tint = Txt, modifier = Modifier.size(24.dp)) }
         }
@@ -335,6 +334,7 @@ fun HomeRefonte(
                 items(releases, key = { "rel-" + it.id }) { a -> ReleaseTile(a) { openDetail(Detail.AlbumRef(a)) } }
             }
         }
+    }
     }
 }
 

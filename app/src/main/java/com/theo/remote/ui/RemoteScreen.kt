@@ -400,7 +400,7 @@ fun RemoteApp() {
                     ) {
                         TabBubble(tab, backdrop) { barsCollapsed = false }
                     }
-                    Box(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f)) {
                         AnimatedVisibility(
                             visible = s.connected && s.track != null,
                             enter = slideInVertically(SoftSpringInt) { it } + fadeIn(),
