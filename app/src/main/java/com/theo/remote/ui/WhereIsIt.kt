@@ -110,7 +110,7 @@ object WhereIsIt {
         val k = key(t.title, t.artist)
         val out = HashSet<String>()
         PlaylistStore.list.value.orEmpty().forEach { p ->
-            val idx = synchronized(mem) { mem[p.id] }
+            val idx = synchronized(mem) { mem[p.id] }?.takeIf { it.count == p.count }
             if (idx != null && (k in idx.keys || (t.id != null && t.id in idx.ids))) out += p.id
             PlaylistFull.inMemory(p.id)?.let { tr -> if (tr.any { (t.id != null && it.id == t.id) || key(it.title, it.artistLine) == k }) out += p.id }
         }

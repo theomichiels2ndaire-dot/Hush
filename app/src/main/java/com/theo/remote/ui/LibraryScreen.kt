@@ -163,7 +163,8 @@ internal object PlaylistFull {
     fun key(id: String, fav: Boolean) = if (fav) "full_favorites_sp" else "full_$id"
 
     /** La playlist complète si elle est déjà en mémoire (sans rien charger). */
-    fun inMemory(id: String): List<MusicApi.Result>? = mem[key(id, false)] ?: mem[key(id, true)]
+    // (avant : une playlist pas encore chargée renvoyait tes Titres likés à la place → « déjà dans la playlist » partout)
+    fun inMemory(id: String): List<MusicApi.Result>? = mem[key(id, id == FAVORITES_ID)]
 
     /** Ce qu'on connaît déjà en entier (mémoire, sinon téléphone), sans réseau. */
     suspend fun known(ctx: android.content.Context, key: String): List<MusicApi.Result>? =
