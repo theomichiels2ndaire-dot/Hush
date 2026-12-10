@@ -240,6 +240,8 @@ fun LibraryScreen(s: Player.State, onOpen: (MusicApi.Playlist) -> Unit) {
     val libScrolled by remember { androidx.compose.runtime.derivedStateOf { libList.firstVisibleItemIndex > 0 || libList.firstVisibleItemScrollOffset > 140 } }
     if (libFlags.refonte) CollapsingTitle("Bibliothèque", "Library", libScrolled)
     Box(Modifier.fillMaxSize()) {
+    // tirer vers le bas : on recharge tes playlists
+    HushRefresh(onRefresh = { runCatching { PlaylistStore.load(force = true) } }, modifier = Modifier.fillMaxSize()) {
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding(),
         state = libList,
@@ -428,6 +430,7 @@ fun LibraryScreen(s: Player.State, onOpen: (MusicApi.Playlist) -> Unit) {
                 )
             }
         }
+    }
     }
     }
 }

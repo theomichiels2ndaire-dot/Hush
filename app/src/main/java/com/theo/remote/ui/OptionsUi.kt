@@ -334,6 +334,9 @@ fun DisplayCard() {
         OptionRow("Pochettes en pile", "Dans le lecteur, la pochette suivante dépasse derrière comme une carte, et arrive quand tu fais glisser", f.coverStack) { Features.set(f.copy(coverStack = it)) }
         OptionRow("Paroles karaoké", "La ligne chantée se remplit de gauche à droite au rythme du son", f.karaoke) { Features.set(f.copy(karaoke = it)) }
         OptionRow("Musique qui accélère avec toi", "Mode voiture ouvert : tes sons du téléphone (pas Spotify) jouent jusqu'à 15 % plus vite quand tu roules vite, sans que les voix deviennent aiguës (utilise la position)", f.speedTempo) { Features.set(f.copy(speedTempo = it)) }
+        OptionRow("Barre qui se rétracte", "En faisant défiler vers le bas, le mini-lecteur et la barre du bas se réduisent ; ils reviennent quand tu remontes", f.shrinkBars) { Features.set(f.copy(shrinkBars = it)) }
+        OptionRow("Retour prédictif", "En glissant depuis le bord, la page rétrécit et laisse voir celle d'en dessous ; reviens en arrière pour annuler", f.predictiveBack) { Features.set(f.copy(predictiveBack = it)) }
+        OptionRow("Tirer pour rafraîchir", "Tire l'Accueil ou la Bibliothèque vers le bas pour tout recharger", f.pullRefresh) { Features.set(f.copy(pullRefresh = it)) }
         OptionRow("Pause en douceur", "Le son baisse en fondu avant la pause et remonte en douceur à la reprise", f.softPause) { Features.set(f.copy(softPause = it)) }
         OptionRow("Volume selon la vitesse", "Mode voiture ouvert : le volume monte un peu quand tu roules vite et redescend à l'arrêt (utilise la position)", f.speedVolume) { Features.set(f.copy(speedVolume = it)) }
         OptionRow("Ma musique lue par Spotify", "Tes titres favoris sont lancés par Spotify lui-même (comme dans Android Auto) : suivant aussi rapide que dans Spotify. Si Spotify ne les montre pas, Hush enchaîne comme avant", f.favNative) { Features.set(f.copy(favNative = it)) }

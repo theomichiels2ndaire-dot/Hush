@@ -16,6 +16,13 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.animateContentSize
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -157,12 +164,55 @@ fun RemoteApp() {
         if (now - exitArmedAt < 2000) { exitArmedAt = 0L; (backCtx as? android.app.Activity)?.moveTaskToBack(true) }
         else { exitArmedAt = now; Player.showToast("Refais retour pour quitter Hush") }
     }
-    BackHandler(enabled = sheet != Sheet.None) {
+    // retour prédictif (option) : pendant le geste, la page du dessus rétrécit et laisse voir celle d'en dessous ;
+    // lâcher = retour, revenir en arrière = annuler
+    val predictive = com.theo.remote.Features.flags.collectAsState().value.predictiveBack
+    val backProg = remember { androidx.compose.animation.core.Animatable(0f) }
+    var backEdge by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    var backTarget by remember { mutableStateOf<String?>(null) }
+    val backScope = rememberCoroutineScope()
+    BackHandler(enabled = sheet == Sheet.Lyrics || (!predictive && sheet != Sheet.None)) {
         sheet = if (sheet == Sheet.Lyrics) Sheet.Player else Sheet.None
     }
-    BackHandler(enabled = sheet == Sheet.None && openPlaylist != null) { openPlaylist = null }
+    if (predictive) PredictiveBack(sheet == Sheet.Player, "sheet", backProg, { backEdge = it }, { backTarget = it }, backScope) { sheet = Sheet.None }
+    if (predictive) PredictiveBack(sheet == Sheet.None && openPlaylist != null && details.isEmpty(), "playlist", backProg, { backEdge = it }, { backTarget = it }, backScope) { openPlaylist = null }
+    else BackHandler(enabled = sheet == Sheet.None && openPlaylist != null) { openPlaylist = null }
     BackHandler(enabled = sheet == Sheet.None && tab != Tab.Home && openPlaylist == null && details.isEmpty()) { tab = Tab.Home }
-    BackHandler(enabled = sheet == Sheet.None && details.isNotEmpty()) { details = details.dropLast(1) }
+    if (predictive) PredictiveBack(sheet == Sheet.None && details.isNotEmpty(), "detail", backProg, { backEdge = it }, { backTarget = it }, backScope) { details = details.dropLast(1) }
+    else BackHandler(enabled = sheet == Sheet.None && details.isNotEmpty()) { details = details.dropLast(1) }
+    // la page qui suit le geste de retour : plus petite, décalée vers le bord opposé, coins arrondis
+    fun Modifier.backFollow(which: String): Modifier = this.graphicsLayer {
+        val p = if (backTarget == which) backProg.value else 0f
+        if (p > 0.001f) {
+            val sc = 1f - 0.1f * p
+            scaleX = sc; scaleY = sc
+            translationX = (if (backEdge == 0) 1f else -1f) * p * 36.dp.toPx()
+            shape = RoundedCornerShape(32.dp.toPx() * p)
+            clip = true
+        }
+    }
+
+    // barre qui se rétracte (option) : on fait défiler vers le bas → mini-lecteur et barre réduits ; on remonte → ils reviennent
+    val shrinkOn = com.theo.remote.Features.flags.collectAsState().value.shrinkBars
+    var barsCollapsed by remember { mutableStateOf(false) }
+    val barDensity = androidx.compose.ui.platform.LocalDensity.current
+    val barScroll = remember(barDensity) {
+        val threshold = with(barDensity) { 44.dp.toPx() }
+        object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+            var acc = 0f
+            override fun onPostScroll(consumed: Offset, available: Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): Offset {
+                val dy = consumed.y
+                if (dy == 0f) return Offset.Zero
+                if (kotlin.math.sign(dy) != kotlin.math.sign(acc)) acc = 0f
+                acc += dy
+                if (acc < -threshold) { barsCollapsed = true; acc = 0f }
+                else if (acc > threshold) { barsCollapsed = false; acc = 0f }
+                return Offset.Zero
+            }
+        }
+    }
+    LaunchedEffect(tab, openPlaylist, details.size, sheet) { barsCollapsed = false }
+    val collapsed = shrinkOn && barsCollapsed && sheet == Sheet.None
 
     // l'arrière-plan recule un peu quand le lecteur s'ouvre (et revient pendant qu'on le glisse)
     val open = animateFloatAsState(
@@ -187,7 +237,7 @@ fun RemoteApp() {
                     clip = d > 0.01f
                 },
         ) {
-            Box(Modifier.fillMaxSize().backdropSource(backdrop)) {
+            Box(Modifier.fillMaxSize().then(if (shrinkOn) Modifier.nestedScroll(barScroll) else Modifier).backdropSource(backdrop)) {
             // fond animé figé quand il est caché sous le lecteur, une playlist ou une page (économie de batterie)
             // refonte : fond uni, sans taches de couleur
             val refonte = com.theo.remote.Features.flags.collectAsState().value.refonte
@@ -238,7 +288,7 @@ fun RemoteApp() {
             ) {
                 val p = openPlaylist ?: shownPlaylist
                 if (p != null) {
-                    SwipeDismissible(onDismiss = { openPlaylist = null }, modifier = Modifier.fillMaxSize()) {
+                    SwipeDismissible(onDismiss = { openPlaylist = null }, modifier = Modifier.fillMaxSize().backFollow("playlist")) {
                         if (refonte) Box(Modifier.fillMaxSize().background(Ink))
                         else Ambient(rememberUrlCoverColors(p.coverUrl), strength = 0.95f, header = true)
                         PlaylistScreen(p, s, onBack = { openPlaylist = null })
@@ -263,7 +313,7 @@ fun RemoteApp() {
                 if (d == null) {
                     Box(Modifier.fillMaxSize())
                 } else {
-                    SwipeDismissible(onDismiss = { details = details.dropLast(1) }, modifier = Modifier.fillMaxSize()) {
+                    SwipeDismissible(onDismiss = { details = details.dropLast(1) }, modifier = Modifier.fillMaxSize().backFollow("detail")) {
                         if (d.isArtist) ArtistScreen(d, s, onBack = { details = details.dropLast(1) })
                         else AlbumScreen(d, s, onBack = { details = details.dropLast(1) })
                     }
@@ -338,16 +388,42 @@ fun RemoteApp() {
                     ) { u?.let { r -> uscope.launch { com.theo.remote.Updater.install(uctx, r) } } }
                 }
                 RatePromptBubble()
-                AnimatedVisibility(
-                    visible = s.connected && s.track != null,
-                    enter = slideInVertically(SoftSpringInt) { it } + fadeIn(),
-                    exit = slideOutVertically { it } + fadeOut(),
+                Row(
+                    Modifier.fillMaxWidth().animateContentSize(spring(dampingRatio = 0.86f, stiffness = 420f)),
+                    verticalAlignment = Alignment.Top,
                 ) {
-                    Column {
-                        MiniPlayer(shown, backdrop, onOpen = { sheetDrag = 0f; sheet = Sheet.Player })
-                        Spacer(Modifier.height(8.dp))
+                    // réduit : l'onglet en cours dans une pastille (la toucher fait revenir la barre)
+                    AnimatedVisibility(
+                        visible = collapsed,
+                        enter = fadeIn(tween(180)) + scaleIn(spring(dampingRatio = 0.7f, stiffness = 420f), initialScale = 0.6f) + expandHorizontally(spring(dampingRatio = 0.86f, stiffness = 420f)),
+                        exit = fadeOut(tween(140)) + scaleOut(tween(180), targetScale = 0.6f) + shrinkHorizontally(tween(220)),
+                    ) {
+                        TabBubble(tab, backdrop) { barsCollapsed = false }
+                    }
+                    Box(Modifier.weight(1f)) {
+                        AnimatedVisibility(
+                            visible = s.connected && s.track != null,
+                            enter = slideInVertically(SoftSpringInt) { it } + fadeIn(),
+                            exit = slideOutVertically { it } + fadeOut(),
+                        ) {
+                            Column {
+                                MiniPlayer(shown, backdrop, compact = collapsed, onOpen = { sheetDrag = 0f; sheet = Sheet.Player })
+                                Spacer(Modifier.height(8.dp))
+                            }
+                        }
                     }
                 }
+                // réduit : juste la place de la barre de gestes d'Android
+                AnimatedVisibility(
+                    visible = collapsed,
+                    enter = expandVertically(spring(dampingRatio = 0.86f, stiffness = 420f)),
+                    exit = shrinkVertically(spring(dampingRatio = 0.86f, stiffness = 420f)),
+                ) { Spacer(Modifier.fillMaxWidth().navigationBarsPadding().height(6.dp)) }
+                AnimatedVisibility(
+                    visible = !collapsed,
+                    enter = expandVertically(spring(dampingRatio = 0.86f, stiffness = 420f)) + fadeIn(tween(200)),
+                    exit = shrinkVertically(spring(dampingRatio = 0.86f, stiffness = 420f)) + fadeOut(tween(140)),
+                ) {
                 BottomNav(
                     tab, backdrop,
                     onLong = { t ->
@@ -362,6 +438,7 @@ fun RemoteApp() {
                     // re-toucher l'onglet actif : on remonte tout en haut
                     if (it == tab && openPlaylist == null && details.isEmpty()) NavEvents.reselect(it.name)
                     tab = it; openPlaylist = null; details = emptyList()
+                }
                 }
             }
 
@@ -403,7 +480,7 @@ fun RemoteApp() {
                         sheet = if (which == Sheet.Lyrics) Sheet.Player else Sheet.None
                     },
                     onProgress = { if (which == Sheet.Player) sheetDrag = it },
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().backFollow("sheet"),
                 ) {
                     // le fond animé est aussi ce que les boutons en verre liquide du lecteur tordent,
                     // et tout le lecteur (fond + contenu) ce que tordent ses menus
@@ -517,7 +594,7 @@ fun rememberLivePosition(s: Player.State, intervalMs: Long = 250): Long {
 // ---------------------------------------------------------------- mini-lecteur
 
 @Composable
-private fun MiniPlayer(s: Player.State, backdrop: Backdrop, onOpen: () -> Unit) {
+private fun MiniPlayer(s: Player.State, backdrop: Backdrop, compact: Boolean = false, onOpen: () -> Unit) {
     val t = s.track ?: return
     val givre = com.theo.remote.Features.flags.collectAsState().value.miniStyle == "givre"
     val shape = Rounded(if (givre) 20 else 16)
@@ -541,11 +618,13 @@ private fun MiniPlayer(s: Player.State, backdrop: Backdrop, onOpen: () -> Unit) 
         else -> t.artist to Txt2
     }
 
+    // réduit (barre rétractée) : un peu plus bas, sans le bouton suivant
+    val miniH by androidx.compose.animation.core.animateDpAsState(if (compact) 56.dp else 64.dp, spring(dampingRatio = 0.86f, stiffness = 420f), label = "miniH")
     Box(
         Modifier
-            .padding(horizontal = 12.dp)
+            .padding(start = if (compact) 8.dp else 12.dp, end = 12.dp)
             .fillMaxWidth()
-            .height(64.dp)
+            .height(miniH)
             .shadow(18.dp, shape, ambientColor = if (givre) Color.Black else tintA, spotColor = if (givre) Color.Black else tintA)
             .clip(shape)
             .onSizeChanged { miniW = it.width.coerceAtLeast(1) }
@@ -693,17 +772,47 @@ private fun MiniPlayer(s: Player.State, backdrop: Backdrop, onOpen: () -> Unit) 
                     )
                 }
             }
-            Box(
-                Modifier.size(44.dp).clip(PillShape).bounceClick(pressedScale = 0.8f) { miniHaptic(); Player.next() },
-                contentAlignment = Alignment.Center,
+            AnimatedVisibility(
+                visible = !compact,
+                enter = fadeIn(tween(180)) + expandHorizontally(),
+                exit = fadeOut(tween(120)) + shrinkHorizontally(),
             ) {
-                Icon(HI.Next, contentDescription = "Suivant", tint = Txt, modifier = Modifier.size(26.dp))
+                Box(
+                    Modifier.size(44.dp).clip(PillShape).bounceClick(pressedScale = 0.8f) { miniHaptic(); Player.next() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(HI.Next, contentDescription = "Suivant", tint = Txt, modifier = Modifier.size(26.dp))
+                }
             }
         }
     }
 }
 
 // ---------------------------------------------------------------- navigation
+
+/** Barre rétractée : l'onglet en cours dans une pastille de verre (la toucher fait revenir la barre). */
+@Composable
+private fun TabBubble(tab: Tab, backdrop: Backdrop, onTap: () -> Unit) {
+    val icon = when (tab) {
+        Tab.Home -> HI.Home
+        Tab.Search -> HI.Search
+        Tab.Library -> LibraryIcon
+        Tab.Cards -> HI.Cards
+        Tab.Stats -> HI.Stats
+    }
+    val shape = PillShape
+    Box(
+        Modifier.padding(start = 12.dp).size(56.dp)
+            .shadow(16.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
+            .clip(shape)
+            .bounceClick(pressedScale = 0.88f, onClick = onTap),
+        contentAlignment = Alignment.Center,
+    ) {
+        BackdropBlur(backdrop, shape, cornerRadius = 28.dp, modifier = Modifier.matchParentSize())
+        Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.30f)).background(Color.White.copy(alpha = 0.12f)))
+        Icon(icon, contentDescription = "Afficher la barre", tint = CoverTint.current() ?: Txt, modifier = Modifier.size(25.dp))
+    }
+}
 
 @Composable
 private fun BottomNav(tab: Tab, backdrop: Backdrop, onLong: (Tab) -> Unit = {}, onTab: (Tab) -> Unit) {
@@ -1076,6 +1185,35 @@ private fun BottomBar(text: String, action: String?, onClose: (() -> Unit)? = nu
                 "Plus tard", color = Ink.copy(alpha = 0.7f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clip(PillShape).clickable(onClick = onClose).padding(horizontal = 12.dp, vertical = 8.dp),
             )
+        }
+    }
+}
+
+
+/**
+ * Un retour prédictif : suit le geste (progression 0 → 1), fait le retour si on lâche,
+ * et remet la page en place en douceur si on annule.
+ */
+@Composable
+private fun PredictiveBack(
+    enabled: Boolean,
+    which: String,
+    prog: androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>,
+    onEdge: (Int) -> Unit,
+    onTarget: (String?) -> Unit,
+    scope: kotlinx.coroutines.CoroutineScope,
+    onBack: () -> Unit,
+) {
+    androidx.activity.compose.PredictiveBackHandler(enabled) { events ->
+        onTarget(which)
+        try {
+            events.collect { e -> onEdge(e.swipeEdge); prog.snapTo(e.progress) }
+            onBack()
+            // la page part avec son animation de sortie, puis tout revient à zéro
+            scope.launch { kotlinx.coroutines.delay(340); prog.snapTo(0f); onTarget(null) }
+        } catch (c: kotlinx.coroutines.CancellationException) {
+            scope.launch { prog.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 420f)); onTarget(null) }
+            throw c
         }
     }
 }

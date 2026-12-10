@@ -247,6 +247,12 @@ fun HomeRefonte(
     LaunchedEffect(Unit) { NavEvents.reselect.collect { if (it == "Home") scroll.animateScrollTo(0) } }
     val homeScrolled by remember { androidx.compose.runtime.derivedStateOf { scroll.value > 150 } }
     CollapsingTitle("Accueil", "Home", homeScrolled)
+    // tirer vers le bas : on recharge tes playlists, les nouveautés et les pochettes
+    HushRefresh(onRefresh = {
+        runCatching { PlaylistStore.load(force = true) }
+        runCatching { NewReleases.refresh(ctx) }
+        runCatching { History.resolveCovers() }
+    }, modifier = Modifier.fillMaxSize()) {
     Column(
         Modifier.fillMaxSize().statusBarsPadding().verticalScroll(scroll).padding(top = 14.dp, bottom = 190.dp),
         verticalArrangement = Arrangement.spacedBy(30.dp),
@@ -261,7 +267,8 @@ fun HomeRefonte(
             Spacer(Modifier.width(10.dp))
             Box(
                 Modifier.size(44.dp).clip(CircleShape).background(Color(0xFF2A2A31))
-                    .bounceClick(pressedScale = 0.9f) { Panels.show(Panels.Kind.Settings) },
+                    .bounceClick(pressedScale = 0.9f) { Panels.show(Panels.Kind.Settings) }
+    },
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Rounded.Person, contentDescription = "Réglages", tint = Txt, modifier = Modifier.size(24.dp)) }
         }
