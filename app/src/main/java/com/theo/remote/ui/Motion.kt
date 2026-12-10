@@ -401,7 +401,7 @@ private class GlassEffect {
         w = width
         h = height
         val blur = android.graphics.RenderEffect.createBlurEffect(blurPx, blurPx, android.graphics.Shader.TileMode.CLAMP)
-        val effect = if (android.os.Build.VERSION.SDK_INT >= 33) {
+        val effect = if (android.os.Build.VERSION.SDK_INT >= 33 && lensPx > 0.5f) {
             val shader = android.graphics.RuntimeShader(LENS_SHADER)
             shader.setFloatUniform("size", width, height)
             shader.setFloatUniform("radius", cornerPx.coerceAtMost(minOf(width, height) / 2f))
@@ -648,7 +648,7 @@ fun BackdropBlur(
                 b.coords?.let { src -> if (src.isAttached && c.isAttached) offset = src.localPositionOf(c, Offset.Zero) }
             }
             .graphicsLayer {
-                renderEffect = effect.get(size.width, size.height, cornerRadius.toPx(), blur.toPx(), lens.toPx())
+                renderEffect = effect.get(size.width, size.height, cornerRadius.toPx(), blur.toPx(), if (flags.refonte) 0f else lens.toPx())
                 this.shape = shape
                 clip = true
             }

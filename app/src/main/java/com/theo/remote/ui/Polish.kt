@@ -131,7 +131,7 @@ object BugReport {
         sb.appendLine("En ligne : ${Net.online.value}")
         sb.appendLine()
         sb.appendLine("--- Journal ---")
-        st.log.forEach { sb.appendLine(it) }
+        Player.logs.value.forEach { sb.appendLine(it) }
         val crashes = CrashLog.list()
         sb.appendLine()
         sb.appendLine("--- Plantages (${crashes.size}) ---")

@@ -112,8 +112,11 @@ fun SeasonOverlay() {
     com.theo.remote.Rewards.equipped.collectAsState().value
     com.theo.remote.Rewards.xp.collectAsState().value
     val kind = Season.current(f) ?: (if (f.rewards && com.theo.remote.Rewards.isOn("home:notes")) Season.Kind.Notes else null) ?: return
-    val anim = rememberInfiniteTransition(label = "season")
-    val t by anim.animateFloat(0f, 1f, infiniteRepeatable(tween(14_000, easing = LinearEasing), RepeatMode.Restart), label = "seasonT")
+    // les petits éléments flottent un moment à l'arrivée sur l'accueil, puis s'effacent :
+    // une animation sans fin redessinait tout l'écran (et le verre des barres) en permanence
+    var live by remember { androidx.compose.runtime.mutableStateOf(true) }
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(12_000); live = false }
+    val fade by androidx.compose.animation.core.animateFloatAsState(if (live) 1f else 0f, tween(1600), label = "seasonFade")
     val particles = remember(kind) {
         val r = Random(kind.ordinal + 7)
         List(14) { i -> floatArrayOf(r.nextFloat(), r.nextFloat(), 0.6f + r.nextFloat() * 0.8f, i.toFloat(), r.nextFloat()) }
@@ -128,7 +131,16 @@ fun SeasonOverlay() {
                 radius = size.width * 0.9f, center = Offset(size.width * 0.85f, size.height * 0.05f),
             )
         }
-        if (!f.eco) particles.forEach { p ->
+        if (!f.eco && fade > 0.01f) SeasonParticles(kind, particles, wPx, hPx) { fade }
+    }
+}
+
+@Composable
+private fun SeasonParticles(kind: Season.Kind, particles: List<FloatArray>, wPx: Float, hPx: Float, fade: () -> Float) {
+    val anim = rememberInfiniteTransition(label = "season")
+    val t by anim.animateFloat(0f, 1f, infiniteRepeatable(tween(14_000, easing = LinearEasing), RepeatMode.Restart), label = "seasonT")
+    Box(Modifier.fillMaxSize()) {
+        particles.forEach { p ->
             val emoji = kind.emojis[p[3].toInt() % kind.emojis.size]
             val rising = kind == Season.Kind.Ete
             Text(
@@ -138,7 +150,7 @@ fun SeasonOverlay() {
                     val prog = (t * p[2] + p[1]) % 1f
                     translationX = p[0] * wPx + sin((prog * 6.28f) + p[4] * 6f) * 18f
                     translationY = if (rising) hPx * (1f - prog) else hPx * prog - 40f
-                    alpha = (0.55f * (1f - prog)).coerceIn(0f, 0.55f) + 0.1f
+                    alpha = ((0.55f * (1f - prog)).coerceIn(0f, 0.55f) + 0.1f) * fade()
                     rotationZ = sin(prog * 6.28f + p[4]) * 20f
                 },
             )

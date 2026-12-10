@@ -17,6 +17,8 @@ import java.util.Locale
  */
 object History {
 
+    @androidx.compose.runtime.Immutable
+
     data class Entry(
         val title: String,
         val artist: String,

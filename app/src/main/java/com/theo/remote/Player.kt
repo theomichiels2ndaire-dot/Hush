@@ -36,6 +36,8 @@ object Player {
 
     const val MUSIC_PACKAGE = "com.spotify.music"
 
+    @androidx.compose.runtime.Immutable
+
     data class Track(
         val title: String,
         val artist: String,
@@ -43,6 +45,8 @@ object Player {
         val art: Bitmap?,
         val durationMs: Long,
     )
+
+    @androidx.compose.runtime.Immutable
 
     data class State(
         val hasPermission: Boolean = false,
@@ -123,6 +127,8 @@ object Player {
         PlaybackState.STATE_FAST_FORWARDING,
         PlaybackState.STATE_REWINDING,
     )
+
+    @androidx.compose.runtime.Immutable
 
     data class QueueEntry(val id: Long, val title: String, val subtitle: String, val icon: String? = null)
 
@@ -276,6 +282,8 @@ object Player {
     // ---------- Suite de ta lecture ----------
     // Quand un son de la file Hush passe devant, Spotify oublie sa propre file (le son est lancé
     // par une recherche). On garde donc ce qui était prévu après, pour le reprendre ensuite.
+
+    @androidx.compose.runtime.Immutable
 
     data class Ctx(val title: String, val artist: String)
 
@@ -1039,8 +1047,11 @@ object Player {
     /** Pour le rapport de bug. */
     fun note(message: String) = log(message)
 
+    /** Le journal (pour le rapport), à part de l'état : écrire une ligne ne redessine plus l'écran. */
+    val logs = kotlinx.coroutines.flow.MutableStateFlow<List<String>>(emptyList())
+
     internal fun log(message: String) {
         val line = "${clock.format(Date())}  $message"
-        _state.update { it.copy(log = (listOf(line) + it.log).take(40)) }
+        logs.update { (listOf(line) + it).take(40) }
     }
 }

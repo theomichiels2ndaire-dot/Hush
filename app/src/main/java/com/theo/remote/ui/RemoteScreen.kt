@@ -519,8 +519,6 @@ fun rememberLivePosition(s: Player.State, intervalMs: Long = 250): Long {
 @Composable
 private fun MiniPlayer(s: Player.State, backdrop: Backdrop, onOpen: () -> Unit) {
     val t = s.track ?: return
-    val pos = rememberLivePosition(s, intervalMs = 1000) // une petite barre : 1 fois par seconde suffit
-    val progress = if (t.durationMs > 0) pos.toFloat() / t.durationMs else 0f
     val givre = com.theo.remote.Features.flags.collectAsState().value.miniStyle == "givre"
     val shape = Rounded(if (givre) 20 else 16)
     val cover = rememberCoverColors(t.art)

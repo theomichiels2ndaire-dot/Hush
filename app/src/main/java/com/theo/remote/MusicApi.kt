@@ -9,6 +9,8 @@ import kotlinx.coroutines.withContext
  */
 object MusicApi {
 
+    @androidx.compose.runtime.Immutable
+
     data class Result(
         val id: String,
         val title: String,
@@ -45,7 +47,11 @@ object MusicApi {
         val playlists: List<Playlist> = emptyList(),
     )
 
+    @androidx.compose.runtime.Immutable
+
     data class Artist(val id: String, val name: String, val pictureUrl: String?)
+
+    @androidx.compose.runtime.Immutable
 
     data class Album(
         val id: String,
@@ -62,6 +68,7 @@ object MusicApi {
      * Page artiste complète : populaires, albums + singles/EP ([albums]), compilations,
      * « apparaît sur », playlists qui parlent de lui et ses genres.
      */
+    @androidx.compose.runtime.Immutable
     data class ArtistPage(
         val artist: Artist,
         val topTracks: List<Result>,
@@ -71,9 +78,12 @@ object MusicApi {
         val playlists: List<Playlist> = emptyList(),
         val genres: List<String> = emptyList(),
     )
+    @androidx.compose.runtime.Immutable
     data class AlbumPage(val album: Album, val tracks: List<Result>)
+    @androidx.compose.runtime.Immutable
     data class Playlist(val id: String, val name: String, val count: Int, val coverUrl: String?)
     /** Une page de sons ; `next` = lien de la page suivante (null à la fin). */
+    @androidx.compose.runtime.Immutable
     data class TrackPage(val tracks: List<Result>, val next: String?)
 
     val isConfigured get() = SpotifyApi.isConfigured

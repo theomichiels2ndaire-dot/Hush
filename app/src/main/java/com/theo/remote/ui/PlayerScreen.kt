@@ -142,9 +142,7 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
     if (com.theo.remote.Features.flags.collectAsState().value.glassPlayer) { GlassMixPlayer(s, onClose, onLyrics); return }
     val openDetail = LocalOpenDetail.current
     val t = s.track
-    val pos = rememberLivePosition(s, intervalMs = 500)
     val duration = t?.durationMs ?: 0L
-    var dragPos by remember { mutableStateOf<Float?>(null) }
     var showQueue by remember { mutableStateOf(false) }
     val inlineLyrics = com.theo.remote.Features.flags.collectAsState().value.inlineLyrics
     var lyricsOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
@@ -443,48 +441,10 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
 
         t?.let { NoteBadge(it.title, it.artist, Modifier.padding(top = 12.dp)) }
 
-        // progression
+        // progression : dans son propre bloc, pour que seule la barre se redessine quand le temps avance
+        // (avant : tout le lecteur était recalculé deux fois par seconde)
         Spacer(Modifier.height(20.dp))
-        val progress = dragPos ?: if (duration > 0) pos.toFloat() / duration else 0f
-        com.theo.remote.Rewards.equipped.collectAsState().value
-        val groove = com.theo.remote.Features.flags.value.rewards && com.theo.remote.Rewards.isOn("bar:groove")
-        val retro = com.theo.remote.Features.flags.value.rewards && com.theo.remote.Rewards.isOn("time:retro")
-        if (groove) GrooveBar(
-            value = progress,
-            playing = s.isPlaying,
-            onChange = { dragPos = it },
-            onFinished = { v -> Player.seekTo((v * duration).toLong()); dragPos = null },
-            enabled = duration > 0,
-        ) else if (com.theo.remote.Features.flags.collectAsState().value.wavyBar) WavyBar(
-            value = progress,
-            playing = s.isPlaying,
-            onChange = { dragPos = it },
-            onFinished = { v -> Player.seekTo((v * duration).toLong()); dragPos = null },
-            enabled = duration > 0,
-        ) else ThickBar(
-            value = progress,
-            onChange = { dragPos = it },
-            onFinished = { v -> Player.seekTo((v * duration).toLong()); dragPos = null },
-            enabled = duration > 0,
-        )
-        val shownPos = dragPos?.let { (it * duration).toLong() } ?: pos
-        val timeFont = if (retro) androidx.compose.ui.text.font.FontFamily.Monospace else null
-        // le temps grossit et s'éclaire pendant qu'on fait glisser la barre
-        val seeking = dragPos != null
-        val timeSize = if (retro) 14.sp else if (seeking) 15.sp else 12.sp
-        val timeColor = if (retro) Ok else if (seeking) Txt else Txt.copy(alpha = 0.6f)
-        Box(Modifier.fillMaxWidth()) {
-            Text(fmt(shownPos), color = timeColor, fontSize = timeSize, fontFamily = timeFont, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterStart))
-            // qualité + petit bouton des appareils (option) juste à côté
-            Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically) {
-                QualityBadge(t?.title, t?.artist)
-                if (com.theo.remote.Features.flags.collectAsState().value.deviceChip) {
-                    Spacer(Modifier.width(6.dp))
-                    DeviceButton()
-                }
-            }
-            Text("-" + fmt(duration - shownPos), color = timeColor, fontSize = timeSize, fontFamily = timeFont, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterEnd))
-        }
+        PlayerProgress(s, duration)
 
         // commandes
         Spacer(Modifier.height(16.dp))
@@ -861,7 +821,8 @@ private fun SwipeableCover(s: Player.State, onTap: () -> Unit = {}) {
     val beat by animateFloatAsState(if (pulseOn && live) level else 0f, spring(dampingRatio = 0.5f, stiffness = 900f), label = "beat")
 
     // double-tap à gauche / à droite : -10 s / +10 s, avec une bulle qui le montre
-    val posNow = androidx.compose.runtime.rememberUpdatedState(rememberLivePosition(s, 500))
+    val sNow = androidx.compose.runtime.rememberUpdatedState(s)
+    val posNow = remember { object { val value: Long get() = sNow.value.livePosition() } }
     var seekFlash by remember { mutableIntStateOf(0) }
     var seekKey by remember { mutableIntStateOf(0) }
     val seekAlpha = remember { Animatable(0f) }
@@ -1272,6 +1233,57 @@ private fun SwipeableCover(s: Player.State, onTap: () -> Unit = {}) {
                 },
             )
         }
+    }
+}
+
+/** La barre de progression et les temps du lecteur (la position n'est lue qu'ici). */
+@Composable
+private fun PlayerProgress(s: Player.State, duration: Long) {
+    val t = s.track
+    val pos = rememberLivePosition(s, intervalMs = 500)
+    var dragPos by remember { mutableStateOf<Float?>(null) }
+    Column(Modifier.fillMaxWidth()) {
+        val progress = dragPos ?: if (duration > 0) pos.toFloat() / duration else 0f
+        com.theo.remote.Rewards.equipped.collectAsState().value
+        val groove = com.theo.remote.Features.flags.value.rewards && com.theo.remote.Rewards.isOn("bar:groove")
+        val retro = com.theo.remote.Features.flags.value.rewards && com.theo.remote.Rewards.isOn("time:retro")
+        if (groove) GrooveBar(
+            value = progress,
+            playing = s.isPlaying,
+            onChange = { dragPos = it },
+            onFinished = { v -> Player.seekTo((v * duration).toLong()); dragPos = null },
+            enabled = duration > 0,
+        ) else if (com.theo.remote.Features.flags.collectAsState().value.wavyBar) WavyBar(
+            value = progress,
+            playing = s.isPlaying,
+            onChange = { dragPos = it },
+            onFinished = { v -> Player.seekTo((v * duration).toLong()); dragPos = null },
+            enabled = duration > 0,
+        ) else ThickBar(
+            value = progress,
+            onChange = { dragPos = it },
+            onFinished = { v -> Player.seekTo((v * duration).toLong()); dragPos = null },
+            enabled = duration > 0,
+        )
+        val shownPos = dragPos?.let { (it * duration).toLong() } ?: pos
+        val timeFont = if (retro) androidx.compose.ui.text.font.FontFamily.Monospace else null
+        // le temps grossit et s'éclaire pendant qu'on fait glisser la barre
+        val seeking = dragPos != null
+        val timeSize = if (retro) 14.sp else if (seeking) 15.sp else 12.sp
+        val timeColor = if (retro) Ok else if (seeking) Txt else Txt.copy(alpha = 0.6f)
+        Box(Modifier.fillMaxWidth()) {
+            Text(fmt(shownPos), color = timeColor, fontSize = timeSize, fontFamily = timeFont, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterStart))
+            // qualité + petit bouton des appareils (option) juste à côté
+            Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically) {
+                QualityBadge(t?.title, t?.artist)
+                if (com.theo.remote.Features.flags.collectAsState().value.deviceChip) {
+                    Spacer(Modifier.width(6.dp))
+                    DeviceButton()
+                }
+            }
+            Text("-" + fmt(duration - shownPos), color = timeColor, fontSize = timeSize, fontFamily = timeFont, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterEnd))
+        }
+
     }
 }
 

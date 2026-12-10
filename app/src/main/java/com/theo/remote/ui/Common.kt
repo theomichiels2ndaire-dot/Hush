@@ -449,15 +449,13 @@ fun BlurredCover(art: android.graphics.Bitmap?, modifier: Modifier = Modifier, a
         ) { a ->
             if (a != null) {
                 // une toute petite version de la pochette, agrandie : déjà floue, et légère à dessiner
-                val tiny = remember(a) {
-                    runCatching { android.graphics.Bitmap.createScaledBitmap(a, 40, 40, true).asImageBitmap() }.getOrNull()
-                }
+                val tiny = remember(a) { runCatching { preBlurred(a).asImageBitmap() }.getOrNull() }
                 if (tiny != null) androidx.compose.foundation.Image(
                     bitmap = tiny,
                     contentDescription = null,
                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                     filterQuality = androidx.compose.ui.graphics.FilterQuality.Low,
-                    modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.25f; scaleY = 1.25f }.blur(48.dp),
+                    modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.25f; scaleY = 1.25f },
                 )
             }
         }
@@ -468,4 +466,48 @@ fun BlurredCover(art: android.graphics.Bitmap?, modifier: Modifier = Modifier, a
             ),
         )
     }
+}
+
+
+/**
+ * La pochette floutée une seule fois, en petit (réduite, puis flou en boîte sur trois passes) :
+ * agrandie à l'écran elle reste douce, et rien n'est recalculé pendant les animations.
+ */
+private val preBlurCache = android.util.LruCache<android.graphics.Bitmap, android.graphics.Bitmap>(6)
+
+internal fun preBlurred(src: android.graphics.Bitmap): android.graphics.Bitmap {
+    preBlurCache.get(src)?.let { return it }
+    val n = 72
+    val small = android.graphics.Bitmap.createScaledBitmap(
+        android.graphics.Bitmap.createScaledBitmap(src, 24, 24, true), n, n, true,
+    )
+    val px = IntArray(n * n)
+    small.getPixels(px, 0, n, 0, 0, n, n)
+    val tmp = IntArray(n * n)
+    val r = 4
+    repeat(3) {
+        // horizontal puis vertical
+        for (pass in 0..1) {
+            val from = if (pass == 0) px else tmp
+            val to = if (pass == 0) tmp else px
+            for (line in 0 until n) {
+                var ra = 0; var rr = 0; var rg = 0; var rb = 0
+                fun at(i: Int): Int { val j = i.coerceIn(0, n - 1); return if (pass == 0) from[line * n + j] else from[j * n + line] }
+                for (i in -r..r) { val c = at(i); ra += c ushr 24; rr += (c shr 16) and 255; rg += (c shr 8) and 255; rb += c and 255 }
+                val d = 2 * r + 1
+                for (i in 0 until n) {
+                    val idx = if (pass == 0) line * n + i else i * n + line
+                    to[idx] = ((ra / d) shl 24) or ((rr / d) shl 16) or ((rg / d) shl 8) or (rb / d)
+                    val out = at(i - r); val inn = at(i + r + 1)
+                    ra += (inn ushr 24) - (out ushr 24)
+                    rr += ((inn shr 16) and 255) - ((out shr 16) and 255)
+                    rg += ((inn shr 8) and 255) - ((out shr 8) and 255)
+                    rb += (inn and 255) - (out and 255)
+                }
+            }
+        }
+    }
+    val out = android.graphics.Bitmap.createBitmap(px, n, n, android.graphics.Bitmap.Config.ARGB_8888)
+    preBlurCache.put(src, out)
+    return out
 }

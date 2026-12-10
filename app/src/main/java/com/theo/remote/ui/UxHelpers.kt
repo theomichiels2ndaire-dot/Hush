@@ -339,9 +339,9 @@ fun buildReport(ctx: Context): String {
         sb.appendLine()
     }
     // ce que Hush a fait juste avant (lancements, retours dans la playlist, rattrapages…)
-    if (st.log.isNotEmpty()) {
+    if (Player.logs.value.isNotEmpty()) {
         sb.appendLine("--- Journal ---")
-        st.log.take(30).forEach { sb.appendLine(it) }
+        Player.logs.value.take(30).forEach { sb.appendLine(it) }
         sb.appendLine()
     }
     sb.appendLine("--- Derniers événements ---")
