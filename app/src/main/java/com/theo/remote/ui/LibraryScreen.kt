@@ -8,6 +8,7 @@ import com.theo.remote.playPlaylistFrom
 import com.theo.remote.playPlaylistShuffled
 import com.theo.remote.setShuffle
 import com.theo.remote.spQueue
+import com.theo.remote.spPlayOrdered
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.shrinkHorizontally
@@ -716,6 +717,20 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
             }
             // aléatoire : on tire dans TOUTE la playlist, pas seulement dans la première page chargée
             // (avant, le premier son sortait toujours des ~20 premiers, d'où les mêmes sons qui revenaient)
+            if (shuffle && startLocal < 0 && locals.isEmpty() && !isFav) {
+                val key = PlaylistFull.key(p.id, isFav)
+                val all = PlaylistFull.known(pctx, key)
+                    ?: (if (next == null && loaded.isNotEmpty()) loaded else null)
+                    ?: run { Player.showToast("Mélange de toute la playlist…"); PlaylistFull.fetch(pctx, key) { page(it) } ?: loaded }
+                if (all.isEmpty()) return@launch
+                val entries = all.distinctBy { it.id }.map { T(it) }
+                val mixed = mix(entries).mapNotNull { (it as? com.theo.remote.LocalMusic.Entry.T)?.r }
+                Player.setShuffle(false)
+                NowPlaylist.set(p.id)
+                Player.spPlayOrdered(mixed, 0, "Playlist $name")
+                Player.markShuffle(true)
+                return@launch
+            }
             if (shuffle && startLocal < 0) {
                 val key = PlaylistFull.key(p.id, isFav)
                 val known = PlaylistFull.known(pctx, key)
@@ -795,6 +810,15 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
     /** Lit une liste dans l'ordre affiché (ex. tri par énergie), à partir d'un son. Hush enchaîne lui-même. */
     fun playInOrder(list: List<MusicApi.Result>, start: Int) {
         if (list.isEmpty()) return
+        // que des sons Spotify : c'est Spotify qui lit la liste dans cet ordre et enchaîne lui-même
+        // (avant, Hush lançait chaque son un par un et devait guetter la fin : si l'appli dormait, la musique s'arrêtait)
+        if (locals.isEmpty() || filter.isNotBlank()) {
+            Player.setShuffle(false)
+            NowPlaylist.set(p.id)
+            Player.spPlayOrdered(list, start.coerceIn(0, list.lastIndex), "Playlist $name")
+            Player.markShuffle(false)
+            return
+        }
         // tes fichiers du téléphone rangés dans cette playlist suivent, à la fin (comme dans la liste affichée)
         val entries = list.map { com.theo.remote.LocalMusic.Entry.T(it) as com.theo.remote.LocalMusic.Entry } +
             (if (filter.isBlank()) locals.map { com.theo.remote.LocalMusic.Entry.L(it) } else emptyList())

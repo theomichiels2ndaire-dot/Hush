@@ -47,6 +47,18 @@ fun Player.spPlayList(list: List<Pair<String, String>>) = sp("Liste lancée") {
     SpotifyApi.playTracks(ids)
 }
 
+/**
+ * Une liste dans un ordre choisi par Hush (derniers ajoutés en haut, mélange de Hush…), lue par Spotify lui-même :
+ * c'est lui qui enchaîne, sans blanc et même écran éteint (Hush n'a plus à guetter la fin de chaque son).
+ * Spotify prend 100 sons d'un coup.
+ */
+fun Player.spPlayOrdered(list: List<MusicApi.Result>, start: Int, label: String) = sp("$label lancée") {
+    val ids = list.drop(start.coerceAtLeast(0)).map { it.id }.filter { SpotifyApi.isId(it) }.distinct().take(100)
+    if (ids.isEmpty()) throw MusicApi.ApiException("Aucun de ces sons sur Spotify")
+    runCatching { SpotifyApi.shuffle(false) }
+    SpotifyApi.playTracks(ids, 0)
+}
+
 fun Player.spPlayPlaylist(name: String, id: String?, startTrackId: String? = null, shuffle: Boolean? = null) = sp("Playlist $name lancée") {
     val pid = id ?: com.theo.remote.ui.PlaylistStore.list.value.orEmpty().firstOrNull { QueueLogic.norm(it.name) == QueueLogic.norm(name) }?.id
         ?: throw MusicApi.ApiException("Playlist $name introuvable sur Spotify")
