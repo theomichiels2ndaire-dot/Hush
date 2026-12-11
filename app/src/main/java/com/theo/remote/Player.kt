@@ -300,7 +300,8 @@ object Player {
     /** Le nom de la file de Spotify au dernier changement de son (pour voir quand tu lances autre chose dans Spotify). */
     internal var lastQueueTitle: String? = null
 
-    internal fun hasPending() = MixQueue.hasNext() // « À suivre » va directement dans la file de Spotify
+    // « À suivre » va directement dans la file de Spotify ; pendant un bloc confié à Spotify, c'est lui qui enchaîne
+    internal fun hasPending() = MixQueue.hasNext() && !MixQueue.spotifyChains()
 
 
     /** Un son voisin, pour l'aperçu quand tu glisses le mini-lecteur (cover = lien, fichier ou null). */
@@ -317,7 +318,9 @@ object Player {
             return true
         }
         // playlist mixte Hush : bloc suivant (local ou Spotify)
-        if (MixQueue.hasNext()) { MixQueue.advance(); return true }
+        if (MixQueue.hasNext() && !MixQueue.spotifyChains()) { MixQueue.advance(); return true }
+        // bloc confié à Spotify : « suivant » passe par Spotify (instantané), la suite de Hush suit
+        if (MixQueue.spotifyChains()) return false
         val c = _context.value.firstOrNull() ?: return false
         // la suite vient d'une playlist Spotify : on y retourne directement (une fois), puis Spotify enchaîne lui-même
         val r = ctxResume
@@ -411,6 +414,8 @@ object Player {
             val prevKey = lastKey
             val prevRemaining = lastRemaining
             lastKey = key
+            // Spotify a enchaîné un son du bloc qu'on lui a confié : la suite de Hush avance avec lui
+            MixQueue.onSpotifyTrack(t.title)
             Speed.end("suivant"); Speed.end("précédent"); Speed.end("lancement")
             Speed.end(SPEED_GAP); Speed.end(SPEED_HUSH); Speed.end(SPEED_APP)
             // le vrai son est là : on arrête l'aperçu, et on prépare la pochette du suivant

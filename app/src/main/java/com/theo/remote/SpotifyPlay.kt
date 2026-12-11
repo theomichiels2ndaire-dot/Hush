@@ -59,6 +59,20 @@ fun Player.spPlayOrdered(list: List<MusicApi.Result>, start: Int, label: String)
     SpotifyApi.playTracks(ids, 0)
 }
 
+/** Un bloc de la suite de Hush confié à Spotify (il enchaîne lui-même ; la suite de Hush le suit). */
+internal fun Player.spPlayRun(list: List<MusicApi.Result>) {
+    cancelLaunch()
+    Speed.start("lancement")
+    spScope.launch {
+        try {
+            SpotifyApi.playTracks(list.map { it.id }.filter { SpotifyApi.isId(it) }.take(100), 0)
+        } catch (e: Exception) {
+            log("Spotify : ${e.message}")
+            showToast(e.message ?: "Spotify ne répond pas")
+        }
+    }
+}
+
 fun Player.spPlayPlaylist(name: String, id: String?, startTrackId: String? = null, shuffle: Boolean? = null) = sp("Playlist $name lancée") {
     val pid = id ?: com.theo.remote.ui.PlaylistStore.list.value.orEmpty().firstOrNull { QueueLogic.norm(it.name) == QueueLogic.norm(name) }?.id
         ?: throw MusicApi.ApiException("Playlist $name introuvable sur Spotify")

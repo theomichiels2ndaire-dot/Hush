@@ -440,11 +440,38 @@ object MixQueue {
 
     val active get() = all.isNotEmpty()
 
+    // Les sons Spotify qui se suivent dans la liste sont confiés d'un bloc à Spotify (jusqu'à 100) :
+    // c'est lui qui enchaîne, sans blanc et même quand Hush dort. Hush ne reprend la main qu'au bout du bloc
+    // (fichier du téléphone, ou plus de 100 sons).
+    private var runStart = -1
+    /** Fin (exclue) du bloc confié à Spotify. */
+    @Volatile private var spotifyUntil = -1
+
+    /** Le prochain son est déjà dans le bloc de Spotify : il l'enchaînera lui-même. */
+    fun spotifyChains(): Boolean = spotifyUntil > 0 && cursor < spotifyUntil && cursor < all.size
+
+    /** La liste a changé (ordre, aléatoire, retrait) : le bloc de Spotify n'est plus le bon, Hush reprend la main au prochain son. */
+    private fun dropRun() { spotifyUntil = -1; runStart = -1 }
+
+    /** Spotify vient de passer (tout seul, ou par ses boutons) à un son de son bloc : la suite de Hush le suit. */
+    fun onSpotifyTrack(title: String) {
+        if (spotifyUntil <= 0 || runStart < 0 || all.isEmpty()) return
+        val n = QueueLogic.norm(title)
+        fun at(i: Int) = (all.getOrNull(i) as? LocalMusic.Entry.T)?.r
+        // le son prévu (cas normal), sinon un autre son du bloc (plusieurs « suivant » d'affilée, « précédent »)
+        val hit = if (at(cursor)?.let { QueueLogic.norm(it.title) == n || QueueLogic.norm(it.fullTitle) == n } == true) cursor
+            else (runStart until spotifyUntil.coerceAtMost(all.size)).firstOrNull { i -> at(i)?.let { QueueLogic.norm(it.title) == n || QueueLogic.norm(it.fullTitle) == n } == true }
+        if (hit == null || hit == lastStart) return
+        lastStart = hit
+        cursor = hit + 1
+        publish()
+    }
+
     private fun publish() { _upcoming.value = all.drop(cursor).take(150) }
 
     /** Il reste quelque chose à jouer (la playlist reboucle tant qu'elle a plus d'un son). */
     fun hasNext() = all.size > 1 || (all.size == 1 && cursor < 1)
-    fun clear() { if (!advancing) { all = emptyList(); cursor = 0; original = null; publish() } }
+    fun clear() { if (!advancing) { all = emptyList(); cursor = 0; original = null; dropRun(); publish() } }
 
     /** Pour « Annuler » : une copie de la suite, qu'on peut remettre telle quelle. */
     data class Snap(val all: List<LocalMusic.Entry>, val cursor: Int, val original: List<LocalMusic.Entry>?)
@@ -456,6 +483,7 @@ object MixQueue {
 
     /** Le bouton aléatoire du lecteur : on mélange (ou on remet dans l'ordre) la suite de la playlist. */
     fun setShuffle(on: Boolean) {
+        dropRun()
         if (all.isEmpty()) return
         if (on) {
             if (original == null) original = all
@@ -472,6 +500,7 @@ object MixQueue {
 
     /** Déplace un son de la suite (places comptées depuis le prochain son). */
     fun move(from: Int, to: Int) {
+        dropRun()
         val rest = all.drop(cursor)
         if (from !in rest.indices || to !in rest.indices || from == to) return
         all = all.take(cursor) + QueueLogic.move(rest, from, to)
@@ -480,6 +509,7 @@ object MixQueue {
 
     /** Retire un son de la suite. */
     fun removeAt(index: Int) {
+        dropRun()
         val e = all.getOrNull(cursor + index) ?: return
         all = all.filterIndexed { i, _ -> i != cursor + index }
         original = original?.let { o -> val k = o.indexOf(e); if (k >= 0) o.filterIndexed { i, _ -> i != k } else o }
@@ -542,6 +572,7 @@ object MixQueue {
         all = entries
         this.original = original
         cursor = start.coerceIn(0, (entries.size - 1).coerceAtLeast(0))
+        dropRun()
         advancing = false
         Player.note("Playlist mixte : ${entries.count { it is LocalMusic.Entry.T }} Spotify + ${entries.count { it is LocalMusic.Entry.L }} local")
         advance()
@@ -558,15 +589,28 @@ object MixQueue {
         try {
             when (first) {
                 is LocalMusic.Entry.L -> {
+                    dropRun()
                     val run = all.drop(cursor).takeWhile { it is LocalMusic.Entry.L }.map { (it as LocalMusic.Entry.L).t }
                     cursor += run.size
                     Player.note("Mix → local : ${run.first().title}" + if (run.size > 1) " (+${run.size - 1})" else "")
                     LocalPlayer.playRun(c, run, 0)
                 }
                 is LocalMusic.Entry.T -> {
-                    cursor += 1
-                    Player.note("Mix → Spotify : ${first.r.title}")
-                    Player.play(first.r)
+                    // les sons Spotify qui suivent partent d'un bloc : Spotify les enchaîne lui-même
+                    val run = all.drop(cursor).takeWhile { it is LocalMusic.Entry.T && SpotifyApi.isId(it.r.id) }
+                        .map { (it as LocalMusic.Entry.T).r }.take(100)
+                    if (run.size >= 2 && Features.flags.value.nativeChain) {
+                        runStart = cursor
+                        spotifyUntil = cursor + run.size
+                        cursor += 1
+                        Player.note("Mix → Spotify : ${first.r.title} (+${run.size - 1} enchaînés par Spotify)")
+                        Player.spPlayRun(run)
+                    } else {
+                        dropRun()
+                        cursor += 1
+                        Player.note("Mix → Spotify : ${first.r.title}")
+                        Player.play(first.r)
+                    }
                 }
             }
         } finally {
