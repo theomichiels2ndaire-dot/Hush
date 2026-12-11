@@ -284,6 +284,7 @@ fun LibraryScreen(s: Player.State, onOpen: (MusicApi.Playlist) -> Unit) {
                 if (libFlags.threeTabs && libFlags.songCards) add(Triple(HI.Cards, "Cartes", { Panels.show(Panels.Kind.Cards) }))
                 if (libFlags.localFiles) add(Triple(HI.Library, "Fichiers", { Panels.show(Panels.Kind.Local) }))
                 if (libFlags.instantPlaylist && loggedIn) add(Triple(HI.Sparkle, "Playlist d'une phrase", { InstantPlaylist.open = true }))
+                if (loggedIn && canWrite) add(Triple(HI.PlaylistAdd, "Importer une liste", { ImportList.open = true }))
                 if (libFlags.unifiedLibrary) add(Triple(HI.Queue, "Tous tes sons", { Panels.show(Panels.Kind.AllSongs) }))
             }
             if (chips.isNotEmpty()) {
@@ -318,6 +319,7 @@ fun LibraryScreen(s: Player.State, onOpen: (MusicApi.Playlist) -> Unit) {
             // raccourcis sur une seule ligne fine (au lieu de grandes barres empilées)
             val chips = buildList<Triple<androidx.compose.ui.graphics.vector.ImageVector, String, () -> Unit>> {
                 if (libFlags.instantPlaylist && loggedIn) add(Triple(HI.Sparkle, "Playlist d'une phrase", { InstantPlaylist.open = true }))
+                if (loggedIn && canWrite) add(Triple(HI.PlaylistAdd, "Importer une liste", { ImportList.open = true }))
                 if (libFlags.unifiedLibrary) add(Triple(HI.Queue, "Tous tes sons", { Panels.show(Panels.Kind.AllSongs) }))
                 if (libFlags.ratings) add(Triple(HI.Star, "Mes notes", { Panels.show(Panels.Kind.Ratings) }))
             }

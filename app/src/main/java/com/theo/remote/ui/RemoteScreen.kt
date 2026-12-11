@@ -544,6 +544,7 @@ fun RemoteApp() {
         // cartes de sons : une carte en grand, et l'annonce quand une carte monte
         CardsHost()
         InstantPlaylistHost()
+        ImportListHost()
         // pas de connexion : on le dit en haut
         val offCtx = androidx.compose.ui.platform.LocalContext.current
         LaunchedEffect(Unit) { Net.init(offCtx) }
