@@ -1,6 +1,6 @@
 package com.theo.remote
 
-import com.theo.remote.ui.settingsGroup
+import com.theo.remote.ui.SettingsCatalog
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -17,10 +17,10 @@ class LogicTest {
         assertEquals(listOf("Les sons du téléphone restent après une mise à jour", "Tests automatiques"), WhatsNew.notesLines(body))
     }
 
-    @Test fun settingsGroups() {
-        val groups = setOf("Lecture", "Affichage", "Playlists", "Notifications", "Avancé", "Labo")
-        listOf("Lecture", "Paroles et recherche", "Affichage", "Fun et découverte", "Stats", "Tes notes",
-            "Playlists", "Fichiers locaux", "Tes goûts", "Widgets et notifications", "Données")
-            .forEach { assert(settingsGroup(it) in groups) { "$it n'a pas de groupe" } }
+    @Test fun settingsCatalog() {
+        // chaque thème a des options, et deux options n'ont jamais le même nom
+        SettingsCatalog.themes.forEach { assert(it.opts.isNotEmpty()) { "${it.title} est vide" } }
+        val titles = SettingsCatalog.all.map { it.title }
+        assert(titles.size == titles.toSet().size) { "doublons : " + titles.groupBy { it }.filter { it.value.size > 1 }.keys }
     }
 }
