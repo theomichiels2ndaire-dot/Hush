@@ -54,7 +54,11 @@ jobs:
       - name: Tests
         run: chmod +x gradlew && ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
 
-      # captures d'écran rendues pendant les tests (pour vérifier le design sans téléphone)
+      # captures d'écran (pour vérifier le design sans téléphone) : n'empêchent jamais la sortie
+      - name: Captures
+        continue-on-error: true
+        run: ./gradlew :app:testDebugUnitTest -Pshots --no-daemon || ./gradlew :app:testDebugUnitTest -Pshots --no-daemon --rerun-tasks
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
