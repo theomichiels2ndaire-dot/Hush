@@ -21,7 +21,7 @@ android {
         // nom lisible : 6.1, 6.2… (la refonte = Hush 6) ; le numéro de build reste dans versionCode
         versionName = when {
             run == null -> "7.0"
-            run >= 207 -> "7.${run - 207}" // Hush 7 : le grand ménage
+            run >= 208 -> "7.${run - 208}" // Hush 7 : le grand ménage
             run > 145 -> "6.${run - 145}"
             else -> "6.0"
         }
