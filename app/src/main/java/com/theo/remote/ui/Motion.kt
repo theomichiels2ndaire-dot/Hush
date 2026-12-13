@@ -79,6 +79,7 @@ fun Modifier.bounceClick(
     enabled: Boolean = true,
     pressedScale: Float = 0.92f,
     onLongClick: (() -> Unit)? = null,
+    onDoubleClick: (() -> Unit)? = null,
     onClick: () -> Unit,
 ): Modifier = composed {
     val source = remember { MutableInteractionSource() }
@@ -98,8 +99,8 @@ fun Modifier.bounceClick(
     this
         .graphicsLayer { scaleX = scale; scaleY = scale }
         .then(
-            if (long == null) Modifier.clickable(interactionSource = source, indication = null, enabled = enabled, onClick = click)
-            else Modifier.combinedClickable(interactionSource = source, indication = null, enabled = enabled, onLongClick = long, onClick = click),
+            if (long == null && onDoubleClick == null) Modifier.clickable(interactionSource = source, indication = null, enabled = enabled, onClick = click)
+            else Modifier.combinedClickable(interactionSource = source, indication = null, enabled = enabled, onLongClick = long, onDoubleClick = onDoubleClick, onClick = click),
         )
 }
 

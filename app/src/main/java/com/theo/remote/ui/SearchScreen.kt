@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.theo.remote.MusicApi
 import com.theo.remote.Player
+import com.theo.remote.spLikeTrack
 import kotlinx.coroutines.launch
 
 // gardés en mémoire quand on change d'onglet
@@ -554,13 +555,18 @@ fun TrackRow(r: MusicApi.Result, playing: Boolean, modifier: Modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
             .background(if (playing) Color.White.copy(alpha = 0.08f) else Color.Transparent)
             .diamondFrame(r.title, r.artistLine, 12.dp, row = true)
-            .bounceClick(onLongClick = { TrackMenu.open(r) }, onClick = onClick)
+            .bounceClick(
+                onLongClick = { TrackMenu.open(r) },
+                onDoubleClick = if (com.theo.remote.Features.flags.collectAsState().value.doubleTapRow) ({ com.theo.remote.Player.spLikeTrack(r.id, r.title, r.artistLine) }) else null,
+                onClick = onClick,
+            )
             .padding(horizontal = 6.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(50.dp).shadow(8.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp))) {
             Cover(model = r.coverUrl, radius = 10.dp, modifier = Modifier.fillMaxSize())
             if (playing) PlayingOverlay(true, Modifier.fillMaxSize())
+            LikePopOverlay(r.id)
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {

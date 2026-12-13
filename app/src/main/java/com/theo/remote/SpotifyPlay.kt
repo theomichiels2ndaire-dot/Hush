@@ -174,6 +174,27 @@ object LikeState {
     }
 }
 
+/**
+ * Double-tap sur un son d'une liste : l'ajoute à tes Titres likés.
+ * Comme sur Insta, un double-tap ne retire jamais un like.
+ */
+fun Player.spLikeTrack(id: String, title: String, artist: String) {
+    if (!SpotifyApi.isId(id)) { showToast("Ce son n'est pas sur Spotify"); return }
+    com.theo.remote.ui.LikePop.pop(id)
+    if (LikeState.get(id) == true) return
+    LikeState.set(id, true)
+    if (LikeState.idOf(controller?.metadata) == id) _state.value = _state.value.copy(appLiked = true)
+    spScope.launch {
+        // déjà liké sur Spotify : on ne réenregistre pas (sinon Spotify peut sauter au son suivant)
+        if (SpotifyApi.isSaved(id) == true) return@launch
+        runCatching { SpotifyApi.like(id, true); History.setLike(title, artist, true) }.onFailure {
+            LikeState.set(id, false)
+            if (LikeState.idOf(controller?.metadata) == id) _state.value = _state.value.copy(appLiked = false)
+            showToast(it.message ?: "Spotify ne répond pas")
+        }
+    }
+}
+
 /** J'aime / je n'aime plus le son en cours (dans tes « Titres likés »). [before] = ce que montre le cœur. */
 fun Player.spToggleLike(before: Boolean? = null): Boolean {
     val id = LikeState.idOf(controller?.metadata) ?: return false

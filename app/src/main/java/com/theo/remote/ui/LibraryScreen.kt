@@ -4,6 +4,7 @@ import com.theo.remote.markShuffle
 import com.theo.remote.play
 import com.theo.remote.playPlaylist
 import com.theo.remote.spPlayLiked
+import com.theo.remote.spLikeTrack
 import com.theo.remote.playPlaylistFrom
 import com.theo.remote.playPlaylistShuffled
 import com.theo.remote.setShuffle
@@ -942,6 +943,21 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
         }
     }
 
+    // bouton lecture : juste le triangle, qui devient pause quand cette playlist joue
+    val nowPl by NowPlaylist.id.collectAsState()
+    val thisPlaying = nowPl == p.id && s.isPlaying
+    val startPlaylist: () -> Unit = {
+        // tri par énergie : on lit la playlist dans cet ordre-là (montée ou descente en puissance)
+        if (sort != Sort.Recent) playInOrder(shown, 0)
+        // favoris et playlists avec fichiers locaux : Hush enchaîne lui-même toute la liste
+        // Hush enchaîne lui-même la playlist : ça démarre direct, et la file se réordonne au doigt
+        else if (!notMine && (locals.isNotEmpty() || isVirt || com.theo.remote.Features.flags.value.hushChain)) playMixed(false)
+        else {
+            Player.setShuffle(false)
+            NowPlaylist.set(p.id)
+            Player.playPlaylist(p.name, p.id.takeIf { !isFav })
+        }
+    }
     val headColors = rememberUrlCoverColors(p.coverUrl)
     val flyFromRect = remember(p.id) { if (com.theo.remote.Features.flags.value.coverMorph) PlaylistAnchor.take(p.id) else null }
     val plGlass = rememberBackdrop()
@@ -1032,21 +1048,6 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
             )
             Spacer(Modifier.height(if (flags.refonte) 18.dp else 16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(if (flags.refonte) 12.dp else 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                // bouton lecture : juste le triangle, qui devient pause quand cette playlist joue
-                val nowPl by NowPlaylist.id.collectAsState()
-                val thisPlaying = nowPl == p.id && s.isPlaying
-                val startPlaylist: () -> Unit = {
-                    // tri par énergie : on lit la playlist dans cet ordre-là (montée ou descente en puissance)
-                    if (sort != Sort.Recent) playInOrder(shown, 0)
-                    // favoris et playlists avec fichiers locaux : Hush enchaîne lui-même toute la liste
-                    // Hush enchaîne lui-même la playlist : ça démarre direct, et la file se réordonne au doigt
-                    else if (!notMine && (locals.isNotEmpty() || isVirt || com.theo.remote.Features.flags.value.hushChain)) playMixed(false)
-                    else {
-                        Player.setShuffle(false)
-                        NowPlaylist.set(p.id)
-                        Player.playPlaylist(p.name, p.id.takeIf { !isFav })
-                    }
-                }
                 val startShuffle: () -> Unit = {
                     // vrai aléatoire sur toute la playlist (pas une file d'attente) : Hush mélange tout, le bouton du lecteur reste actif
                     val all = tracks.ifEmpty { preview }
@@ -1169,7 +1170,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                     .bounceClick(pressedScale = 0.97f, onLongClick = {
                         // appui long : on commence (ou complète) une sélection ; le menu du son reste dans la barre « Plus »
                         if (flags.multiSelect && !editing) { selHaptic(); selection = selection + r } else TrackMenu.open(r)
-                    }) {
+                    }, onDoubleClick = if (flags.doubleTapRow && !selecting && !editing) ({ Player.spLikeTrack(r.id, r.title, r.artistLine) }) else null) {
                         // en sélection : toucher coche / décoche
                         if (selecting) { selection = if (picked) selection - r else selection + r; return@bounceClick }
                         // le son touché lance la playlist à partir de lui (la suite enchaîne)
@@ -1200,6 +1201,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                 Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp))) {
                     Cover(model = r.coverUrl, radius = 10.dp, modifier = Modifier.fillMaxSize())
                     if (playing) PlayingOverlay(s.isPlaying, Modifier.fillMaxSize())
+                    LikePopOverlay(r.id)
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
@@ -1287,6 +1289,24 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
             }
         }
     }
+    // défilement rapide sur les grosses playlists
+    if (flags.fastScroll && !selecting && !editing) {
+        val monthFmt = remember { java.text.SimpleDateFormat("MMMM yyyy", java.util.Locale.FRENCH) }
+        FastScroller(
+            list, shown.size,
+            label = { i ->
+                val r = shown.getOrNull(i) ?: return@FastScroller null
+                when (sort) {
+                    Sort.Newest, Sort.Oldest -> r.addedAt?.let { monthFmt.format(java.util.Date(it)).replaceFirstChar { c -> c.uppercase() } }
+                    Sort.Title -> r.title.firstOrNull()?.uppercase()
+                    Sort.Artist -> r.artistLine.firstOrNull()?.uppercase()
+                    else -> "${i + 1} / ${shown.size}"
+                }
+            },
+            modifier = Modifier.statusBarsPadding(),
+            top = 64.dp, bottom = 170.dp,
+        )
+    }
     // le nom de la playlist reste en haut quand on descend dans la liste
     val scrolledPast by remember { androidx.compose.runtime.derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 420 } }
     // en haut : fermer à gauche, Transitions, Docteur et Modifier à droite.
@@ -1312,7 +1332,31 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         GlassCircle(HI.Down, "Fermer la playlist", backdrop = plGlass) { onBack() }
-        Spacer(Modifier.weight(1f))
+        // en descendant : le nom de la playlist et un petit bouton lecture restent en haut
+        Box(Modifier.weight(1f).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+            AnimatedVisibility(
+                visible = flags.stickyPlay && scrolledPast && !editing,
+                enter = fadeIn(tween(160)) + androidx.compose.animation.scaleIn(tween(200), initialScale = 0.85f),
+                exit = fadeOut(tween(120)) + androidx.compose.animation.scaleOut(tween(150), targetScale = 0.85f),
+            ) {
+                Row(
+                    Modifier.height(44.dp).clip(PillShape).background(Color(0xFF1C1C21).copy(alpha = 0.92f))
+                        .bounceClick(pressedScale = 0.97f) { scope.launch { list.animateScrollToItem(0) } }
+                        .padding(start = 14.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(name, color = Txt, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    Spacer(Modifier.width(8.dp))
+                    Box(
+                        Modifier.size(36.dp).clip(PillShape).background(Ok)
+                            .bounceClick(pressedScale = 0.85f) { if (nowPl == p.id && s.track != null) Player.playPause() else startPlaylist() },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(if (thisPlaying) HI.Pause else HI.Play, contentDescription = if (thisPlaying) "Pause" else "Lecture", tint = Color(0xFF0A0A0C), modifier = Modifier.size(20.dp))
+                    }
+                }
+            }
+        }
         if (!editing) {
             GlassCircle(HI.Swap, "Transitions", backdrop = plGlass) { TransitionEdit.forPlaylist(name, shown.ifEmpty { tracks }) }
             Spacer(Modifier.width(8.dp))
