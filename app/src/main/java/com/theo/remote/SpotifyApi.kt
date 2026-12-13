@@ -375,29 +375,41 @@ object SpotifyApi {
     // ------------------------------------------------------------------ piloter l'appli Spotify
 
     /** L'appareil où jouer : celui en cours, sinon ce téléphone. */
-    private suspend fun deviceId(): String? {
-        val a = runCatching { get("/me/player/devices").optJSONArray("devices") }.getOrNull() ?: return null
+    /** Les appareils Spotify : celui qui joue déjà, ce téléphone, ou n'importe lequel. */
+    private class Devices(val active: String?, val phone: String?, val any: String?)
+
+    private suspend fun devices(): Devices {
+        val a = runCatching { get("/me/player/devices").optJSONArray("devices") }.getOrNull() ?: return Devices(null, null, null)
         val all = (0 until a.length()).mapNotNull { a.optJSONObject(it) }
-        val phone = all.firstOrNull { it.optBoolean("is_active") }
-            ?: all.firstOrNull { it.optString("type").equals("Smartphone", true) }
-            ?: all.firstOrNull()
-        return phone?.optString("id")?.ifBlank { null }
+        fun id(o: JSONObject?) = o?.optString("id")?.ifBlank { null }
+        val model = android.os.Build.MODEL.orEmpty().lowercase()
+        val phones = all.filter { it.optString("type").equals("Smartphone", true) }
+        val mine = phones.firstOrNull { model.isNotBlank() && it.optString("name").lowercase().let { n -> n.contains(model) || model.contains(n) } }
+            ?: phones.singleOrNull()
+        return Devices(id(all.firstOrNull { it.optBoolean("is_active") }), id(mine), id(all.firstOrNull()))
     }
 
     /**
-     * Lance la lecture dans l'appli Spotify. Si Spotify n'est ouvert nulle part, on le réveille sur
-     * le téléphone et on réessaie quelques fois.
+     * Lance la lecture dans l'appli Spotify.
+     * - Un appareil joue déjà (PC, enceinte…) : on joue dessus.
+     * - Sinon on vise ce téléphone. S'il n'apparaît pas, Spotify dort : on le réveille en fond
+     *   (service média + lien direct, à chaque essai) et on attend qu'il se montre, ~8 s au plus.
+     * - Toujours rien : on prend n'importe quel appareil, puis on abandonne avec un message clair.
      */
     suspend fun play(body: JSONObject): Boolean {
-        repeat(4) { attempt ->
-            val dev = deviceId()
-            val url = "/me/player/play" + (dev?.let { "?device_id=${enc(it)}" } ?: "")
-            val (code, j) = call("PUT", url, body)
+        repeat(8) { attempt ->
+            val d = devices()
+            val dev = d.active ?: d.phone ?: if (attempt >= 6) d.any else null
+            if (dev == null) {
+                Player.appContext?.let { withContext(Dispatchers.Main) { Player.wakeSpotify(it, force = attempt == 0) } }
+                delay(600L + attempt * 250L)
+                return@repeat
+            }
+            val (code, j) = call("PUT", "/me/player/play?device_id=${enc(dev)}", body)
             if (code in 200..299) return true
             if (code == 403) throw MusicApi.ApiException(errorText(code, j))
-            // pas d'appareil : on réveille Spotify et on attend qu'il apparaisse
-            Player.appContext?.let { withContext(Dispatchers.Main) { if (attempt == 0) SpotifyLink.connect(it) } }
-            delay(800L + attempt * 700L)
+            Player.appContext?.let { withContext(Dispatchers.Main) { Player.wakeSpotify(it) } }
+            delay(600L + attempt * 250L)
         }
         throw MusicApi.ApiException("Spotify ne répond pas : ouvre l'appli Spotify une fois")
     }

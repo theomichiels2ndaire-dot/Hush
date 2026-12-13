@@ -26,6 +26,10 @@ object SpotifyLink {
         if (connecting || BuildConfig.SPOTIFY_CLIENT_ID.isBlank()) { then?.invoke(false); return }
         connecting = true
         status = "connexion…"
+        // Spotify ne rappelle parfois jamais : on débloque au bout de 10 s pour pouvoir réessayer
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            if (connecting && !connected) { connecting = false; status = "pas de réponse (10 s)" }
+        }, 10_000)
         val params = ConnectionParams.Builder(BuildConfig.SPOTIFY_CLIENT_ID)
             .setRedirectUri(SpotifyAuth.REDIRECT_URI)
             .showAuthView(true)

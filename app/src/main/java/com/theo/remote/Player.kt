@@ -1005,9 +1005,8 @@ object Player {
         }
         if (t == null && !LocalPlayer.active && _state.value.hasPermission && Features.flags.value.autoOpenSpotify) {
             val now = SystemClock.elapsedRealtime()
-            if (now - lastWake > 60_000) {
-                lastWake = now
-                appContext?.let { wakeInBackground(it) }
+            if (now - lastWake > 20_000) {
+                appContext?.let { wakeSpotify(it, force = true) }
             }
         }
     }
@@ -1038,6 +1037,22 @@ object Player {
         }, null)
         browser = b
         return runCatching { b.connect(); true }.getOrDefault(false)
+    }
+
+    /**
+     * Réveille Spotify en fond par les deux portes officielles à la fois : son service média
+     * (comme Android Auto) et le lien direct App Remote. Si l'une échoue, l'autre suffit souvent.
+     * Au plus une fois toutes les 3 s, sauf `force`.
+     */
+    fun wakeSpotify(context: Context, force: Boolean = false) {
+        val now = SystemClock.elapsedRealtime()
+        if (!force && now - lastWake < 3_000) return
+        lastWake = now
+        val ctx = context.applicationContext
+        if (spotifyCtl == null || browser?.isConnected != true) runCatching { wakeInBackground(ctx) }
+        if (!SpotifyLink.connected) runCatching { SpotifyLink.connect(ctx) }
+        // un 2e essai du service média si Spotify mettait du temps à démarrer
+        main.postDelayed({ if (spotifyCtl == null && browser?.isConnected != true) runCatching { wakeInBackground(ctx) } }, 2_500)
     }
 
     fun openSpotify(context: Context) {

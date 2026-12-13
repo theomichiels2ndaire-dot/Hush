@@ -164,7 +164,7 @@ class MainActivity : ComponentActivity() {
             val st = Player.state.value
             if (!st.hasPermission || st.connected || isFinishing) return@postDelayed
             // en fond, sans rien afficher : le lien direct avec Spotify le réveille
-            SpotifyLink.connect(this)
+            Player.wakeSpotify(this, force = true)
         }, 300)
     }
 
@@ -186,7 +186,7 @@ class MainActivity : ComponentActivity() {
         // Revient des réglages ? On re-vérifie la permission et on se rebranche.
         Player.start(this)
         // Spotify endormi : on le réveille en fond tout de suite, pour que le premier son parte sans attente
-        if (!Player.state.value.connected && Features.flags.value.autoOpenSpotify) runCatching { SpotifyLink.connect(this) }
+        if (!Player.state.value.connected && Features.flags.value.autoOpenSpotify) runCatching { Player.wakeSpotify(this) }
         // revient du réglage « par-dessus les autres applis » : on affiche le panneau latéral
         runCatching { com.theo.remote.ui.EdgePanel.sync(this) }
     }
