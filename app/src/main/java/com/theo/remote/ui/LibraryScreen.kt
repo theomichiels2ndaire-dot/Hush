@@ -1047,11 +1047,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                         Player.playPlaylist(p.name, p.id.takeIf { !isFav })
                     }
                 }
-                if (flags.playIconOnly) PlayCircle(thisPlaying) {
-                    // déjà lancée : pause / reprise ; sinon on la lance
-                    if (nowPl == p.id && s.track != null) Player.playPause() else startPlaylist()
-                } else ActionPill(HI.Play, if (flags.refonte) "Lecture" else "Lire", filled = true, modifier = Modifier.weight(1f)) { startPlaylist() }
-                ActionPill(HI.Shuffle, "Aléatoire", filled = false, modifier = Modifier.weight(1f)) {
+                val startShuffle: () -> Unit = {
                     // vrai aléatoire sur toute la playlist (pas une file d'attente) : Hush mélange tout, le bouton du lecteur reste actif
                     val all = tracks.ifEmpty { preview }
                     if (!notMine && (locals.isNotEmpty() || isVirt || (com.theo.remote.Features.flags.value.smartShuffle && all.size >= 3))) playMixed(true)
@@ -1059,6 +1055,18 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                         NowPlaylist.set(p.id)
                         Player.playPlaylistShuffled(p.name, p.id.takeIf { !isFav })
                     }
+                }
+                if (flags.playIconOnly) {
+                    // boutons ronds, calés à droite : aléatoire puis lecture
+                    Spacer(Modifier.weight(1f))
+                    ShuffleCircle(active = nowPl == p.id && s.shuffle) { startShuffle() }
+                    PlayCircle(thisPlaying) {
+                        // déjà lancée : pause / reprise ; sinon on la lance
+                        if (nowPl == p.id && s.track != null) Player.playPause() else startPlaylist()
+                    }
+                } else {
+                    ActionPill(HI.Play, if (flags.refonte) "Lecture" else "Lire", filled = true, modifier = Modifier.weight(1f)) { startPlaylist() }
+                    ActionPill(HI.Shuffle, "Aléatoire", filled = false, modifier = Modifier.weight(1f)) { startShuffle() }
                 }
             }
             if (editing) {
@@ -1507,6 +1515,22 @@ private fun PlayCircle(playing: Boolean, onClick: () -> Unit) {
                 modifier = Modifier.size(if (refonte) 24.dp else 28.dp),
             )
         }
+    }
+}
+
+/** Le bouton aléatoire rond ; il s'allume quand cette playlist joue en aléatoire. */
+@Composable
+private fun ShuffleCircle(active: Boolean, onClick: () -> Unit) {
+    val refonte = com.theo.remote.Features.flags.collectAsState().value.refonte
+    val haptic = rememberHaptic()
+    val tint by animateColorAsState(if (active) Ok else Txt, tween(200), label = "shufTint")
+    Box(
+        Modifier.size(if (refonte) 50.dp else 56.dp).clip(PillShape)
+            .then(if (refonte) Modifier.background(Color(0xFF1C1C21)) else Modifier.glass(PillShape, fill = 0.12f, edge = 0.16f))
+            .bounceClick(pressedScale = 0.88f) { haptic(); onClick() },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(HI.Shuffle, contentDescription = "Aléatoire", tint = tint, modifier = Modifier.size(if (refonte) 22.dp else 26.dp))
     }
 }
 
