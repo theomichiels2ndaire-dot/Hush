@@ -1013,11 +1013,17 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                 )
             }
             val count = if (isVirt) tracks.size else p.count
+            // durée totale : dès que toute la playlist est connue
+            val totalMs = remember(fullList, tracks, next, locals) {
+                val all = fullList ?: tracks.takeIf { next == null }
+                all?.sumOf { it.durationMs }?.plus(locals.sumOf { it.durationMs })
+            }
+            val durTxt = if (flags.playlistDuration && totalMs != null && totalMs > 0 && !isDia) " · " + totalDuration(totalMs) else ""
             Text(
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                 text = 
                 if (isDia) (if (started) "$count son${if (count > 1) "s" else ""} · tes masterclass" else "Tes masterclass")
-                else if (isFav) "$count titre${if (count > 1) "s" else ""}" + if (next != null) " · chargement…" else "" else "${p.count} titre${if (p.count > 1) "s" else ""}" + if (locals.isNotEmpty()) " + ${locals.size} fichier${if (locals.size > 1) "s" else ""} local${if (locals.size > 1) "aux" else ""}" else "",
+                else if (isFav) "$count titre${if (count > 1) "s" else ""}" + if (next != null) " · chargement…" else "" else "${p.count} titre${if (p.count > 1) "s" else ""}" + (if (locals.isNotEmpty()) " + ${locals.size} fichier${if (locals.size > 1) "s" else ""} local${if (locals.size > 1) "aux" else ""}" else "") + durTxt,
                 color = Txt2, fontSize = if (flags.refonte) 14.sp else 13.sp,
             )
             Spacer(Modifier.height(if (flags.refonte) 18.dp else 16.dp))
@@ -1179,7 +1185,8 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(r.fullTitle, color = Txt, fontSize = 15.sp, fontWeight = if (playing) FontWeight.ExtraBold else FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.diamondText(r.title, r.artistLine))
-                    Text(r.artistLine, color = Txt2, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val added = if (flags.addedDate && (sort == Sort.Newest || sort == Sort.Oldest)) r.addedAt?.let { " · " + addedAgo(it) }.orEmpty() else ""
+                    Text(r.artistLine + added, color = Txt2, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.width(8.dp))
                 if (editing) {
@@ -1483,5 +1490,29 @@ private fun ActionPill(icon: androidx.compose.ui.graphics.vector.ImageVector, la
         Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(if (refonte) 20.dp else 24.dp))
         Spacer(Modifier.width(8.dp))
         Text(label, color = fg, fontSize = if (refonte) 16.sp else 17.sp, fontWeight = if (refonte) FontWeight.Bold else FontWeight.ExtraBold, maxLines = 1)
+    }
+}
+
+/** 784 titres · 52 h — 3 h 25 — 42 min */
+internal fun totalDuration(ms: Long): String {
+    val min = ms / 60_000
+    val h = min / 60
+    return when {
+        h >= 10 -> "$h h"
+        h >= 1 -> "$h h ${"%02d".format(min % 60)}"
+        else -> "$min min"
+    }
+}
+
+/** « ajouté hier », « ajouté il y a 3 sem »… */
+internal fun addedAgo(at: Long, now: Long = System.currentTimeMillis()): String {
+    val days = ((now - at) / 86_400_000L).coerceAtLeast(0)
+    return when {
+        days == 0L -> "ajouté aujourd'hui"
+        days == 1L -> "ajouté hier"
+        days < 7 -> "ajouté il y a $days j"
+        days < 60 -> "ajouté il y a ${days / 7} sem"
+        days < 730 -> "ajouté il y a ${days / 30} mois"
+        else -> "ajouté il y a ${days / 365} ans"
     }
 }

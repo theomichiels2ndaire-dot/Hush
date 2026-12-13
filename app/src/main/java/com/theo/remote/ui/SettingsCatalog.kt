@@ -85,6 +85,9 @@ object SettingsCatalog {
         )),
         Theme("Lecteur", "L'écran du son en cours", listOf(
             O("Pochettes en pile", "Dans le lecteur, la pochette suivante dépasse derrière comme une carte, et arrive quand tu fais glisser", { it.coverStack }, { f, v -> f.copy(coverStack = v) }),
+            O("Progression dans le mini-lecteur", "Une ligne fine en bas du mini-lecteur avance avec le son", { it.miniProgress }, { f, v -> f.copy(miniProgress = v) }),
+            O("Mini-lecteur bien lisible", "Le nom de l'artiste ressort sur toutes les pochettes, même claires ou colorées", { it.miniContrast }, { f, v -> f.copy(miniContrast = v) }),
+            O("Titres longs qui défilent", "Dans le mini-lecteur, un titre trop long défile doucement au lieu d'être coupé", { it.miniMarquee }, { f, v -> f.copy(miniMarquee = v) }),
             O("Double-tap pour liker", "Touche deux fois la pochette du lecteur : un gros cœur et le son passe en favori", { it.doubleTapLike }, { f, v -> f.copy(doubleTapLike = v) }),
             O("Gestes du lecteur", "Deux doigts vers le haut ou le bas : volume. Deux touches à gauche ou à droite de la pochette : -10 s / +10 s", { it.playerGestures }, { f, v -> f.copy(playerGestures = v) }),
             O("Pochette en plein écran", "Toucher la pochette dans le lecteur pour l'afficher en grand", { it.fullCover }, { f, v -> f.copy(fullCover = v) }),
@@ -99,6 +102,7 @@ object SettingsCatalog {
         Theme("Paroles et recherche", "", listOf(
             O("Paroles dans le lecteur", "Le bouton paroles les affiche à la place de la pochette, sans ouvrir une autre page", { it.inlineLyrics }, { f, v -> f.copy(inlineLyrics = v) }),
             O("Paroles karaoké", "La ligne chantée se remplit de gauche à droite au rythme du son", { it.karaoke }, { f, v -> f.copy(karaoke = v) }),
+            O("Écran allumé pendant les paroles", "Tant que les paroles sont ouvertes, l'écran ne se met pas en veille", { it.lyricsAwake }, { f, v -> f.copy(lyricsAwake = v) }),
             O("Paroles traduites", "Bouton traduire dans l'écran des paroles", { it.translate }, { f, v -> f.copy(translate = v) }),
             O("Paroles favorites", "Appui long sur une ligne des paroles pour la garder", { it.quotes }, { f, v -> f.copy(quotes = v) }),
             O("Recherche vocale", "Micro dans la recherche : mets du Jok'Air", { it.voice }, { f, v -> f.copy(voice = v) }),
@@ -108,6 +112,8 @@ object SettingsCatalog {
         )),
         Theme("Playlists", "Bibliothèque, tri, ajout et rangement", listOf(
             O("Derniers ajouts en haut", "Une playlist s'ouvre avec les sons ajoutés le plus récemment en haut (l'ordre que tu choisis sur une playlist est gardé pour elle)", { it.newestFirst }, { f, v -> f.copy(newestFirst = v) }),
+            O("Durée totale des playlists", "Sous le nom d'une playlist : 784 titres · 52 h", { it.playlistDuration }, { f, v -> f.copy(playlistDuration = v) }),
+            O("Date d'ajout des sons", "Triée par date d'ajout, chaque son affiche quand tu l'as ajouté (il y a 3 j…)", { it.addedDate }, { f, v -> f.copy(addedDate = v) }),
             O("Sélection multiple", "Appui long sur un son d'une playlist : tu coches plusieurs sons, puis À suivre, Ajouter à… ou Retirer d'un coup (le menu du son est dans « Plus »)", { it.multiSelect }, { f, v -> f.copy(multiSelect = v) }),
             O("Chercher et trier dans une playlist", "Recherche + tri par titre, artiste, album ou durée", { it.playlistSort }, { f, v -> f.copy(playlistSort = v) }),
             O("Dossiers de playlists", "Dans la Biblio : maintiens une playlist pour la ranger (Voiture…)", { it.folders }, { f, v -> f.copy(folders = v) }),

@@ -69,6 +69,13 @@ import com.theo.remote.Player
 
 @Composable
 fun LyricsScreen(s: Player.State, onQueue: (() -> Unit)? = null, onClose: () -> Unit) {
+    // l'écran reste allumé tant que les paroles sont ouvertes (option)
+    val awake = com.theo.remote.Features.flags.collectAsState().value.lyricsAwake
+    val lyricsView = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(awake) {
+        lyricsView.keepScreenOn = awake
+        onDispose { lyricsView.keepScreenOn = false }
+    }
     val t = s.track
     val offsets by com.theo.remote.LyricOffsets.all.collectAsState()
     val off = remember(offsets, t?.title, t?.artist) { com.theo.remote.LyricOffsets.get(t?.title, t?.artist).toLong() }

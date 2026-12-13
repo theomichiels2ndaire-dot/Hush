@@ -705,6 +705,7 @@ private fun MiniPlayer(s: Player.State, backdrop: Backdrop, compact: Boolean = f
                         .glass(shape, fill = 0.05f, edge = 0.14f),
                 ),
         )
+        if (com.theo.remote.Features.flags.collectAsState().value.miniProgress) MiniProgress(s, t.durationMs, Modifier.align(Alignment.BottomCenter))
         Row(
             Modifier.fillMaxSize().padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -741,10 +742,13 @@ private fun MiniPlayer(s: Player.State, backdrop: Backdrop, compact: Boolean = f
                     transitionSpec = { (slideInVertically(tween(140)) { it / 2 } + fadeIn(tween(140))) togetherWith (slideOutVertically(tween(110)) { -it / 2 } + fadeOut(tween(110))) },
                     label = "miniTitle",
                 ) { title ->
-                    Text(title, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.diamondText(t.title, t.artist).marqueeIf(givre))
+                    Text(title, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.diamondText(t.title, t.artist).marqueeIf(givre || com.theo.remote.Features.flags.collectAsState().value.miniMarquee))
                 }
+                // lisible sur toutes les pochettes : plus clair, avec une ombre douce derrière
+                val readable = com.theo.remote.Features.flags.collectAsState().value.miniContrast && subColor == Txt2
                 Text(
-                    subtitle, color = subColor, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    subtitle, color = if (readable) Txt.copy(alpha = 0.82f) else subColor, fontSize = 12.sp, fontWeight = if (readable) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = if (readable) androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.55f), blurRadius = 8f)) else androidx.compose.ui.text.TextStyle.Default,
                     // mauvaise version : un tap relance la bonne
                     modifier = if (s.launch?.status == Player.LaunchStatus.OtherVersion) Modifier.bounceClick { Player.retryVersion() } else Modifier,
                 )
@@ -794,6 +798,18 @@ private fun MiniPlayer(s: Player.State, backdrop: Backdrop, compact: Boolean = f
                 }
             }
         }
+    }
+}
+
+/** La ligne fine en bas du mini-lecteur : à part, pour que seule elle se redessine pendant la lecture. */
+@Composable
+private fun MiniProgress(s: Player.State, duration: Long, modifier: Modifier) {
+    if (duration <= 0) return
+    val pos = rememberLivePosition(s, intervalMs = 500)
+    val target = (pos.toFloat() / duration).coerceIn(0f, 1f)
+    val frac by androidx.compose.animation.core.animateFloatAsState(target, tween(500, easing = androidx.compose.animation.core.LinearEasing), label = "miniProg")
+    Box(modifier.fillMaxWidth().padding(horizontal = 14.dp).height(2.dp).clip(PillShape).background(Color.White.copy(alpha = 0.12f))) {
+        Box(Modifier.fillMaxHeight().fillMaxWidth(frac).clip(PillShape).background(Txt.copy(alpha = 0.85f)))
     }
 }
 
