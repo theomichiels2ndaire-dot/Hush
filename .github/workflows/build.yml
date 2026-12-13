@@ -54,6 +54,14 @@ jobs:
       - name: Tests
         run: chmod +x gradlew && ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
 
+      # captures d'écran rendues pendant les tests (pour vérifier le design sans téléphone)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Hush-captures
+          path: app/build/shots
+          if-no-files-found: ignore
+
       - name: Compiler
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
 

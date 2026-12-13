@@ -7,7 +7,11 @@ plugins {
 }
 
 android {
-    testOptions { unitTests.isReturnDefaultValues = true }
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+        // captures d'écran des écrans (Robolectric) : il faut les ressources, dont la police
+        unitTests.isIncludeAndroidResources = true
+    }
     namespace = "com.theo.remote"
     compileSdk = 35
 
@@ -111,4 +115,12 @@ dependencies {
     // tests lancés avant chaque version
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
+    // captures d'écran sans téléphone
+    testImplementation("org.robolectric:robolectric:4.13")
+    testImplementation("androidx.test.ext:junit:1.2.1")
+    testImplementation(platform("androidx.compose:compose-bom:2024.10.01"))
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.32.2")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.32.2")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
