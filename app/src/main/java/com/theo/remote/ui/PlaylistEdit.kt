@@ -231,7 +231,7 @@ fun PlaylistPicker() {
             ) {
                 Box(Modifier.align(Alignment.CenterHorizontally).size(width = 40.dp, height = 4.dp).clip(PillShape).background(Txt3))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Ajouter à une playlist", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                    Text("Ajouter à une playlist", color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold, modifier = Modifier.weight(1f))
                     if (selected.isNotEmpty()) {
                         PillButton(if (selected.size == 1) "Ajouter" else "Ajouter (${selected.size})") {
                             val spotifyPls = playlists.orEmpty().filter { it.id in selected }
@@ -268,7 +268,7 @@ fun PlaylistPicker() {
                         NewPlaylistRow { name -> PlaylistEdit.createWith(name, last) }
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             if (localOn && localPls.isNotEmpty()) {
-                                item(key = "hushHead") { Text("Playlists Hush", color = Txt2, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)) }
+                                item(key = "hushHead") { Text("Playlists Hush", color = Txt2, fontSize = 13.sp, fontWeight = Wt.ExtraBold, modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)) }
                                 items(localPls, key = { "h" + it.id }) { lp ->
                                     val on = lp.id in selected
                                     Row(
@@ -291,7 +291,7 @@ fun PlaylistPicker() {
                                         ) { if (on) Icon(HI.Check, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp)) }
                                     }
                                 }
-                                item(key = "spotifyHead") { Text("Playlists Spotify", color = Txt2, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)) }
+                                item(key = "spotifyHead") { Text("Playlists Spotify", color = Txt2, fontSize = 13.sp, fontWeight = Wt.ExtraBold, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)) }
                             }
                             // celles où le son est déjà passent en premier
                             items(playlists.orEmpty().sortedByDescending { it.id in already }, key = { it.id }) { p ->

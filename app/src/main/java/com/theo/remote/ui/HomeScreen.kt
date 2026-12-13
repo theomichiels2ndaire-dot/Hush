@@ -148,7 +148,7 @@ fun HomeScreen(
             )
             Text(
                 "$hello Theo${seasonGreeting()}",
-                color = Txt, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp,
+                color = Txt, fontSize = 30.sp, fontWeight = Wt.ExtraBold, letterSpacing = (-0.5).sp,
             )
         }
 
@@ -250,7 +250,7 @@ private fun Section(title: String, content: androidx.compose.foundation.lazy.Laz
     Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
         Text(
             title,
-            color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.2).sp,
+            color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold, letterSpacing = (-0.2).sp,
             modifier = Modifier.padding(horizontal = Space.gutter),
         )
         LazyRow(
@@ -286,7 +286,7 @@ private fun NowPlayingCard(s: Player.State, onOpen: () -> Unit) {
             .bounceClick(pressedScale = 0.98f, onClick = onOpen),
     ) {
         Row(Modifier.padding(Space.m), verticalAlignment = Alignment.CenterVertically) {
-            Cover(bitmap = t.art, radius = 16.dp, modifier = Modifier.size(104.dp).shadow(14.dp, Rounded(16)).clip(Rounded(16)).glare())
+            Cover(bitmap = t.art, radius = 16.dp, modifier = Modifier.size(104.dp).studioShadow(14.dp, Rounded(16)).clip(Rounded(16)).glare())
             Spacer(Modifier.width(Space.m))
             Column(Modifier.weight(1f)) {
                 Text("En ce moment", color = Txt.copy(alpha = 0.8f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -297,7 +297,7 @@ private fun NowPlayingCard(s: Player.State, onOpen: () -> Unit) {
                     label = "nowTitle",
                 ) { (title, artist) ->
                     Column {
-                        Text(title, color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 23.sp)
+                        Text(title, color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 23.sp)
                         Text(artist, color = Txt.copy(alpha = 0.75f), fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
@@ -362,10 +362,10 @@ private fun RecentCard(e: History.Entry) {
         Cover(
             model = e.coverUrl ?: e.artPath?.let { File(it) },
             radius = 16.dp,
-            modifier = Modifier.size(side).shadow(16.dp, Rounded(16), ambientColor = Color.Black, spotColor = Color.Black).clip(Rounded(16)).glare(),
+            modifier = Modifier.size(side).studioShadow(16.dp, Rounded(16), ambientColor = Color.Black, spotColor = Color.Black).clip(Rounded(16)).glare(),
         )
         Spacer(Modifier.height(Space.s))
-        Text(e.title, color = Txt, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(e.title, color = Txt, fontSize = 13.sp, fontWeight = Wt.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(e.artist, color = Txt2, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -385,8 +385,8 @@ private fun PlaylistTile(p: MusicApi.Playlist, onClick: () -> Unit) {
         if (art != null) Cover(
             model = art,
             radius = 16.dp,
-            modifier = Modifier.size(140.dp).shadow(16.dp, Rounded(16), ambientColor = Color.Black, spotColor = Color.Black).clip(Rounded(16)).glare(),
-        ) else Mosaic(mosaic, 16.dp, Modifier.size(140.dp).shadow(16.dp, Rounded(16)))
+            modifier = Modifier.size(140.dp).studioShadow(16.dp, Rounded(16), ambientColor = Color.Black, spotColor = Color.Black).clip(Rounded(16)).glare(),
+        ) else Mosaic(mosaic, 16.dp, Modifier.size(140.dp).studioShadow(16.dp, Rounded(16)))
         Spacer(Modifier.height(Space.s))
         Text(p.name, color = Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text("${p.count} titre${if (p.count > 1) "s" else ""}", color = Txt2, fontSize = 12.sp)
@@ -430,7 +430,7 @@ private fun ResumeCard(s: Player.State) {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text("Reprendre à ${fmt(sp.posMs)}", color = Txt2, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            Text(sp.title, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(sp.title, color = Txt, fontSize = 15.sp, fontWeight = Wt.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(sp.artist, color = Txt2, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Box(

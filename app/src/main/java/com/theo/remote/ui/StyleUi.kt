@@ -57,7 +57,8 @@ import kotlinx.coroutines.launch
 
 /** Les polices au choix (celles du téléphone : rien à télécharger). */
 val FontChoices = listOf(
-    "inter" to "Système",
+    "inter" to "Inter",
+    "system" to "Système",
     "condensed" to "Serrée",
     "serif" to "Élégante",
     "mono" to "Machine",
@@ -69,7 +70,9 @@ fun fontFamilyOf(id: String): FontFamily = when (id) {
     "serif" -> FontFamily.Serif
     "mono" -> FontFamily.Monospace
     "casual" -> FontFamily(Typeface.create("casual", Typeface.NORMAL))
-    else -> FontFamily.Default
+    "system" -> FontFamily.Default
+    // « inter » : avant, la police du téléphone ; avec le look Studio, la vraie Inter fournie avec Hush
+    else -> if (studioOn) InterFamily else FontFamily.Default
 }
 
 /** La typo Material avec la police choisie partout. */
@@ -150,7 +153,7 @@ fun StylePanel() {
                 LookSwatch(l.id)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(l.name, color = Txt, fontSize = 17.sp, fontWeight = FontWeight.Black)
+                    Text(l.name, color = Txt, fontSize = 17.sp, fontWeight = Wt.Black)
                     Text(l.desc, color = Txt2, fontSize = 13.sp)
                 }
                 if (on) Icon(HI.Check, contentDescription = "Choisi", tint = Ok, modifier = Modifier.size(22.dp))
@@ -368,7 +371,7 @@ private fun HueBar(hue: Int?, onHue: (Int) -> Unit) {
 @Composable
 private fun StyleLabel(t: String) {
     Spacer(Modifier.height(4.dp))
-    Text(t, color = Txt, fontSize = 20.sp, fontWeight = FontWeight.Black)
+    Text(t, color = Txt, fontSize = 20.sp, fontWeight = Wt.Black)
 }
 
 @Composable
@@ -430,8 +433,18 @@ fun StyleCard() {
         Box(Modifier.size(28.dp).clip(PillShape).background(Brush.linearGradient(listOf(Ok, Color(0xFF60A5FA)))))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text("Personnaliser", color = Txt, fontSize = 16.sp, fontWeight = FontWeight.Black)
+            Text("Personnaliser", color = Txt, fontSize = 16.sp, fontWeight = Wt.Black)
             Text("Look, couleur, police, icône", color = Txt2, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 2)
         }
     }
 }
+
+/** Inter, fournie avec l'appli (licence libre OFL). */
+val InterFamily = FontFamily(
+    androidx.compose.ui.text.font.Font(com.theo.remote.R.font.inter_regular, androidx.compose.ui.text.font.FontWeight.Normal),
+    androidx.compose.ui.text.font.Font(com.theo.remote.R.font.inter_medium, androidx.compose.ui.text.font.FontWeight.Medium),
+    androidx.compose.ui.text.font.Font(com.theo.remote.R.font.inter_semibold, androidx.compose.ui.text.font.FontWeight.SemiBold),
+    androidx.compose.ui.text.font.Font(com.theo.remote.R.font.inter_bold, androidx.compose.ui.text.font.FontWeight.Bold),
+    androidx.compose.ui.text.font.Font(com.theo.remote.R.font.inter_extrabold, androidx.compose.ui.text.font.Wt.ExtraBold),
+    androidx.compose.ui.text.font.Font(com.theo.remote.R.font.inter_extrabold, androidx.compose.ui.text.font.Wt.Black),
+)

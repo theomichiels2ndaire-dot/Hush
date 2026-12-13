@@ -207,7 +207,7 @@ private fun SongCard(c: SongCards.Card, modifier: Modifier = Modifier, back: Boo
         val shape = RoundedCornerShape(d(6f))
         Box(
             Modifier.fillMaxSize()
-                .shadow(d(4f), shape, ambientColor = if (special) Color(0xFFFF8AD8) else m.glow, spotColor = if (special) Color(0xFFFF8AD8) else m.glow)
+                .studioShadow(d(4f), shape, ambientColor = if (special) Color(0xFFFF8AD8) else m.glow, spotColor = if (special) Color(0xFFFF8AD8) else m.glow)
                 .clip(shape),
         ) {
             // cartes rares : un anneau arc-en-ciel qui tourne autour du cadre
@@ -251,7 +251,7 @@ private fun SongCard(c: SongCards.Card, modifier: Modifier = Modifier, back: Boo
                             ) {
                                 Text("N°", color = Color.White.copy(alpha = 0.6f), fontSize = s(3.2f), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.width(d(0.8f)))
-                                Text("%03d".format(c.number), color = Color.White, fontSize = s(5f), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Black)
+                                Text("%03d".format(c.number), color = Color.White, fontSize = s(5f), fontFamily = FontFamily.Monospace, fontWeight = Wt.Black)
                             }
                             // en danger : un sablier orange en haut à gauche
                             if (f.cardDanger && c.dangerDays != null) {
@@ -262,7 +262,7 @@ private fun SongCard(c: SongCards.Card, modifier: Modifier = Modifier, back: Boo
                             }
                             if (special) {
                                 Text(
-                                    c.special!!, color = Color.White, fontSize = s(3.6f), fontWeight = FontWeight.Black, letterSpacing = s(0.6f), maxLines = 1,
+                                    c.special!!, color = Color.White, fontSize = s(3.6f), fontWeight = Wt.Black, letterSpacing = s(0.6f), maxLines = 1,
                                     modifier = Modifier.align(Alignment.BottomStart).padding(d(2.4f)).clip(RoundedCornerShape(d(1.8f)))
                                         .background(Brush.linearGradient(listOf(Color(0xFFB04BD6), Color(0xFFFF6FA8)))).padding(horizontal = d(2f), vertical = d(0.8f)),
                                 )
@@ -273,7 +273,7 @@ private fun SongCard(c: SongCards.Card, modifier: Modifier = Modifier, back: Boo
                             verticalArrangement = Arrangement.Center,
                         ) {
                             Text(
-                                c.title.uppercase(), color = Color.White, fontSize = s(7.4f), lineHeight = s(7.6f), fontWeight = FontWeight.Black,
+                                c.title.uppercase(), color = Color.White, fontSize = s(7.4f), lineHeight = s(7.6f), fontWeight = Wt.Black,
                                 letterSpacing = s(-0.25f), maxLines = 2, overflow = TextOverflow.Ellipsis,
                             )
                             Text(c.artist, color = Color.White.copy(alpha = 0.7f), fontSize = s(4.4f), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -283,7 +283,7 @@ private fun SongCard(c: SongCards.Card, modifier: Modifier = Modifier, back: Boo
                     }
                     // le rang, lettres espacées, et les points (où en est la carte dans son rang)
                     Row(Modifier.fillMaxWidth().height(d(7f)), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                        Text(c.tier.label.uppercase(), color = m.ink, fontSize = s(4.6f), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Black, letterSpacing = s(1.6f))
+                        Text(c.tier.label.uppercase(), color = m.ink, fontSize = s(4.6f), fontFamily = FontFamily.Monospace, fontWeight = Wt.Black, letterSpacing = s(1.6f))
                         Spacer(Modifier.width(d(2.5f)))
                         repeat(c.dots) {
                             Box(Modifier.padding(horizontal = d(0.5f)).size(d(2.4f)).clip(PillShape).background(m.ink))
@@ -301,9 +301,9 @@ private val dateFmt = SimpleDateFormat("d MMM yy", Locale.FRENCH)
 @Composable
 private fun CardBack(c: SongCards.Card, modifier: Modifier, d: (Float) -> Dp, s: (Float) -> TextUnit) {
     Column(modifier.padding(d(5f)), verticalArrangement = Arrangement.spacedBy(d(3f))) {
-        Text(c.title.uppercase(), color = Color.White, fontSize = s(6.6f), fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(c.title.uppercase(), color = Color.White, fontSize = s(6.6f), fontWeight = Wt.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Row(verticalAlignment = Alignment.Bottom) {
-            Text("${c.score}", color = Color.White, fontSize = s(16f), lineHeight = s(16f), fontWeight = FontWeight.Black)
+            Text("${c.score}", color = Color.White, fontSize = s(16f), lineHeight = s(16f), fontWeight = Wt.Black)
             Spacer(Modifier.width(d(2f)))
             Text("points", color = Color.White.copy(alpha = 0.6f), fontSize = s(4.4f), modifier = Modifier.padding(bottom = d(2f)))
         }
@@ -418,7 +418,7 @@ fun CardsScreen() = CardEffects {
                 Column(Modifier.padding(horizontal = 4.dp)) {
                     PageBack()
                     Text("${cards.size} son${if (cards.size > 1) "s" else ""} classé${if (cards.size > 1) "s" else ""}", color = Txt2, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                    Text("Cartes", color = Txt, fontSize = 40.sp, fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
+                    Text("Cartes", color = Txt, fontSize = 40.sp, fontWeight = Wt.Black, letterSpacing = (-1).sp)
                 }
             }
             // recherche
@@ -467,7 +467,7 @@ fun CardsScreen() = CardEffects {
                         GlassCircle(HI.Back, "Retour") { artist = null }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(a, color = Txt, fontSize = 24.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(a, color = Txt, fontSize = 24.sp, fontWeight = Wt.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (b != null) Text("${b.cards.size} carte${if (b.cards.size > 1) "s" else ""} sur ${b.heard} sons écoutés", color = Txt2, fontSize = 13.sp)
                         }
                     }
@@ -486,7 +486,7 @@ fun CardsScreen() = CardEffects {
                             ) {
                                 TierDot(t)
                                 Spacer(Modifier.height(6.dp))
-                                Text("${byTier[t]?.size ?: 0}", color = Txt, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                                Text("${byTier[t]?.size ?: 0}", color = Txt, fontSize = 18.sp, fontWeight = Wt.Black)
                                 Text(t.label, color = Txt2, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             }
                         }
@@ -497,7 +497,7 @@ fun CardsScreen() = CardEffects {
                     item(key = "danger") {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(Modifier.padding(top = 10.dp, start = 4.dp, end = 4.dp), verticalAlignment = Alignment.Bottom) {
-                                Text("À sauver", color = Txt, fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+                                Text("À sauver", color = Txt, fontSize = 21.sp, fontWeight = Wt.Black, modifier = Modifier.weight(1f))
                                 Text("redescendent bientôt", color = Color(0xFFFF8A3D), fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             }
                             androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -512,7 +512,7 @@ fun CardsScreen() = CardEffects {
             if (cards.isEmpty()) {
                 item {
                     Spacer(Modifier.height(20.dp))
-                    Text("Pas encore de carte", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                    Text("Pas encore de carte", color = Txt, fontSize = 20.sp, fontWeight = Wt.Black)
                     Text("Un son devient une carte Bronze après 3 écoutes. Plus tu l'écoutes, plus il monte : Argent à 8, Or à 15, Diamant à 30.", color = Txt2, fontSize = 14.sp, lineHeight = 20.sp)
                 }
             } else if (shown.isEmpty()) {
@@ -525,7 +525,7 @@ fun CardsScreen() = CardEffects {
                     if (l.isEmpty()) continue
                     item(key = "h$t") {
                         Row(Modifier.padding(top = 10.dp, start = 4.dp, end = 4.dp), verticalAlignment = Alignment.Bottom) {
-                            Text(t.label, color = Txt, fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+                            Text(t.label, color = Txt, fontSize = 21.sp, fontWeight = Wt.Black, modifier = Modifier.weight(1f))
                             Text("${l.size} son${if (l.size > 1) "s" else ""}", color = Txt2, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
                     }
@@ -578,7 +578,7 @@ private fun ArtistBookRow(b: SongCards.ArtistBook, onClick: () -> Unit) {
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(b.name, color = Txt, fontSize = 17.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(b.name, color = Txt, fontSize = 17.sp, fontWeight = Wt.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 Spacer(Modifier.width(6.dp))
                 TierDot(best, 11.dp)
             }
@@ -707,7 +707,7 @@ private fun CardViewer(c: SongCards.Card) {
                         color = Txt, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f),
                     )
                     Box(Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFFFF8A3D)).bounceClick { Player.playTitle(c.title, c.artist) }.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                        Text("RELANCER", color = Color.Black, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                        Text("RELANCER", color = Color.Black, fontSize = 13.sp, fontWeight = Wt.Black)
                     }
                 }
             }
@@ -719,14 +719,14 @@ private fun CardViewer(c: SongCards.Card) {
                 Box(
                     Modifier.weight(1f).height(54.dp).clip(Rounded(16)).background(Color.White.copy(alpha = 0.12f)).border(1.dp, Color.White.copy(alpha = 0.18f), Rounded(16)).bounceClick { back = !back },
                     contentAlignment = Alignment.Center,
-                ) { Text(if (back) "FACE" else "RETOURNER", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp) }
+                ) { Text(if (back) "FACE" else "RETOURNER", color = Txt, fontSize = 15.sp, fontWeight = Wt.Black, letterSpacing = 1.sp) }
                 Row(
                     Modifier.weight(1f).height(54.dp).clip(Rounded(16)).background(Color.White).bounceClick { Player.playTitle(c.title, c.artist) },
                     horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(HI.Play, contentDescription = null, tint = Color.Black)
                     Spacer(Modifier.width(4.dp))
-                    Text("LIRE", color = Color.Black, fontSize = 15.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                    Text("LIRE", color = Color.Black, fontSize = 15.sp, fontWeight = Wt.Black, letterSpacing = 1.sp)
                 }
             }
         }
@@ -767,13 +767,13 @@ private fun CardPromo(p: SongCards.Promo) {
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("NOUVELLE CARTE", color = Txt.copy(alpha = 0.85f), fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp, modifier = Modifier.padding(top = 12.dp))
+            Text("NOUVELLE CARTE", color = Txt.copy(alpha = 0.85f), fontSize = 13.sp, fontWeight = Wt.Black, letterSpacing = 3.sp, modifier = Modifier.padding(top = 12.dp))
             Spacer(Modifier.weight(1f))
             Box(Modifier.fillMaxWidth(0.78f).graphicsLayer { scaleX = 0.6f + 0.4f * pop.value; scaleY = scaleX; alpha = pop.value.coerceIn(0f, 1f); rotationZ = 6f * (1f - pop.value) }) {
                 SongCard(c, Modifier.fillMaxWidth())
             }
             Spacer(Modifier.height(20.dp))
-            Text("${c.title} passe en ${c.tier.label}", color = Txt, fontSize = 26.sp, lineHeight = 30.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+            Text("${c.title} passe en ${c.tier.label}", color = Txt, fontSize = 26.sp, lineHeight = 30.sp, fontWeight = Wt.Black, textAlign = TextAlign.Center)
             Spacer(Modifier.height(6.dp))
             Text(
                 if (c.tier == Tier.Diamant) "${c.plays} écoutes, et pas passé une seule fois ce mois-ci." else "${c.plays} écoutes ces 3 derniers mois.",
@@ -782,10 +782,10 @@ private fun CardPromo(p: SongCards.Promo) {
             Spacer(Modifier.weight(1f))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.weight(1f).height(54.dp).clip(Rounded(16)).background(Color.White.copy(alpha = 0.12f)).bounceClick { SongCards.dismissPromo() }, contentAlignment = Alignment.Center) {
-                    Text("CONTINUER", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                    Text("CONTINUER", color = Txt, fontSize = 15.sp, fontWeight = Wt.Black, letterSpacing = 1.sp)
                 }
                 Box(Modifier.weight(1f).height(54.dp).clip(Rounded(16)).background(Color.White).bounceClick { SongCards.dismissPromo(); CardsState.open = c }, contentAlignment = Alignment.Center) {
-                    Text("VOIR LA CARTE", color = Color.Black, fontSize = 15.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                    Text("VOIR LA CARTE", color = Color.Black, fontSize = 15.sp, fontWeight = Wt.Black, letterSpacing = 1.sp)
                 }
             }
         }

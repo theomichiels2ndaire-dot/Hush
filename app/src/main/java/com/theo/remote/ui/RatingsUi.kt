@@ -164,7 +164,7 @@ fun RateDialog() {
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(if (target.kind == Ratings.Kind.Album) "Noter l'album" else "Noter le son", color = Txt2, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    Text(target.title, color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(target.title, color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(target.artist, color = Txt2, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -226,12 +226,12 @@ fun AlbumRatingCard(title: String, artist: String, cover: String?, accent: Color
     ) {
         if (e == null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Noter l'album", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                Text("Noter l'album", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold, modifier = Modifier.weight(1f))
                 Stars(0f, 18.dp, accent)
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Ta note", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                Text("Ta note", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold, modifier = Modifier.weight(1f))
                 Stars(e.stars, 18.dp, accent)
             }
             if (e.review.isNotBlank()) Text(e.review, color = Txt2, fontSize = 13.sp, lineHeight = 20.sp)
@@ -255,7 +255,7 @@ fun RatingsLibRow() {
         Icon(HI.Star, contentDescription = null, tint = Txt, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text("Mes notes", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Mes notes", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
             Text(
                 if (items.isEmpty()) "Note tes albums et tes sons sur 5"
                 else "$albums album${if (albums > 1) "s" else ""} · $tracks son${if (tracks > 1) "s" else ""}",
@@ -432,7 +432,7 @@ fun QuickRateStar(title: String?, artist: String?) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(if (value == 0) "Glisse" else "$value/5", color = if (value == 0) Txt3 else Txt, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(if (value == 0) "Glisse" else "$value/5", color = if (value == 0) Txt3 else Txt, fontSize = 13.sp, fontWeight = Wt.ExtraBold)
                     for (i in 5 downTo 1) {
                         val on = i <= value
                         val sc by androidx.compose.animation.core.animateFloatAsState(if (i == value) 1.25f else 1f, label = "qs$i")
@@ -504,7 +504,7 @@ fun RatePromptBubble() {
         ) {
             Column(Modifier.weight(1f)) {
                 Text("Tu l'as écouté ${x.plays} fois", color = Txt2, fontSize = 12.sp)
-                Text(x.title, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(x.title, color = Txt, fontSize = 15.sp, fontWeight = Wt.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(Modifier.padding(top = 4.dp)) {
                     for (i in 1..5) Box(
                         Modifier.size(40.dp).clip(PillShape).bounceClick {

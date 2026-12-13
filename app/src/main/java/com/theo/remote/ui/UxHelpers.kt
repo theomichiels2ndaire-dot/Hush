@@ -283,7 +283,7 @@ private fun OnboardPage(
             contentAlignment = Alignment.Center,
         ) { Icon(icon, contentDescription = null, tint = if (refonte) Color(0xFF0A0A0C) else Txt, modifier = Modifier.size(42.dp)) }
         Spacer(Modifier.height(26.dp))
-        Text(title, color = Txt, fontSize = if (refonte) 34.sp else 32.sp, fontWeight = if (refonte) FontWeight.ExtraBold else FontWeight.Black, lineHeight = if (refonte) 40.sp else 36.sp, letterSpacing = if (refonte) (-0.7).sp else androidx.compose.ui.unit.TextUnit.Unspecified)
+        Text(title, color = Txt, fontSize = if (refonte) 34.sp else 32.sp, fontWeight = if (refonte) Wt.ExtraBold else Wt.Black, lineHeight = if (refonte) 40.sp else 36.sp, letterSpacing = if (refonte) (-0.7).sp else androidx.compose.ui.unit.TextUnit.Unspecified)
         Spacer(Modifier.height(12.dp))
         Text(text, color = Txt2, fontSize = 16.sp, lineHeight = 23.sp)
         if (error != null) {
@@ -294,7 +294,7 @@ private fun OnboardPage(
         Box(
             Modifier.fillMaxWidth().height(if (refonte) 56.dp else 54.dp).clip(RoundPill).background(if (refonte) Ok else Txt).bounceClick(onClick = onPrimary),
             contentAlignment = Alignment.Center,
-        ) { Text(primary, color = if (refonte) Color(0xFF0A0A0C) else Ink, fontSize = if (refonte) 17.sp else 16.sp, fontWeight = if (refonte) FontWeight.Bold else FontWeight.ExtraBold) }
+        ) { Text(primary, color = if (refonte) Color(0xFF0A0A0C) else Ink, fontSize = if (refonte) 17.sp else 16.sp, fontWeight = if (refonte) FontWeight.Bold else Wt.ExtraBold) }
         if (secondary != null) {
             Spacer(Modifier.height(10.dp))
             Box(
@@ -399,7 +399,7 @@ fun WhatsNewHost() {
                 Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text("Quoi de neuf", color = Txt, fontSize = 26.sp, fontWeight = FontWeight.Black)
+                Text("Quoi de neuf", color = Txt, fontSize = 26.sp, fontWeight = Wt.Black)
                 notes.forEach { n ->
                     Text("Hush ${n.version}", color = Txt2, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     n.lines.forEach { l ->
@@ -447,7 +447,7 @@ fun CrashPromptHost() {
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(10.dp).fillMaxWidth(),
         ) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Hush a planté", color = Txt, fontSize = 26.sp, fontWeight = FontWeight.Black)
+                Text("Hush a planté", color = Txt, fontSize = 26.sp, fontWeight = Wt.Black)
                 Text("Copie le rapport et colle-le à Claude : la cause sera trouvée bien plus vite.", color = Txt2, fontSize = 15.sp, lineHeight = 21.sp)
                 Text(c.title, color = Txt3, fontSize = 12.sp, maxLines = 2)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

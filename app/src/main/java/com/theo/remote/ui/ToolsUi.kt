@@ -161,7 +161,7 @@ fun TripPanel() {
             PanelTitle("Pour mon trajet")
             Text("Dis combien de temps dure ton trajet : Hush te fait une file qui dure pile ce temps.", color = Txt2, fontSize = 15.sp, lineHeight = 20.sp)
             Spacer(Modifier.height(Space.m))
-            Text("Durée : $minutes min", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Durée : $minutes min", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
             Spacer(Modifier.height(Space.s))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(10, 15, 20, 25, 30, 45, 60, 90).forEach { m -> Pick("$m min", minutes == m) { minutes = m; custom = m.toFloat(); trip = null } }
@@ -173,7 +173,7 @@ fun TripPanel() {
                 colors = SliderDefaults.colors(thumbColor = Txt, activeTrackColor = Txt, inactiveTrackColor = Color.White.copy(alpha = 0.14f)),
                 modifier = Modifier.blockDismiss(),
             )
-            Text("Avec quoi ?", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Avec quoi ?", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
             Spacer(Modifier.height(Space.s))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Tes sons du moment", "Titres likés", "Tes classiques").forEachIndexed { i, l -> Pick(l, source == i) { source = i; trip = null } }
@@ -188,7 +188,7 @@ fun TripPanel() {
                     val total = l.sumOf { it.durMs }
                     val arrive = SimpleDateFormat("HH:mm", Locale.FRANCE).format(Date(System.currentTimeMillis() + total))
                     Column(Modifier.fillMaxWidth().glass(Rounded(20), fill = 0.08f, edge = 0.14f).padding(Space.m)) {
-                        Text("${l.size} sons · ${total / 60_000} min ${"%02d".format((total / 1000) % 60)} s", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("${l.size} sons · ${total / 60_000} min ${"%02d".format((total / 1000) % 60)} s", color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold)
                         Text("Si tu lances maintenant : fin de la musique vers $arrive", color = Txt2, fontSize = 13.sp)
                         Spacer(Modifier.height(Space.s))
                         PillButton("C'est parti") { Player.playExact(l.map { it.title to it.artist }); Panels.close() }
@@ -290,7 +290,7 @@ fun BassButton() {
                 HI.Eq, contentDescription = "Basses",
                 tint = if (bass > 0) Ok else Txt.copy(alpha = 0.75f), modifier = Modifier.size(24.dp),
             )
-            if (bass > 0) Text("+$bass", color = Ok, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 9.sp)
+            if (bass > 0) Text("+$bass", color = Ok, fontSize = 9.sp, fontWeight = Wt.ExtraBold, lineHeight = 9.sp)
         }
         if (holding) {
             val lift = with(density) { 56.dp.roundToPx() }
@@ -300,7 +300,7 @@ fun BassButton() {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
-                    Text(if (value == 0) "Normal" else "+$value", color = if (value == 0) Txt2 else Ok, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(if (value == 0) "Normal" else "+$value", color = if (value == 0) Txt2 else Ok, fontSize = 13.sp, fontWeight = Wt.ExtraBold)
                     // une jauge : un trait par niveau, qui s'allume en montant
                     for (i in max downTo 1) {
                         val on = i <= value
@@ -343,7 +343,7 @@ fun SoundPanel() {
         if (f.bass) item {
             val shape = Rounded(22)
             Column(Modifier.fillMaxWidth().glass(shape, fill = 0.07f, edge = 0.12f).padding(Space.m), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-                Text("Basses", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Basses", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
                 // 7 niveaux : du léger au très lourd
                 Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     (0..com.theo.remote.AudioFx.BASS_MAX).forEach { i -> Pick(if (i == 0) "Normal" else "+$i", bass == i) { com.theo.remote.AudioFx.setBass(i) } }
@@ -356,7 +356,7 @@ fun SoundPanel() {
             Column(Modifier.fillMaxWidth().glass(shape, fill = 0.07f, edge = 0.12f).padding(Space.m), verticalArrangement = Arrangement.spacedBy(Space.s)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Son 8D", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("Son 8D", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
                         Text("Le son tourne doucement autour de ta tête. À écouter avec des écouteurs.", color = Txt2, fontSize = 13.sp, lineHeight = 18.sp)
                     }
                     Spacer(Modifier.width(Space.s))
@@ -423,7 +423,7 @@ fun ToolsPanel() {
                     ) {
                         androidx.compose.material3.Icon(t.icon, contentDescription = null, tint = Ok, modifier = Modifier.size(26.dp))
                         Spacer(Modifier.weight(1f))
-                        Text(t.title, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(t.title, color = Txt, fontSize = 15.sp, fontWeight = Wt.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(t.sub, color = Txt2, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 15.sp)
                     }
                 }

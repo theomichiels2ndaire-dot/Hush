@@ -213,7 +213,7 @@ fun CleanupHost() {
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(10.dp).fillMaxWidth().heightIn(max = 640.dp),
         ) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Nettoyer ${cand.name}", color = Txt, fontSize = 26.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text("Nettoyer ${cand.name}", color = Txt, fontSize = 26.sp, fontWeight = Wt.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text("Tu passes souvent ces sons au bout de quelques secondes. Ceux qui sont cochés seront retirés.", color = Txt2, fontSize = 15.sp, lineHeight = 19.sp)
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     cand.songs.forEachIndexed { i, s ->

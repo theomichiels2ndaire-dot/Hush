@@ -81,12 +81,12 @@ private fun GoalCard(events: List<Ev>, goal: Int) {
                 drawArc(Color.White.copy(alpha = 0.10f), 0f, 360f, false, style = Stroke(w))
                 drawArc(accent, -90f, 360f * anim.value, false, style = Stroke(w, cap = StrokeCap.Round))
             }
-            Text("${(p * 100).toInt()} %", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+            Text("${(p * 100).toInt()} %", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
         }
         Spacer(Modifier.width(Space.m))
         Column(Modifier.weight(1f)) {
             Text("Objectif du jour", color = Txt2, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            Text("${fmtMinutes(minutes)} / ${fmtMinutes(goal.toLong())}", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text("${fmtMinutes(minutes)} / ${fmtMinutes(goal.toLong())}", color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold)
             Text(
                 if (p >= 1f) "Objectif atteint, bien joué !" else "Encore ${fmtMinutes(goal - minutes)} de musique",
                 color = if (p >= 1f) Ok else Txt2, fontSize = 13.sp,
@@ -124,7 +124,7 @@ private fun CompareMonthsCard(events: List<Ev>) {
         Modifier.fillMaxWidth().glass(Rounded(22), fill = 0.08f, edge = 0.12f).padding(Space.m),
         verticalArrangement = Arrangement.spacedBy(Space.s),
     ) {
-        Text("${monthName(0).replaceFirstChar { it.uppercase() }} vs ${monthName(1)}", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+        Text("${monthName(0).replaceFirstChar { it.uppercase() }} vs ${monthName(1)}", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
         CompareRow("Temps d'écoute", fmtMinutes(now.minutes), fmtMinutes(prev.minutes), now.minutes, prev.minutes)
         CompareRow("Écoutes", "${now.plays}", "${prev.plays}", now.plays.toLong(), prev.plays.toLong())
         CompareRow("Artistes différents", "${now.artists}", "${prev.artists}", now.artists.toLong(), prev.artists.toLong())
@@ -142,7 +142,7 @@ private fun CompareMonthsCard(events: List<Ev>) {
 private fun CompareRow(label: String, now: String, prev: String, a: Long, b: Long) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(label, color = Txt2, fontSize = 15.sp, modifier = Modifier.weight(1f))
-        Text(now, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+        Text(now, color = Txt, fontSize = 15.sp, fontWeight = Wt.ExtraBold)
         val diff = if (b > 0) ((a - b) * 100 / b).toInt() else null
         Text(
             when {
@@ -189,7 +189,7 @@ private fun HeatmapCard(events: List<Ev>) {
         Modifier.fillMaxWidth().glass(Rounded(22), fill = 0.08f, edge = 0.12f).padding(Space.m),
         verticalArrangement = Arrangement.spacedBy(Space.s),
     ) {
-        Text("Quand tu écoutes", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Quand tu écoutes", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
         Text("Ton moment fort : le ${listOf("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")[best.first]} vers ${best.second}h · 3 derniers mois", color = Txt2, fontSize = 13.sp)
         Row {
             Column(Modifier.padding(end = 6.dp)) {
@@ -258,7 +258,7 @@ private fun ProStatsCard(events: List<Ev>) {
         Modifier.fillMaxWidth().glass(Rounded(22), fill = 0.08f, edge = 0.12f).padding(Space.m),
         verticalArrangement = Arrangement.spacedBy(Space.s),
     ) {
-        Text("Stats avancées", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Stats avancées", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
         Text("Minutes par jour de la semaine, en moyenne · 3 derniers mois", color = Txt2, fontSize = 13.sp)
         Row(Modifier.fillMaxWidth().height(110.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
             p.perDay.forEachIndexed { i, v ->

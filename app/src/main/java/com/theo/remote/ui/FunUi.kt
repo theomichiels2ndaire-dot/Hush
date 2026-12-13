@@ -130,13 +130,13 @@ fun ChallengesSection(events: List<Ev>) {
     val daysLeft = ((Challenges.weekStart() + 7L * 24 * 3600_000 - System.currentTimeMillis()) / (24L * 3600_000)).toInt() + 1
     Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
         Row(verticalAlignment = Alignment.Bottom) {
-            Text("Défis de la semaine", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+            Text("Défis de la semaine", color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold, modifier = Modifier.weight(1f))
             Text("encore $daysLeft j · ${Challenges.totalDone(ctx)} réussis", color = Txt3, fontSize = 12.sp)
         }
         list.forEach { c ->
             Column(Modifier.fillMaxWidth().glass(Rounded(18), fill = if (c.done) 0.12f else 0.07f, edge = 0.12f).padding(Space.m)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(c.title, color = if (c.done) Ok else Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                    Text(c.title, color = if (c.done) Ok else Txt, fontSize = 15.sp, fontWeight = Wt.ExtraBold, modifier = Modifier.weight(1f))
                     Text(if (c.done) "Réussi ✓" else "${c.value.coerceAtMost(c.goal)} / ${c.goal}", color = if (c.done) Ok else Txt2, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
                 Text(c.desc, color = Txt2, fontSize = 13.sp)
@@ -203,7 +203,7 @@ fun ErasRow(events: List<Ev>) {
     val eras by produceState<List<Eras.Era>>(emptyList(), events) { value = withContext(Dispatchers.Default) { Eras.compute(events) } }
     if (eras.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
-        Text("Sons d'une époque", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Sons d'une époque", color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold)
         Text("Ce que tu écoutais à chaque saison", color = Txt2, fontSize = 13.sp)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             items(eras, key = { it.label }) { e ->
@@ -211,7 +211,7 @@ fun ErasRow(events: List<Ev>) {
                     Box {
                         Cover(model = e.cover, radius = 14.dp, modifier = Modifier.size(140.dp))
                         Box(Modifier.size(140.dp).clip(Rounded(14)).background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f)))))
-                        Text(e.label, color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.BottomStart).padding(10.dp))
+                        Text(e.label, color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold, modifier = Modifier.align(Alignment.BottomStart).padding(10.dp))
                     }
                     Spacer(Modifier.height(4.dp))
                     Text("${e.plays} écoutes", color = Txt2, fontSize = 12.sp)

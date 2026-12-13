@@ -177,6 +177,7 @@ object SettingsCatalog {
             O("Écrans allégés", "Accueil et lecteur sans les sections et petits textes secondaires (date, album, cartes…)", { it.lightUi }, { f, v -> f.copy(lightUi = v) }),
         )),
         Theme("Animations et confort", "", listOf(
+            O("Look Studio", "Sobre, inspiré d'Apple Music : police Inter, noir pur, coins plus nets, gras plus léger, ombres sans lueur colorée", { it.studio }, { f, v -> f.copy(studio = v) }),
             O("Thème selon l'heure", "Couleurs plus chaudes le soir, plus sombres la nuit", { it.timeTheme }, { f, v -> f.copy(timeTheme = v) }),
             O("Thèmes de saison", "Halloween, Noël, été : couleurs et petites animations sur l'accueil", { it.seasonal }, { f, v -> f.copy(seasonal = v) }),
             O("Mode nuit automatique", "De 21 h à 7 h, l'écran de Hush est un peu adouci pour ne pas t'éblouir", { it.nightDim }, { f, v -> f.copy(nightDim = v) }),

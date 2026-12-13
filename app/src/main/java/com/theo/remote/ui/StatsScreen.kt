@@ -120,7 +120,7 @@ fun StatsScreen() {
         verticalArrangement = Arrangement.spacedBy(Space.m),
     ) {
         if (LocalPanelPage.current) PageTitleRow("Stats")
-        else Text("Stats", color = Txt, fontSize = 34.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.6).sp)
+        else Text("Stats", color = Txt, fontSize = 34.sp, fontWeight = Wt.Black, letterSpacing = (-0.6).sp)
         LevelCard()
         LocalStatsCard()
 
@@ -133,7 +133,7 @@ fun StatsScreen() {
                     Modifier.weight(1f).height(38.dp).clip(PillShape).background(bg).bounceClick { period = p },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(p.label, color = if (on) Ink else Txt2, fontSize = 13.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Bold)
+                    Text(p.label, color = if (on) Ink else Txt2, fontSize = 13.sp, fontWeight = if (on) Wt.ExtraBold else FontWeight.Bold)
                 }
             }
         }
@@ -285,13 +285,13 @@ private fun HeroTime(minutes: Long, prev: Long?, days: List<Pair<String, Long>>,
     ) {
         Text("Temps d'écoute", color = Color.White.copy(alpha = 0.75f), fontSize = 15.sp, fontWeight = FontWeight.Bold)
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(fmtMinutes(minutes), color = Color.White, fontSize = 56.sp, lineHeight = 58.sp, fontWeight = FontWeight.Black, letterSpacing = (-1.5).sp)
+            Text(fmtMinutes(minutes), color = Color.White, fontSize = 56.sp, lineHeight = 58.sp, fontWeight = Wt.Black, letterSpacing = (-1.5).sp)
             Spacer(Modifier.width(10.dp))
             if (prev != null && prev > 0) {
                 val pct = ((minutes - prev) * 100 / prev).toInt()
                 Text(
                     (if (pct >= 0) "+" else "") + "$pct % vs avant",
-                    color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold,
+                    color = Color.White, fontSize = 15.sp, fontWeight = Wt.ExtraBold,
                     modifier = Modifier.padding(bottom = 10.dp).clip(PillShape).background(if (pct >= 0) Color(0x5533D17A) else Color(0x55FF4D4D)).padding(horizontal = 8.dp, vertical = 3.dp),
                 )
             }
@@ -326,21 +326,21 @@ private fun TopArtistBars(list: List<Pair<String, Int>>, acc: CoverColors) {
     val open = LocalOpenDetail.current
     val max = (list.maxOfOrNull { it.second } ?: 1).coerceAtLeast(1)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Top artistes", color = Txt, fontSize = 22.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
+        Text("Top artistes", color = Txt, fontSize = 22.sp, fontWeight = Wt.Black, modifier = Modifier.padding(top = 8.dp))
         list.forEachIndexed { i, (a, c) ->
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).bounceClick(pressedScale = 0.98f) { open(Detail.ArtistByName(a)) }.padding(vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("${i + 1}", color = if (i == 0) Txt else Txt2, fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.width(26.dp))
+                Text("${i + 1}", color = if (i == 0) Txt else Txt2, fontSize = 20.sp, fontWeight = Wt.Black, modifier = Modifier.width(26.dp))
                 Box(
                     Modifier.size(44.dp).tintShadow(10.dp, PillShape, acc.a).clip(PillShape)
                         .background(Brush.linearGradient(listOf(acc.a, androidx.compose.ui.graphics.lerp(acc.b, Color.Black, 0.4f)))),
                     contentAlignment = Alignment.Center,
-                ) { Text(a.take(1).uppercase(), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black) }
+                ) { Text(a.take(1).uppercase(), color = Color.White, fontSize = 20.sp, fontWeight = Wt.Black) }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(a, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(a, color = Txt, fontSize = 15.sp, fontWeight = Wt.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(4.dp))
                     Box(Modifier.fillMaxWidth().height(6.dp).clip(PillShape).background(Color.White.copy(alpha = 0.08f))) {
                         Box(Modifier.fillMaxWidth(c.toFloat() / max).height(6.dp).clip(PillShape).background(Brush.horizontalGradient(listOf(acc.b, acc.a))))
@@ -365,7 +365,7 @@ private fun SmallCard(label: String, value: String, sub: String, modifier: Modif
     ) {
         Text(label, color = Txt2, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(Space.s))
-        Text(value, color = Txt, fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value, color = Txt, fontSize = 34.sp, lineHeight = 36.sp, fontWeight = Wt.Black, letterSpacing = (-0.5).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(sub, color = Txt2, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -388,7 +388,7 @@ private fun CoverCard(label: String, title: String, sub: String, cover: Any?, ac
         Column(Modifier.weight(1f)) {
             Text(label, color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(Space.xs))
-            Text(title, color = Color.White, fontSize = 26.sp, lineHeight = 28.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(title, color = Color.White, fontSize = 26.sp, lineHeight = 28.sp, fontWeight = Wt.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(sub, color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -414,7 +414,7 @@ private fun BigCard(onClose: () -> Unit, content: @Composable () -> Unit) {
 @Composable
 private fun BigTitle(label: String, value: String) {
     Text(label, color = Txt2, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-    Text(value, color = Txt, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
+    Text(value, color = Txt, fontSize = 34.sp, fontWeight = Wt.ExtraBold)
     Spacer(Modifier.height(Space.s))
 }
 
@@ -424,7 +424,7 @@ private fun RankRow(rank: Int, title: String, sub: String?, count: Int, cover: A
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).bounceClick(pressedScale = 0.97f, onClick = onClick).padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("$rank", color = Txt2, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.width(28.dp))
+        Text("$rank", color = Txt2, fontSize = 15.sp, fontWeight = Wt.ExtraBold, modifier = Modifier.width(28.dp))
         if (cover != null) {
             Cover(model = cover, radius = 6.dp, modifier = Modifier.size(42.dp))
             Spacer(Modifier.width(Space.s + Space.xs))
@@ -485,7 +485,7 @@ private fun YearRecapCard(year: Int, onClick: () -> Unit) {
     ) {
         Text("Ton année", color = Txt2, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Column {
-            Text("$year", color = Txt, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+            Text("$year", color = Txt, fontSize = 26.sp, fontWeight = Wt.ExtraBold)
             Text(if (ongoing) "en cours" else "à revoir", color = Txt.copy(alpha = 0.8f), fontSize = 12.sp)
         }
     }
@@ -514,7 +514,7 @@ private fun RecapCard(offset: Int, onClick: () -> Unit) {
     ) {
         Text("Ton récap", color = Txt2, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Column {
-            Text(name.replaceFirstChar { it.uppercase() }, color = Txt, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+            Text(name.replaceFirstChar { it.uppercase() }, color = Txt, fontSize = 26.sp, fontWeight = Wt.ExtraBold)
             Text(if (offset == 0) "en cours" else "à revoir", color = Txt.copy(alpha = 0.75f), fontSize = 12.sp)
         }
     }
@@ -540,7 +540,7 @@ private fun LastFmCard() {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Historique Last.fm", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Historique Last.fm", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
                 Text(
                     when (val st = status) {
                         is LastFm.Status.Running -> "Import… page ${st.page}/${st.pages} · ${st.count} écoutes"
@@ -601,5 +601,5 @@ private fun LfField(value: String, onChange: (String) -> Unit, hint: String) {
 
 /** Ombre teintée (couleur de la pochette au lieu du noir). */
 private fun Modifier.tintShadow(elevation: androidx.compose.ui.unit.Dp, shape: androidx.compose.ui.graphics.Shape, color: Color): Modifier =
-    this.then(androidx.compose.ui.Modifier.shadow(elevation, shape, ambientColor = color, spotColor = color))
+    this.then(androidx.compose.ui.Modifier.studioShadow(elevation, shape, ambientColor = color, spotColor = color))
 

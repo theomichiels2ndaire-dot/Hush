@@ -586,7 +586,7 @@ fun GlassPlate(
     content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
 ) {
     // 3.0 : toutes les fenêtres du bas sont en noir pur, comme la file d'attente
-    Box(modifier.shadow(26.dp, shape).clip(shape)) {
+    Box(modifier.studioShadow(26.dp, shape).clip(shape)) {
         Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Color.Black).border(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.08f), shape))
         content()
     }
@@ -605,7 +605,7 @@ fun LiquidCircleButton(
 ) {
     val shape = PillShape
     Box(
-        Modifier.size(size).shadow(10.dp, shape).clip(shape).bounceClick(pressedScale = 0.86f, onClick = onClick),
+        Modifier.size(size).studioShadow(10.dp, shape).clip(shape).bounceClick(pressedScale = 0.86f, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         LiquidGlass(

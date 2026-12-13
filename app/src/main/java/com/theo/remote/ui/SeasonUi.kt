@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -173,7 +174,7 @@ fun SkipSuggestionCard() {
     val s = remember(skips, ignored, blocked) { SkipTracker.suggestions() }.firstOrNull() ?: return
     val shape = Rounded(20)
     Column(Modifier.padding(horizontal = Space.gutter).fillMaxWidth().glass(shape, fill = 0.07f, edge = 0.12f).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Tu le passes souvent", color = Txt3, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Tu le passes souvent", color = Txt3, fontSize = 11.sp, fontWeight = Wt.ExtraBold)
         Text("${s.title} · ${s.artist}", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text("Passé ${s.count} fois au bout de quelques secondes. On arrête de te le proposer ?", color = Txt2, fontSize = 13.sp, lineHeight = 18.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
@@ -298,7 +299,7 @@ object Setlists {
             val open = android.app.PendingIntent.getActivity(ctx, 70, android.content.Intent(ctx, com.theo.remote.MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK), android.app.PendingIntent.FLAG_IMMUTABLE)
             val n = android.app.Notification.Builder(ctx, "hush_concerts")
                 .setSmallIcon(com.theo.remote.R.drawable.ic_notif)
-                .setContentTitle("🎤 La setlist de ${show.artist} est dispo")
+                .setContentTitle("La setlist de ${show.artist} est dispo")
                 .setContentText("${show.songs.size} sons joués à ${show.city} · à réécouter dans Outils → Setlists")
                 .setContentIntent(open).setAutoCancel(true).build()
             runCatching { nm.notify(300, n) }
@@ -366,10 +367,10 @@ fun SetlistsPanel() {
                     Modifier.fillMaxWidth().glass(Rounded(16), fill = 0.07f, edge = 0.12f).bounceClick(pressedScale = 0.97f) { Setlists.open.value = sh }.padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("🎤", fontSize = 26.sp)
+                    Icon(HI.Mic, contentDescription = null, tint = Ok, modifier = Modifier.size(26.dp))
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(sh.artist, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(sh.artist, color = Txt, fontSize = 15.sp, fontWeight = Wt.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("${Setlists.prettyDate(sh.date)} · ${sh.city}", color = Txt2, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("${sh.songs.size} sons", color = Txt3, fontSize = 11.sp)
                     }
@@ -386,7 +387,7 @@ fun SetlistKeyCard() {
     val key by Setlists.key.collectAsState()
     var text by remember { mutableStateOf(key) }
     Column(Modifier.fillMaxWidth().glass(Rounded(20), fill = 0.08f, edge = 0.14f).padding(Space.m), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-        Text("Clé setlist.fm", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Clé setlist.fm", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
         Text(
             "Les setlists viennent de setlist.fm. Crée un compte gratuit sur setlist.fm, puis va sur setlist.fm/settings/api, demande une clé (usage perso) et colle-la ici.",
             color = Txt2, fontSize = 13.sp, lineHeight = 18.sp,

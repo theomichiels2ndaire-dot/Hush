@@ -86,7 +86,7 @@ fun SmartListsRow() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(HI.Sparkle, contentDescription = null, tint = Txt, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Playlists intelligentes", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Playlists intelligentes", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             items(lists, key = { it.id }) { s -> SmartCard(s) { SmartUi.show(s) } }
@@ -118,7 +118,7 @@ private fun SmartCard(s: SmartLists.Smart, onClick: () -> Unit) {
         contentAlignment = Alignment.BottomStart,
     ) {
         Icon(HI.Sparkle, contentDescription = null, tint = Txt.copy(alpha = 0.7f), modifier = Modifier.size(16.dp).align(Alignment.TopStart))
-        Text(s.name, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 18.sp)
+        Text(s.name, color = Txt, fontSize = 15.sp, fontWeight = Wt.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 18.sp)
     }
 }
 
@@ -237,7 +237,7 @@ private fun SmartEditor(start: SmartLists.Smart) {
         Box(Modifier.fillMaxWidth().height(50.dp).glass(shape, fill = 0.10f, edge = 0.18f).padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
             BasicTextField(
                 value = name, onValueChange = { name = it.take(40) }, singleLine = true,
-                textStyle = TextStyle(color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold),
+                textStyle = TextStyle(color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold),
                 cursorBrush = SolidColor(Txt), modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -300,7 +300,7 @@ private fun SmartEditor(start: SmartLists.Smart) {
 }
 
 @Composable
-private fun RuleLabel(t: String) { Text(t, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold) }
+private fun RuleLabel(t: String) { Text(t, color = Txt, fontSize = 15.sp, fontWeight = Wt.ExtraBold) }
 
 @Composable
 private fun RuleSwitch(label: String, on: Boolean, onChange: (Boolean) -> Unit) {

@@ -268,7 +268,7 @@ fun SearchScreen(s: Player.State) {
     ) {
         item {
             val refonte = com.theo.remote.Features.flags.collectAsState().value.refonte
-            Text("Recherche", color = Txt, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = if (refonte) FontWeight.ExtraBold else FontWeight.Black, letterSpacing = (-0.7).sp)
+            Text("Recherche", color = Txt, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = if (refonte) Wt.ExtraBold else Wt.Black, letterSpacing = (-0.7).sp)
             Spacer(Modifier.height(if (refonte) 18.dp else 16.dp))
             SearchField(query, { query = it }, onSearch = { run() }, onMic = if (features.voice) ({ listen() }) else null, onClear = {
                 query = ""
@@ -296,7 +296,7 @@ fun SearchScreen(s: Player.State) {
                         Box(
                             Modifier.clip(shape).then(if (on) Modifier.background(Txt) else if (refonte) Modifier.background(R6.Field) else Modifier.glass(shape, fill = 0.08f, edge = 0.16f))
                                 .bounceClick { filterKind = i }.padding(horizontal = if (refonte) 14.dp else 16.dp, vertical = 8.dp),
-                        ) { Text(label, color = if (on) Ink else Txt, fontSize = 14.sp, fontWeight = if (refonte) (if (on) FontWeight.SemiBold else FontWeight.Medium) else FontWeight.ExtraBold) }
+                        ) { Text(label, color = if (on) Ink else Txt, fontSize = 14.sp, fontWeight = if (refonte) (if (on) FontWeight.SemiBold else FontWeight.Medium) else Wt.ExtraBold) }
                     }
                 }
                 Spacer(Modifier.height(12.dp))
@@ -308,7 +308,7 @@ fun SearchScreen(s: Player.State) {
         if (showHistory && (pastSearches.isNotEmpty() || pastTracks.isNotEmpty() || picks.isNotEmpty())) {
             item(key = "histHeader") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Récents", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                    Text("Récents", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold, modifier = Modifier.weight(1f))
                     Text(
                         "Tout effacer",
                         color = Txt2, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
@@ -417,7 +417,7 @@ fun SearchScreen(s: Player.State) {
         if ((filterKind == 0 || filterKind == 1) && !loading && (lyricHits.isNotEmpty() || lyricLoading)) {
             item(key = "lyricsHeader") {
                 Spacer(Modifier.height(if (results.isEmpty()) 0.dp else 4.dp))
-                Text("Dans les paroles", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Dans les paroles", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
                 Spacer(Modifier.height(6.dp))
                 if (lyricLoading) SkeletonList(2)
             }
@@ -479,7 +479,7 @@ fun SearchScreen(s: Player.State) {
 
 @Composable
 private fun SearchLabel(text: String) {
-    Text(text, color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+    Text(text, color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
 }
 
 /** « mets du Jok'Air » → ("Jok'Air", lancer direct) ; « Jok'Air » → ("Jok'Air", juste chercher). */
@@ -507,7 +507,7 @@ private fun SearchField(value: String, onChange: (String) -> Unit, onSearch: () 
     val shape = if (refonte) RoundedCornerShape(14.dp) else PillShape
     Row(
         Modifier.fillMaxWidth().height(if (refonte) 48.dp else 54.dp)
-            .then(if (refonte) Modifier.clip(shape).background(R6.Field) else Modifier.shadow(14.dp, shape).glass(shape, fill = 0.11f, edge = 0.22f))
+            .then(if (refonte) Modifier.clip(shape).background(R6.Field) else Modifier.studioShadow(14.dp, shape).glass(shape, fill = 0.11f, edge = 0.22f))
             .padding(start = if (refonte) 14.dp else 16.dp, end = if (refonte) 4.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -563,7 +563,7 @@ fun TrackRow(r: MusicApi.Result, playing: Boolean, modifier: Modifier = Modifier
             .padding(horizontal = 6.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(50.dp).shadow(8.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp))) {
+        Box(Modifier.size(50.dp).studioShadow(8.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp))) {
             Cover(model = r.coverUrl, radius = 10.dp, modifier = Modifier.fillMaxSize())
             if (playing) PlayingOverlay(true, Modifier.fillMaxSize())
             LikePopOverlay(r.id)
@@ -572,7 +572,7 @@ fun TrackRow(r: MusicApi.Result, playing: Boolean, modifier: Modifier = Modifier
         Column(Modifier.weight(1f)) {
             Text(
                 r.fullTitle,
-                color = Txt, fontSize = 15.sp, fontWeight = if (playing) FontWeight.ExtraBold else FontWeight.Bold,
+                color = Txt, fontSize = 15.sp, fontWeight = if (playing) Wt.ExtraBold else FontWeight.Bold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.diamondText(r.title, r.artistLine),
             )
@@ -580,7 +580,7 @@ fun TrackRow(r: MusicApi.Result, playing: Boolean, modifier: Modifier = Modifier
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (r.explicit) {
                     Box(Modifier.clip(RoundedCornerShape(4.dp)).background(Txt2).padding(horizontal = 4.dp)) {
-                        Text("E", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("E", color = Ink, fontSize = 11.sp, fontWeight = Wt.ExtraBold)
                     }
                     Spacer(Modifier.width(6.dp))
                 }
@@ -628,7 +628,7 @@ fun SwipeToQueue(r: MusicApi.Result, modifier: Modifier = Modifier, enabled: Boo
                     tint = if (armed) Ink else Txt, modifier = Modifier.size(22.dp),
                 )
                 Spacer(Modifier.width(6.dp))
-                Text("À suivre", color = if (armed) Ink else Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                Text("À suivre", color = if (armed) Ink else Txt, fontSize = 15.sp, fontWeight = Wt.ExtraBold)
             }
         }
         Box(
@@ -718,17 +718,17 @@ private fun BestTrackCard(r: MusicApi.Result, playing: Boolean, onClick: () -> U
     val shape = Rounded(24)
     val cc = rememberUrlCoverColors(r.coverUrl)
     Box(
-        Modifier.fillMaxWidth().shadow(20.dp, shape, ambientColor = cc.a, spotColor = cc.a).clip(shape)
+        Modifier.fillMaxWidth().studioShadow(20.dp, shape, ambientColor = cc.a, spotColor = cc.a).clip(shape)
             .background(Brush.linearGradient(listOf(androidx.compose.ui.graphics.lerp(cc.a, Color.Black, 0.35f), androidx.compose.ui.graphics.lerp(cc.b, Color.Black, 0.6f))))
             .bounceClick(pressedScale = 0.98f, onLongClick = { TrackMenu.open(r) }, onClick = onClick).padding(18.dp),
     ) {
         Column {
-            Box(Modifier.size(132.dp).shadow(18.dp, Rounded(14)).clip(Rounded(14))) {
+            Box(Modifier.size(132.dp).studioShadow(18.dp, Rounded(14)).clip(Rounded(14))) {
                 Cover(model = r.coverUrl, radius = 12.dp, modifier = Modifier.fillMaxSize())
                 if (playing) PlayingOverlay(true, Modifier.fillMaxSize())
             }
             Spacer(Modifier.height(16.dp))
-            Text(r.fullTitle, color = Txt, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 30.sp, modifier = Modifier.padding(end = 64.dp))
+            Text(r.fullTitle, color = Txt, fontSize = 26.sp, fontWeight = Wt.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 30.sp, modifier = Modifier.padding(end = 64.dp))
             Spacer(Modifier.height(4.dp))
             Text("Titre · ${r.artistLine}", color = Color.White.copy(alpha = 0.72f), fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(end = 64.dp))
         }
@@ -736,7 +736,7 @@ private fun BestTrackCard(r: MusicApi.Result, playing: Boolean, onClick: () -> U
             AddToQueueButton(r)
             Spacer(Modifier.width(4.dp))
             Box(
-                Modifier.size(52.dp).shadow(10.dp, PillShape).clip(PillShape).background(Color.White),
+                Modifier.size(52.dp).studioShadow(10.dp, PillShape).clip(PillShape).background(Color.White),
                 contentAlignment = Alignment.Center,
             ) { Icon(HI.Play, contentDescription = "Lire", tint = Color.Black, modifier = Modifier.size(28.dp)) }
         }
@@ -750,19 +750,19 @@ private fun BestArtistCard(a: MusicApi.Artist) {
     val shape = Rounded(24)
     val cc = rememberUrlCoverColors(a.pictureUrl)
     Box(
-        Modifier.fillMaxWidth().shadow(20.dp, shape, ambientColor = cc.a, spotColor = cc.a).clip(shape)
+        Modifier.fillMaxWidth().studioShadow(20.dp, shape, ambientColor = cc.a, spotColor = cc.a).clip(shape)
             .background(Brush.linearGradient(listOf(androidx.compose.ui.graphics.lerp(cc.a, Color.Black, 0.35f), androidx.compose.ui.graphics.lerp(cc.b, Color.Black, 0.6f))))
             .bounceClick(pressedScale = 0.98f) { SearchPicks.artist(a); open(Detail.ArtistRef(a)) }.padding(18.dp),
     ) {
         Column {
-            Cover(model = a.pictureUrl, radius = 66.dp, modifier = Modifier.size(132.dp).shadow(18.dp, RoundedCornerShape(66.dp)))
+            Cover(model = a.pictureUrl, radius = 66.dp, modifier = Modifier.size(132.dp).studioShadow(18.dp, RoundedCornerShape(66.dp)))
             Spacer(Modifier.height(16.dp))
-            Text(a.name, color = Txt, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 30.sp, modifier = Modifier.padding(end = 64.dp))
+            Text(a.name, color = Txt, fontSize = 26.sp, fontWeight = Wt.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 30.sp, modifier = Modifier.padding(end = 64.dp))
             Spacer(Modifier.height(4.dp))
             Text("Artiste", color = Color.White.copy(alpha = 0.72f), fontSize = 15.sp)
         }
         Box(
-            Modifier.align(Alignment.BottomEnd).size(52.dp).shadow(10.dp, PillShape).clip(PillShape).background(Color.White)
+            Modifier.align(Alignment.BottomEnd).size(52.dp).studioShadow(10.dp, PillShape).clip(PillShape).background(Color.White)
                 .bounceClick { Player.playArtist(a.name) },
             contentAlignment = Alignment.Center,
         ) { Icon(HI.Play, contentDescription = "Lancer ${a.name}", tint = Color.Black, modifier = Modifier.size(28.dp)) }
@@ -781,7 +781,7 @@ private fun ArtistCards(list: List<MusicApi.Artist>) {
                     .bounceClick(pressedScale = 0.96f) { SearchPicks.artist(a); open(Detail.ArtistRef(a)) }.padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Cover(model = a.pictureUrl, radius = 50.dp, modifier = Modifier.size(100.dp).shadow(14.dp, Rounded(50)))
+                Cover(model = a.pictureUrl, radius = 50.dp, modifier = Modifier.size(100.dp).studioShadow(14.dp, Rounded(50)))
                 Spacer(Modifier.height(12.dp))
                 Text(a.name, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("Artiste", color = Txt2, fontSize = 12.sp)
@@ -798,7 +798,7 @@ private fun RecentCover(r: MusicApi.Result, playing: Boolean, modifier: Modifier
     Column(
         modifier.width(120.dp).bounceClick(pressedScale = 0.94f, onLongClick = { haptic(); History.removeSearchTrack(r.id); onRemove?.invoke() }, onClick = onClick),
     ) {
-        Box(Modifier.size(120.dp).shadow(14.dp, Rounded(16), ambientColor = glow, spotColor = glow).clip(Rounded(16))) {
+        Box(Modifier.size(120.dp).studioShadow(14.dp, Rounded(16), ambientColor = glow, spotColor = glow).clip(Rounded(16))) {
             Cover(model = r.coverUrl, radius = 16.dp, modifier = Modifier.fillMaxSize())
             if (playing) PlayingOverlay(true, Modifier.fillMaxSize())
         }

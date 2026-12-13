@@ -183,7 +183,7 @@ fun HiddenGemCard() {
     val x = g ?: return
     val shape = Rounded(22)
     Column(Modifier.padding(horizontal = Space.gutter), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-        Text("Jamais écouté", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Jamais écouté", color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold)
         Row(
             Modifier.fillMaxWidth().clip(shape)
                 .background(flatOr(listOf(lerp(Ok, Color.Black, 0.55f).copy(alpha = 0.6f), Color.White.copy(alpha = 0.05f))))
@@ -203,7 +203,7 @@ fun HiddenGemCard() {
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(x.fullTitle, color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(x.fullTitle, color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(x.artistLine, color = Txt2, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(4.dp))
                 Text("Proche de ${x.because}", color = Txt3, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -248,14 +248,14 @@ fun DiscographyBar(name: String, page: MusicApi.ArtistPage) {
     val shape = Rounded(18)
     Column(Modifier.fillMaxWidth().padding(top = Space.m).glass(shape, fill = 0.07f, edge = 0.12f).padding(Space.m)) {
         if (x == null || x.total == 0) {
-            Text("Discographie", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Discographie", color = Txt, fontSize = 15.sp, fontWeight = Wt.ExtraBold)
             Text(if (x == null) "Calcul de ta progression…" else "Pas de discographie trouvée", color = Txt3, fontSize = 13.sp)
             return@Column
         }
         val pct = (x.heard * 100 / x.total).coerceIn(0, 100)
         Row(verticalAlignment = Alignment.Bottom) {
-            Text("Discographie", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
-            Text("$pct %", color = Ok, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Discographie", color = Txt, fontSize = 15.sp, fontWeight = Wt.ExtraBold, modifier = Modifier.weight(1f))
+            Text("$pct %", color = Ok, fontSize = 20.sp, fontWeight = Wt.ExtraBold)
         }
         Spacer(Modifier.height(8.dp))
         Box(Modifier.fillMaxWidth().height(8.dp).clip(PillShape).background(Color.White.copy(alpha = 0.10f))) {
@@ -340,7 +340,7 @@ fun FeatsPanel() {
             else if (nodes.size < 2) Text("Pas encore assez de feats dans ton historique.", color = Txt3, fontSize = 13.sp)
             else FeatMap(nodes, edges, selected) { selected = if (selected == it) null else it }
             Spacer(Modifier.height(Space.m))
-            if (selected != null) Text("Les feats de $selected", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            if (selected != null) Text("Les feats de $selected", color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold)
         }
         items(shown, key = { it.a + "×" + it.b }) { f ->
             val shape = Rounded(16)
@@ -353,7 +353,7 @@ fun FeatsPanel() {
                 Cover(model = f.tracks.firstOrNull()?.cover, radius = 8.dp, modifier = Modifier.size(48.dp))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("${f.a} × ${f.b}", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${f.a} × ${f.b}", color = Txt, fontSize = 15.sp, fontWeight = Wt.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
                         "${f.tracks.size} son${if (f.tracks.size > 1) "s" else ""} · ${f.plays} écoutes · ${f.tracks.joinToString(", ") { it.title }}",
                         color = Txt2, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -399,7 +399,7 @@ private fun FeatMap(nodes: List<String>, edges: List<Feat>, selected: String?, o
                     val on = selected == name
                     val shape = PillShape
                     Text(
-                        name, color = if (on) Ink else Txt, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        name, color = if (on) Ink else Txt, fontSize = 12.sp, fontWeight = Wt.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.clip(shape)
                             .then(if (on) Modifier.background(accent) else Modifier.background(Color(0xFF1C1C26)).glass(shape, fill = 0.06f, edge = 0.18f))
                             .bounceClick(pressedScale = 0.9f) { onTap(name) }
@@ -554,7 +554,7 @@ fun WordsPanel() {
                         w.w,
                         color = if (selected == w) Ok else Txt.copy(alpha = 0.45f + 0.55f * k),
                         fontSize = (13 + 23 * k).sp,
-                        fontWeight = if (k > 0.4f) FontWeight.ExtraBold else FontWeight.Bold,
+                        fontWeight = if (k > 0.4f) Wt.ExtraBold else FontWeight.Bold,
                         modifier = Modifier.clip(RoundedCornerShape(6.dp)).bounceClick(pressedScale = 0.9f) { selected = if (selected == w) null else w },
                     )
                 }
@@ -562,19 +562,19 @@ fun WordsPanel() {
             selected?.let { w ->
                 Spacer(Modifier.height(Space.s))
                 Column(Modifier.fillMaxWidth().glass(Rounded(16), fill = 0.08f, edge = 0.14f).padding(Space.m)) {
-                    Text("${w.w}", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("${w.w}", color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold)
                     Text("Surtout dans :", color = Txt2, fontSize = 12.sp)
                     w.songs.forEach { Text(it, color = Txt, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
             }
             Spacer(Modifier.height(Space.m))
-            Text("Top 15", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Top 15", color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold)
         }
         items(words.take(15), key = { "w-" + it.w }) { w ->
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("${words.indexOf(w) + 1}", color = Txt3, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(28.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(w.w, color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(w.w, color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
                     Text(w.songs.firstOrNull().orEmpty(), color = Txt2, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -604,7 +604,7 @@ fun StatsEntry(emoji: String, title: String, sub: String, kind: Panels.Kind) {
         Icon(ic, contentDescription = null, tint = Ok, modifier = Modifier.size(26.dp))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+            Text(title, color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
             Text(sub, color = Txt2, fontSize = 13.sp)
         }
     }

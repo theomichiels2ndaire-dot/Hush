@@ -110,7 +110,7 @@ fun AllSongsPanel() {
                             Modifier.height(40.dp).clip(PillShape).background(if (on) Txt else Color.White.copy(alpha = 0.08f))
                                 .bounceClick { origin = o }.padding(horizontal = 16.dp),
                             contentAlignment = Alignment.Center,
-                        ) { Text(o?.label ?: "Tout", color = if (on) Ink else Txt, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold) }
+                        ) { Text(o?.label ?: "Tout", color = if (on) Ink else Txt, fontSize = 14.sp, fontWeight = Wt.ExtraBold) }
                     }
                 }
                 if (shown.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
@@ -145,7 +145,7 @@ fun AllSongsPanel() {
                 Spacer(Modifier.width(8.dp))
                 m.origins.forEach { o ->
                     Text(
-                        o.label, color = Ink, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold,
+                        o.label, color = Ink, fontSize = 10.sp, fontWeight = Wt.ExtraBold,
                         modifier = Modifier.padding(start = 4.dp).clip(PillShape).background(if (o == Origin.Spotify) Txt else Txt2).padding(horizontal = 6.dp, vertical = 2.dp),
                     )
                 }
@@ -162,7 +162,7 @@ private fun BigAction(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
     ) {
         Icon(icon, contentDescription = null, tint = Txt, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(8.dp))
-        Text(label, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+        Text(label, color = Txt, fontSize = 15.sp, fontWeight = Wt.ExtraBold)
     }
 }
 

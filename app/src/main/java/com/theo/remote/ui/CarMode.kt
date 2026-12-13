@@ -185,7 +185,7 @@ private fun CarHeader(s: Player.State) {
     val t = s.track
     Row(verticalAlignment = Alignment.CenterVertically) {
         Crossfade(targetState = t?.art, animationSpec = tween(400), label = "carCover") { art ->
-            Cover(bitmap = art, radius = 18.dp, modifier = Modifier.size(104.dp).shadow(24.dp, Rounded(18)))
+            Cover(bitmap = art, radius = 18.dp, modifier = Modifier.size(104.dp).studioShadow(24.dp, Rounded(18)))
         }
         Spacer(Modifier.width(16.dp))
         AnimatedContent(
@@ -195,7 +195,7 @@ private fun CarHeader(s: Player.State) {
             modifier = Modifier.weight(1f),
         ) { (title, artist) ->
             Column {
-                Text(title, color = Txt, fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(title, color = Txt, fontSize = 34.sp, lineHeight = 38.sp, fontWeight = Wt.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(4.dp))
                 Text(artist, color = Color.White.copy(alpha = 0.7f), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -300,7 +300,7 @@ private fun CarTopBar() {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             SimpleDateFormat("HH:mm", Locale.FRANCE).format(now),
-            color = Txt, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp,
+            color = Txt, fontSize = 30.sp, fontWeight = Wt.Black, letterSpacing = (-0.5).sp,
         )
         // vitesse et volume ajouté (volume selon la vitesse)
         val kmh by com.theo.remote.SpeedVolume.speedKmh.collectAsState()

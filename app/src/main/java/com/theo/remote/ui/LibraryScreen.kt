@@ -274,7 +274,7 @@ fun LibraryScreen(s: Player.State, onOpen: (MusicApi.Playlist) -> Unit) {
         if (libFlags.refonte) item {
             // refonte : grand titre + « + », puis une ligne de raccourcis
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Bibliothèque", color = Txt, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.7).sp, modifier = Modifier.weight(1f))
+                Text("Bibliothèque", color = Txt, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = Wt.ExtraBold, letterSpacing = (-0.7).sp, modifier = Modifier.weight(1f))
                 if (loggedIn && canWrite) Box(
                     Modifier.size(44.dp).clip(PillShape).background(Color(0xFF1C1C21)).bounceClick(pressedScale = 0.9f) { creating = !creating },
                     contentAlignment = Alignment.Center,
@@ -319,7 +319,7 @@ fun LibraryScreen(s: Player.State, onOpen: (MusicApi.Playlist) -> Unit) {
                 }
             }
             Spacer(Modifier.height(16.dp))
-            Text("Bibliothèque", color = Txt, fontSize = 34.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.6).sp)
+            Text("Bibliothèque", color = Txt, fontSize = 34.sp, fontWeight = Wt.Black, letterSpacing = (-0.6).sp)
             Spacer(Modifier.height(16.dp))
             // raccourcis sur une seule ligne fine (au lieu de grandes barres empilées)
             val chips = buildList<Triple<androidx.compose.ui.graphics.vector.ImageVector, String, () -> Unit>> {
@@ -479,14 +479,14 @@ private fun LibChip(icon: androidx.compose.ui.graphics.vector.ImageVector, label
 private fun LibTile(title: String, sub: String, icon: androidx.compose.ui.graphics.vector.ImageVector, brush: androidx.compose.ui.graphics.Brush, modifier: Modifier, onClick: () -> Unit) {
     val shape = Rounded(20)
     Column(
-        modifier.height(104.dp).shadow(14.dp, shape).clip(shape).background(brush).glare()
+        modifier.height(104.dp).studioShadow(14.dp, shape).clip(shape).background(brush).glare()
             .glass(shape, fill = 0.02f, edge = 0.16f)
             .bounceClick(pressedScale = 0.96f, onClick = onClick).padding(14.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Icon(icon, contentDescription = null, tint = Txt, modifier = Modifier.size(26.dp))
         Column {
-            Text(title, color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(sub, color = Txt.copy(alpha = 0.82f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -509,7 +509,7 @@ private fun FavoritesCard(onClick: () -> Unit) {
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text("Ma musique", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Ma musique", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
             Text("Tes titres favoris sur Spotify", color = Txt.copy(alpha = 0.8f), fontSize = 13.sp)
         }
     }
@@ -529,7 +529,7 @@ private fun PlaylistCard(p: MusicApi.Playlist, modifier: Modifier, onLong: (() -
     val glow = if (refonte) Color.Transparent else rememberUrlCoverColors((art as? String) ?: p.coverUrl ?: mosaic.firstOrNull()).a
     var coverAt by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
     Column(modifier.bounceClick(pressedScale = 0.95f, onLongClick = onLong) { PlaylistAnchor.set(p.id, coverAt); onClick() }.padding(bottom = 6.dp)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).onGloballyPositioned { coverAt = it.boundsInWindow() }.shadow(20.dp, Rounded(18), ambientColor = glow, spotColor = glow).clip(Rounded(18))) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).onGloballyPositioned { coverAt = it.boundsInWindow() }.studioShadow(20.dp, Rounded(18), ambientColor = glow, spotColor = glow).clip(Rounded(18))) {
             if (p.id == FAVORITES_ID) LikedArt(14.dp, Modifier.fillMaxSize())
             else if (p.id == DIAMONDS_ID) DiamondArt(16.dp, Modifier.fillMaxSize())
             else if (art != null) Cover(model = art, radius = 16.dp, modifier = Modifier.fillMaxSize().then(if (refonte) Modifier else Modifier.glare()))
@@ -974,12 +974,12 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
             Spacer(Modifier.height(6.dp))
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 if (isDia) {
-                    DiamondArt(18.dp, Modifier.flyFrom(flyFromRect).size(240.dp).shadow(34.dp, Rounded(18), ambientColor = DiaA, spotColor = DiaA))
+                    DiamondArt(18.dp, Modifier.flyFrom(flyFromRect).size(240.dp).studioShadow(34.dp, Rounded(18), ambientColor = DiaA, spotColor = DiaA))
                 } else if (isFav && flags.refonte) {
-                    LikedArt(16.dp, Modifier.size(240.dp).shadow(30.dp, RoundedCornerShape(16.dp)))
+                    LikedArt(16.dp, Modifier.size(240.dp).studioShadow(30.dp, RoundedCornerShape(16.dp)))
                 } else if (isFav) {
                     Box(
-                        Modifier.size(240.dp).shadow(30.dp, Rounded(14)).clip(Rounded(14))
+                        Modifier.size(240.dp).studioShadow(30.dp, Rounded(14)).clip(Rounded(14))
                             .background(flatOr(listOf(Color(0xFF5B3CF0), Color(0xFFE0458B)), flat = androidx.compose.ui.graphics.lerp(Ok, Color.Black, 0.55f))),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -993,8 +993,8 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                     Box(Modifier.clip(Rounded(18)).bounceClick(enabled = canCover, pressedScale = 0.98f, onLongClick = pick) { if (editing) pick() }) {
                         // ouverte depuis la grille : la pochette grandit depuis sa place dans la grille
                         val glow = if (flags.refonte) Color.Black else headColors.a
-                        if (art != null) Cover(model = art, radius = 18.dp, modifier = Modifier.flyFrom(flyFromRect).size(240.dp).shadow(34.dp, Rounded(18), ambientColor = glow, spotColor = glow).clip(Rounded(18)).then(if (flags.refonte) Modifier else Modifier.glare()))
-                        else Mosaic(headerMosaic, 18.dp, Modifier.flyFrom(flyFromRect).size(240.dp).shadow(34.dp, Rounded(18), ambientColor = glow, spotColor = glow))
+                        if (art != null) Cover(model = art, radius = 18.dp, modifier = Modifier.flyFrom(flyFromRect).size(240.dp).studioShadow(34.dp, Rounded(18), ambientColor = glow, spotColor = glow).clip(Rounded(18)).then(if (flags.refonte) Modifier else Modifier.glare()))
+                        else Mosaic(headerMosaic, 18.dp, Modifier.flyFrom(flyFromRect).size(240.dp).studioShadow(34.dp, Rounded(18), ambientColor = glow, spotColor = glow))
                     }
                 }
             }
@@ -1016,7 +1016,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                             value = name,
                             onValueChange = { name = it.take(80) },
                             singleLine = true,
-                            textStyle = androidx.compose.ui.text.TextStyle(color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold),
+                            textStyle = androidx.compose.ui.text.TextStyle(color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold),
                             cursorBrush = androidx.compose.ui.graphics.SolidColor(Txt),
                             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                             keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { rename() }),
@@ -1028,7 +1028,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
             } else {
                 // titre centré sous la pochette
                 Text(
-                    name, color = Txt, fontSize = 26.sp, lineHeight = 32.sp, fontWeight = if (flags.refonte) FontWeight.ExtraBold else FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis, letterSpacing = if (flags.refonte) (-0.5).sp else androidx.compose.ui.unit.TextUnit.Unspecified,
+                    name, color = Txt, fontSize = 26.sp, lineHeight = 32.sp, fontWeight = if (flags.refonte) Wt.ExtraBold else Wt.Black, maxLines = 2, overflow = TextOverflow.Ellipsis, letterSpacing = if (flags.refonte) (-0.5).sp else androidx.compose.ui.unit.TextUnit.Unspecified,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -1205,7 +1205,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(r.fullTitle, color = Txt, fontSize = 15.sp, fontWeight = if (playing) FontWeight.ExtraBold else FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.diamondText(r.title, r.artistLine))
+                    Text(r.fullTitle, color = Txt, fontSize = 15.sp, fontWeight = if (playing) Wt.ExtraBold else FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.diamondText(r.title, r.artistLine))
                     val added = if (flags.addedDate && (sort == Sort.Newest || sort == Sort.Oldest)) r.addedAt?.let { " · " + addedAgo(it) }.orEmpty() else ""
                     Text(r.artistLine + added, color = Txt2, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -1319,7 +1319,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
         Spacer(Modifier.width(12.dp))
         Text(
             "${selection.size} sélectionné${if (selection.size > 1) "s" else ""}",
-            color = Txt, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f),
+            color = Txt, fontSize = 18.sp, fontWeight = Wt.ExtraBold, modifier = Modifier.weight(1f),
         )
         val allShown = shown.isNotEmpty() && selection.size >= shown.size
         Box(
@@ -1430,7 +1430,7 @@ private fun SelectionActions(
     val shape = Rounded(26)
     Box(
         Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 12.dp)
-            .shadow(20.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
+            .studioShadow(20.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
             .clip(shape),
     ) {
         BackdropBlur(glass, shape, cornerRadius = 26.dp, modifier = Modifier.matchParentSize())
@@ -1479,7 +1479,7 @@ private fun PlaylistRecs(p: MusicApi.Playlist, tracks: List<MusicApi.Result>, ca
     Column(Modifier.fillMaxWidth().padding(top = 28.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Recommandés", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Recommandés", color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold)
                 Text("D'après les sons de cette playlist", color = Txt2, fontSize = 13.sp)
             }
             GlassCircle(HI.Refresh, "Autres suggestions") { round++ }
@@ -1596,7 +1596,7 @@ private fun ActionPill(icon: androidx.compose.ui.graphics.vector.ImageVector, la
         val fg = if (filled) (if (refonte) Color(0xFF0A0A0C) else Ink) else Txt
         Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(if (refonte) 20.dp else 24.dp))
         Spacer(Modifier.width(8.dp))
-        Text(label, color = fg, fontSize = if (refonte) 16.sp else 17.sp, fontWeight = if (refonte) FontWeight.Bold else FontWeight.ExtraBold, maxLines = 1)
+        Text(label, color = fg, fontSize = if (refonte) 16.sp else 17.sp, fontWeight = if (refonte) FontWeight.Bold else Wt.ExtraBold, maxLines = 1)
     }
 }
 

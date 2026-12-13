@@ -124,10 +124,10 @@ fun LyricsScreen(s: Player.State, onQueue: (() -> Unit)? = null, onClose: () -> 
             }
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Cover(bitmap = t?.art, radius = 8.dp, modifier = Modifier.size(56.dp).shadow(10.dp, RoundedCornerShape(8.dp)))
+                Cover(bitmap = t?.art, radius = 8.dp, modifier = Modifier.size(56.dp).studioShadow(10.dp, RoundedCornerShape(8.dp)))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(t?.title ?: "—", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(t?.title ?: "—", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(t?.artist ?: "", color = Txt.copy(alpha = 0.62f), fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (features.translate) {
@@ -182,7 +182,7 @@ fun LyricsScreen(s: Player.State, onQueue: (() -> Unit)? = null, onClose: () -> 
                         val sec = String.format(java.util.Locale.FRANCE, "%.1f s", kotlin.math.abs(off) / 1000f)
                         Text(
                             when { off > 0 -> "$sec plus tôt"; off < 0 -> "$sec plus tard"; else -> "Synchro d'origine" },
-                            color = Txt, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold,
+                            color = Txt, fontSize = 14.sp, fontWeight = Wt.ExtraBold,
                         )
                         Text(if (off != 0L) "Gardé pour ce son · touche pour remettre" else "Paroles en retard : Plus tôt", color = Txt2, fontSize = 11.sp, maxLines = 1)
                     }
@@ -235,7 +235,7 @@ fun LyricsScreen(s: Player.State, onQueue: (() -> Unit)? = null, onClose: () -> 
             val panel = Rounded(30)
             Box(
                 Modifier.align(Alignment.BottomCenter).padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth()
-                    .shadow(18.dp, panel).clip(panel),
+                    .studioShadow(18.dp, panel).clip(panel),
             ) {
                 if (liquid) {
                     LiquidGlass(lyrGlass, panel, cornerRadius = 30.dp, modifier = Modifier.matchParentSize(), blur = 3.dp, depth = 22.dp, refraction = 16.dp, chroma = 0.25f)
@@ -361,10 +361,10 @@ private fun SyncedLyrics(
                     val sung = (line.text.length * 115L + 900L).coerceAtLeast(1500L)
                     KaraokeText(
                         line.text, line.timeMs, minOf(nextAt - 120, line.timeMs + sung), live!!,
-                        fontSize, if (refonteL) FontWeight.ExtraBold else FontWeight.Black, centered,
+                        fontSize, if (refonteL) Wt.ExtraBold else Wt.Black, centered,
                     )
                 } else Text(
-                    line.text.ifBlank { "♪" }, color = color, fontSize = fontSize.sp, lineHeight = (fontSize * 1.15f).sp, fontWeight = if (refonteL) FontWeight.ExtraBold else FontWeight.Black,
+                    line.text.ifBlank { "♪" }, color = color, fontSize = fontSize.sp, lineHeight = (fontSize * 1.15f).sp, fontWeight = if (refonteL) Wt.ExtraBold else Wt.Black,
                     textAlign = if (centered) androidx.compose.ui.text.style.TextAlign.Center else null,
                     modifier = if (centered) Modifier.fillMaxWidth() else Modifier,
                 )
@@ -387,10 +387,10 @@ private fun PlainLyrics(text: String, translated: List<String>? = null) {
         Text("Paroles non synchronisées", color = Txt.copy(alpha = 0.5f), fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(16.dp))
         if (translated == null) {
-            Text(text, color = Txt.copy(alpha = 0.85f), fontSize = 26.sp, lineHeight = 34.sp, fontWeight = FontWeight.Black)
+            Text(text, color = Txt.copy(alpha = 0.85f), fontSize = 26.sp, lineHeight = 34.sp, fontWeight = Wt.Black)
         } else {
             text.lines().forEachIndexed { i, l ->
-                Text(l, color = Txt.copy(alpha = 0.85f), fontSize = 26.sp, lineHeight = 34.sp, fontWeight = FontWeight.Black)
+                Text(l, color = Txt.copy(alpha = 0.85f), fontSize = 26.sp, lineHeight = 34.sp, fontWeight = Wt.Black)
                 translated.getOrNull(i)?.takeIf { it.isNotBlank() }?.let { Text(it, color = Txt.copy(alpha = 0.55f), fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold) }
                 Spacer(Modifier.height(8.dp))
             }

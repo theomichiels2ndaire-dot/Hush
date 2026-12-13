@@ -136,7 +136,7 @@ fun StatsExcludeCard() {
     val f by Features.flags.collectAsState()
     val items by StatsExclude.items.collectAsState()
     Column(Modifier.fillMaxWidth().glass(Rounded(22), fill = 0.07f, edge = 0.12f).padding(Space.m), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-        Text("Ce qui ne compte pas dans tes stats", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Ce qui ne compte pas dans tes stats", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
         if (f.statsExclude) {
             if (items.isEmpty()) Text("Appui long sur un son → Ne pas compter dans mes stats.", color = Txt3, fontSize = 13.sp, lineHeight = 17.sp)
             items.forEach { i ->
@@ -316,7 +316,7 @@ fun CreditsPanel() {
     LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), state = list, contentPadding = panelList(), verticalArrangement = Arrangement.spacedBy(Space.s)) {
         item {
             PanelTitle("Crédits")
-            Text(title, color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(title, color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(artist, color = Txt2, fontSize = 15.sp)
             Spacer(Modifier.height(Space.m))
             val i = info
@@ -484,9 +484,9 @@ fun ConcertsPanel() {
                 )
             }
         }
-        if (near.isNotEmpty()) item { Text("Près de chez toi · Île-de-France", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = Space.m)) }
+        if (near.isNotEmpty()) item { Text("Près de chez toi · Île-de-France", color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold, modifier = Modifier.padding(top = Space.m)) }
         items(near, key = { "n" + it.id }) { e -> ConcertRow(e) { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(e.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } }
-        if (far.isNotEmpty()) item { Text("Ailleurs en France", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = Space.m)) }
+        if (far.isNotEmpty()) item { Text("Ailleurs en France", color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold, modifier = Modifier.padding(top = Space.m)) }
         items(far, key = { "f" + it.id }) { e -> ConcertRow(e) { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(e.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } }
     }
 }
@@ -500,12 +500,12 @@ private fun ConcertRow(e: Concerts.Event, onClick: () -> Unit) {
     ) {
         Column(Modifier.width(54.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             val parts = Concerts.prettyDate(e.date).split(" ")
-            Text(parts.getOrNull(1).orEmpty(), color = Ok, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+            Text(parts.getOrNull(1).orEmpty(), color = Ok, fontSize = 22.sp, fontWeight = Wt.ExtraBold)
             Text(parts.getOrNull(2).orEmpty(), color = Txt2, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(e.artist, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(e.artist, color = Txt, fontSize = 15.sp, fontWeight = Wt.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text("${e.venue} · ${e.city}", color = Txt2, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(Concerts.prettyDate(e.date) + (e.time?.let { " · $it" } ?: ""), color = Txt3, fontSize = 11.sp)
         }
@@ -519,7 +519,7 @@ fun ConcertsKeyCard() {
     val key by Concerts.key.collectAsState()
     var text by remember { mutableStateOf(key) }
     Column(Modifier.fillMaxWidth().glass(Rounded(20), fill = 0.08f, edge = 0.14f).padding(Space.m), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-        Text("Clé Ticketmaster", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Clé Ticketmaster", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
         Text(
             "Les dates viennent de Ticketmaster. Crée un compte gratuit sur developer.ticketmaster.com, puis copie ta Consumer Key ici.",
             color = Txt2, fontSize = 13.sp, lineHeight = 18.sp,
@@ -625,8 +625,8 @@ fun ChartsAgoCard() {
         Text("", fontSize = 30.sp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text("Il y a 5 ans · n°1 en France", color = Txt3, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-            Text(x.title, color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("Il y a 5 ans · n°1 en France", color = Txt3, fontSize = 11.sp, fontWeight = Wt.ExtraBold)
+            Text(x.title, color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text("${x.artist} · cette semaine-là en ${x.year}", color = Txt2, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Box(Modifier.size(40.dp).clip(PillShape).background(Txt), contentAlignment = Alignment.Center) {
@@ -666,7 +666,7 @@ fun AmbientPanel() {
                     ) {
                         Text(emoji, fontSize = 26.sp)
                         Spacer(Modifier.height(6.dp))
-                        Text(k.label, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(k.label, color = Txt, fontSize = 15.sp, fontWeight = Wt.ExtraBold)
                         Text(if (on) "En cours · toucher pour couper" else "Toucher pour lancer", color = if (on) Ok else Txt3, fontSize = 11.sp)
                     }
                 }

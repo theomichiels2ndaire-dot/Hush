@@ -64,6 +64,8 @@ val Ink: Color get() {
         "bg:sunset" -> if (f.flatStyle) return Color(0xFF231218)
     }
     // refonte : la couleur de fond choisie dans Personnaliser
+    // look Studio : noir pur par défaut, comme Apple Music
+    if (f.refonte && f.studio && f.bgColor == "noir") return Color.Black
     if (f.refonte && !f.amoled && f.look != "noir") return BgColors.of(f.bgColor)
     return if (f.amoled || f.look == "noir") Color.Black else Color(0xFF07080C)
 }
@@ -78,8 +80,11 @@ object SeasonInk {
     }
 }
 val Txt = Color(0xFFF4F6FA)
-val Txt2 = Color(0xFFB0B6C3) // un peu plus clair : textes secondaires plus lisibles
-val Txt3 = Color(0xFF7D8494)
+/** Look Studio (Hush 8) : sobre, inspiré d'Apple Music. Seulement avec le nouveau design. */
+val studioOn: Boolean get() = com.theo.remote.Features.flags.value.let { it.studio && it.refonte }
+// Studio : gris neutres (sans teinte bleue), comme les textes secondaires d'Apple
+val Txt2: Color get() = if (studioOn) Color(0xFF9A9AA1) else Color(0xFFB0B6C3)
+val Txt3: Color get() = if (studioOn) Color(0xFF6C6C72) else Color(0xFF7D8494)
 /** Couleur d'accent (réglable : vert, violet, bleu, rose, orange ou celle de la pochette). */
 val Ok: Color get() = Color(com.theo.remote.Accent.current())
 val Warn = Color(0xFFFFC46B)
@@ -91,7 +96,14 @@ val Ko = Color(0xFFFF6B7A)
  * deviennent des rectangles aux coins doux. Les boutons ronds restent ronds.
  */
 fun Rounded(r: Int): RoundedCornerShape =
-    RoundedCornerShape(if (com.theo.remote.Features.flags.value.crispShapes && r >= 14) (r * 0.6f).dp else r.dp)
+    RoundedCornerShape(
+        when {
+            com.theo.remote.Features.flags.value.crispShapes && r >= 14 -> (r * 0.6f).dp
+            // Studio : des coins plus nets, pas de grosses bulles
+            studioOn && r >= 14 -> (10 + (r - 14) / 3).dp
+            else -> r.dp
+        }
+    )
 
 object PillShape : Shape {
     override fun createOutline(size: androidx.compose.ui.geometry.Size, layoutDirection: androidx.compose.ui.unit.LayoutDirection, density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.Outline {
@@ -126,7 +138,11 @@ object RoundPill : Shape {
 fun Modifier.glass(shape: Shape, fill: Float = 0.08f, edge: Float = 0.12f): Modifier =
     // refonte : surfaces grises unies (comme des listes groupées), un peu plus claires quand c'est actif
     if (com.theo.remote.Features.flags.value.refonte && com.theo.remote.Features.flags.value.look != "neon")
-        this.clip(shape).background(if (fill >= 0.5f) Color.White.copy(alpha = fill) else if (fill > 0.1f) Color(0xFF222228) else Color(0xFF17171B))
+        this.clip(shape).background(
+            if (fill >= 0.5f) Color.White.copy(alpha = fill)
+            else if (studioOn) (if (fill > 0.1f) Color(0xFF2C2C2E) else Color(0xFF1C1C1E))
+            else if (fill > 0.1f) Color(0xFF222228) else Color(0xFF17171B)
+        )
     else if (com.theo.remote.Features.flags.value.look == "neon")
         // look Néon : fond presque noir, liseré lumineux de la couleur d'accent
         this.clip(shape).background(Ok.copy(alpha = 0.06f)).border(1.2.dp, Ok.copy(alpha = 0.75f), shape)
@@ -511,3 +527,22 @@ internal fun preBlurred(src: android.graphics.Bitmap): android.graphics.Bitmap {
     preBlurCache.put(src, out)
     return out
 }
+
+// ---------------------------------------------------------------- look Studio
+
+/** Graisses : en Studio, plus de Black ni d'ExtraBold, le gras suffit (comme Apple Music). */
+object Wt {
+    val Black: androidx.compose.ui.text.font.FontWeight get() = if (studioOn) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.Wt.Black
+    val ExtraBold: androidx.compose.ui.text.font.FontWeight get() = if (studioOn) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.Wt.ExtraBold
+}
+
+/** Ombre : en Studio, toujours noire et plus légère (pas de lueur colorée). */
+fun Modifier.studioShadow(
+    elevation: androidx.compose.ui.unit.Dp,
+    shape: Shape = androidx.compose.ui.graphics.RectangleShape,
+    clip: Boolean = elevation > 0.dp,
+    ambientColor: Color = androidx.compose.ui.graphics.DefaultShadowColor,
+    spotColor: Color = androidx.compose.ui.graphics.DefaultShadowColor,
+): Modifier =
+    if (studioOn) this.shadow(elevation * 0.6f, shape, clip, Color.Black, Color.Black)
+    else this.shadow(elevation, shape, clip, ambientColor, spotColor)

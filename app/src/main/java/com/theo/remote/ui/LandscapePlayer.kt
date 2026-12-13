@@ -73,7 +73,7 @@ fun LandscapePlayer(s: Player.State, onClose: () -> Unit) {
                 Cover(bitmap = t?.art, radius = 14.dp, modifier = Modifier.size(132.dp))
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(t?.title ?: "Hush", color = Txt, fontSize = 22.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(t?.title ?: "Hush", color = Txt, fontSize = 22.sp, fontWeight = Wt.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(t?.artist.orEmpty(), color = Txt2, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -109,7 +109,7 @@ fun LandscapePlayer(s: Player.State, onClose: () -> Unit) {
                         Modifier.height(38.dp).clip(BtnShape).background(if (on) Txt else Color.White.copy(alpha = 0.08f))
                             .bounceClick { tab = i }.padding(horizontal = 16.dp),
                         contentAlignment = Alignment.Center,
-                    ) { Text(label, color = if (on) Ink else Txt, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold) }
+                    ) { Text(label, color = if (on) Ink else Txt, fontSize = 13.sp, fontWeight = Wt.ExtraBold) }
                 }
             }
             Spacer(Modifier.height(10.dp))

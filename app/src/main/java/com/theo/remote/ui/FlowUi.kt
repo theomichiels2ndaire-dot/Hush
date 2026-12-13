@@ -77,7 +77,7 @@ fun FlowHost() {
                 .clip(Rounded(30)).background(Color.Black).padding(Space.gutter),
             verticalArrangement = Arrangement.spacedBy(Space.s),
         ) {
-            Text("Ordre parfait", color = Txt, fontSize = 26.sp, fontWeight = FontWeight.Black)
+            Text("Ordre parfait", color = Txt, fontSize = 26.sp, fontWeight = Wt.Black)
             Text("${t.name} réorganisée comme un set : l'énergie monte, culmine vers les deux tiers, puis redescend, avec des tonalités qui s'enchaînent bien.", color = Txt2, fontSize = 14.sp, lineHeight = 19.sp)
             Spacer(Modifier.height(4.dp))
             EnergyCurves(FlowOrder.energies(before), FlowOrder.energies(after))
@@ -151,6 +151,6 @@ private fun FlowButton(icon: androidx.compose.ui.graphics.vector.ImageVector, la
     ) {
         Icon(icon, contentDescription = null, tint = if (strong) Ink else Txt, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
-        Text(label, color = if (strong) Ink else Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+        Text(label, color = if (strong) Ink else Txt, fontSize = 15.sp, fontWeight = Wt.ExtraBold)
     }
 }

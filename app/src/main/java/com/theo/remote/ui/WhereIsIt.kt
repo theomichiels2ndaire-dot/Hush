@@ -164,7 +164,7 @@ fun WhereIsItDialog() {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text("Où est ce son ?", color = Txt2, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            Text(target.title, color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(target.title, color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(target.artist, color = Txt2, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val r = result
             when {

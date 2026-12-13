@@ -168,7 +168,7 @@ fun ArtistScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
                                 )
                             }
                             Text(
-                                name, color = Txt, fontSize = if (flags.refonte) 44.sp else 52.sp, lineHeight = if (flags.refonte) 48.sp else 54.sp, fontWeight = if (flags.refonte) FontWeight.ExtraBold else FontWeight.Black, letterSpacing = (-1.2).sp,
+                                name, color = Txt, fontSize = if (flags.refonte) 44.sp else 52.sp, lineHeight = if (flags.refonte) 48.sp else 54.sp, fontWeight = if (flags.refonte) Wt.ExtraBold else Wt.Black, letterSpacing = (-1.2).sp,
                                 maxLines = 2, overflow = TextOverflow.Ellipsis,
                                 style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.45f), blurRadius = 20f)),
                             )
@@ -176,7 +176,7 @@ fun ArtistScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
                         Spacer(Modifier.width(12.dp))
                         // gros bouton lecture rond, aux couleurs de la photo
                         Box(
-                            Modifier.size(58.dp).shadow(16.dp, PillShape, ambientColor = if (flags.refonte) Color.Black else colors.a, spotColor = if (flags.refonte) Color.Black else colors.a)
+                            Modifier.size(58.dp).studioShadow(16.dp, PillShape, ambientColor = if (flags.refonte) Color.Black else colors.a, spotColor = if (flags.refonte) Color.Black else colors.a)
                                 .clip(PillShape).background(accent)
                                 .bounceClick(pressedScale = 0.88f) { Player.setShuffle(false); Player.playArtist(name) },
                             contentAlignment = Alignment.Center,
@@ -214,18 +214,18 @@ fun ArtistScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
                     if (latest != null) item(key = "latest") {
                         val since = latest.releaseDate?.let { daysSince(it) }
                         Row(
-                            g.padding(top = 22.dp).fillMaxWidth().shadow(14.dp, Rounded(20), ambientColor = colors.a, spotColor = colors.a).clip(Rounded(20)).background(band)
+                            g.padding(top = 22.dp).fillMaxWidth().studioShadow(14.dp, Rounded(20), ambientColor = colors.a, spotColor = colors.a).clip(Rounded(20)).background(band)
                                 .bounceClick(pressedScale = 0.98f) { open(Detail.AlbumRef(latest)) }.padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Cover(model = latest.coverUrl, radius = 12.dp, modifier = Modifier.size(88.dp).shadow(12.dp, RoundedCornerShape(12.dp)))
+                            Cover(model = latest.coverUrl, radius = 12.dp, modifier = Modifier.size(88.dp).studioShadow(12.dp, RoundedCornerShape(12.dp)))
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(
                                     "Dernière sortie" + when { since == null -> ""; since <= 0 -> " · aujourd'hui"; since < 60 -> " · il y a $since jour${if (since > 1) "s" else ""}"; else -> " · ${latest.year ?: ""}" },
                                     color = Txt.copy(alpha = 0.75f), fontSize = 12.sp,
                                 )
-                                Text(latest.title, color = Txt, fontSize = 17.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(latest.title, color = Txt, fontSize = 17.sp, fontWeight = Wt.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(
                                     listOfNotNull(typeLabel(latest.type), latest.count.takeIf { it > 0 }?.let { "$it titre${if (it > 1) "s" else ""}" }).joinToString(" · "),
                                     color = Txt.copy(alpha = 0.75f), fontSize = 12.sp,
@@ -244,7 +244,7 @@ fun ArtistScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
                             g.padding(top = 14.dp).fillMaxWidth().clip(Rounded(14)).background(Surface2).padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Text("Toi et $name", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("Toi et $name", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Row {
                                 MeStat(fmtHours(me.ms), "écoutées", Modifier.weight(1f))
                                 MeStat("${me.distinct}", if (me.distinct > 1) "sons différents" else "son", Modifier.weight(1f))
@@ -432,20 +432,20 @@ private fun ArtistButton(icon: ImageVector, label: String, bg: Color, fg: Color,
     ) {
         Icon(icon, contentDescription = null, tint = fgC, modifier = Modifier.size(if (refonte) 20.dp else 22.dp))
         Spacer(Modifier.width(8.dp))
-        Text(if (refonte && label == "Lire") "Lecture" else label, color = fgC, fontSize = if (refonte) 16.sp else 17.sp, fontWeight = if (refonte) FontWeight.Bold else FontWeight.ExtraBold, maxLines = 1)
+        Text(if (refonte && label == "Lire") "Lecture" else label, color = fgC, fontSize = if (refonte) 16.sp else 17.sp, fontWeight = if (refonte) FontWeight.Bold else Wt.ExtraBold, maxLines = 1)
     }
 }
 
 @Composable
 private fun ArtistSection(text: String, modifier: Modifier) {
     val refonte = com.theo.remote.Features.flags.collectAsState().value.refonte
-    Text(text, color = Txt, fontSize = if (refonte) 21.sp else 22.sp, fontWeight = if (refonte) FontWeight.Bold else FontWeight.Black, letterSpacing = if (refonte) (-0.2).sp else androidx.compose.ui.unit.TextUnit.Unspecified, modifier = modifier.padding(bottom = 10.dp))
+    Text(text, color = Txt, fontSize = if (refonte) 21.sp else 22.sp, fontWeight = if (refonte) FontWeight.Bold else Wt.Black, letterSpacing = if (refonte) (-0.2).sp else androidx.compose.ui.unit.TextUnit.Unspecified, modifier = modifier.padding(bottom = 10.dp))
 }
 
 @Composable
 private fun MeStat(value: String, label: String, modifier: Modifier) {
     Column(modifier) {
-        Text(value, color = Txt, fontSize = 22.sp, fontWeight = FontWeight.Black, maxLines = 1)
+        Text(value, color = Txt, fontSize = 22.sp, fontWeight = Wt.Black, maxLines = 1)
         Text(label, color = Txt2, fontSize = 12.sp, maxLines = 1)
     }
 }
@@ -562,11 +562,11 @@ fun AlbumScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
                     Spacer(Modifier.height(68.dp))
                     // façon Apple Music : grande pochette en relief, tout centré dessous
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Cover(model = a?.coverUrl?.let { MusicApi.bigPicture(it) }, radius = 18.dp, modifier = Modifier.size(if (com.theo.remote.Features.flags.collectAsState().value.refonte) 260.dp else 290.dp).shadow(if (com.theo.remote.Features.flags.collectAsState().value.refonte) 24.dp else 40.dp, Rounded(18), ambientColor = if (com.theo.remote.Features.flags.collectAsState().value.refonte) Color.Black else colors.a, spotColor = if (com.theo.remote.Features.flags.collectAsState().value.refonte) Color.Black else colors.a))
+                        Cover(model = a?.coverUrl?.let { MusicApi.bigPicture(it) }, radius = 18.dp, modifier = Modifier.size(if (com.theo.remote.Features.flags.collectAsState().value.refonte) 260.dp else 290.dp).studioShadow(if (com.theo.remote.Features.flags.collectAsState().value.refonte) 24.dp else 40.dp, Rounded(18), ambientColor = if (com.theo.remote.Features.flags.collectAsState().value.refonte) Color.Black else colors.a, spotColor = if (com.theo.remote.Features.flags.collectAsState().value.refonte) Color.Black else colors.a))
                     }
                     Spacer(Modifier.height(24.dp))
                     Column(g.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(title, color = Txt, fontSize = if (com.theo.remote.Features.flags.collectAsState().value.refonte) 26.sp else 30.sp, lineHeight = if (com.theo.remote.Features.flags.collectAsState().value.refonte) 32.sp else 31.sp, fontWeight = if (com.theo.remote.Features.flags.collectAsState().value.refonte) FontWeight.ExtraBold else FontWeight.Black, maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        Text(title, color = Txt, fontSize = if (com.theo.remote.Features.flags.collectAsState().value.refonte) 26.sp else 30.sp, lineHeight = if (com.theo.remote.Features.flags.collectAsState().value.refonte) 32.sp else 31.sp, fontWeight = if (com.theo.remote.Features.flags.collectAsState().value.refonte) Wt.ExtraBold else Wt.Black, maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         if (!artist.isNullOrBlank()) {
                             Text(
                                 artist, color = accent, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -606,7 +606,7 @@ fun AlbumScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
                 ) {
                     Icon(HI.Headphones, contentDescription = null, tint = Txt, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Écouter sans distraction", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Écouter sans distraction", color = Txt, fontSize = 15.sp, fontWeight = Wt.ExtraBold)
                 }
             }
             item(key = "rating") {
@@ -626,7 +626,7 @@ fun AlbumScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
                             g.padding(top = 18.dp).fillMaxWidth().glass(Rounded(20), fill = 0.10f).padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Text("Toi et cet album", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("Toi et cet album", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
                             Row {
                                 MeStat("$heard/${p.tracks.size}", "sons écoutés", Modifier.weight(1f))
                                 MeStat("${counts.sum()}", "écoutes", Modifier.weight(1f))
@@ -735,7 +735,7 @@ private fun ArtistGuide(name: String, p: MusicApi.ArtistPage, newcomer: Boolean,
         g.padding(top = 18.dp).fillMaxWidth().clip(Rounded(20)).background(Surface2).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(if (newcomer) "Par où commencer" else "L'essentiel de $name", color = Txt, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(if (newcomer) "Par où commencer" else "L'essentiel de $name", color = Txt, fontSize = 18.sp, fontWeight = Wt.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         // 1. les 5 essentiels, d'un coup
         Row(
             Modifier.fillMaxWidth().clip(Rounded(14)).background(Color.White.copy(alpha = 0.06f))

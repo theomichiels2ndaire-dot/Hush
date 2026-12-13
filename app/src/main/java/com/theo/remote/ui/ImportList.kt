@@ -134,7 +134,7 @@ fun ImportListHost() {
         ) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.align(Alignment.CenterHorizontally).size(width = 40.dp, height = 5.dp).clip(PillShape).background(Color.White.copy(alpha = 0.25f)))
-                Text("Importer une liste", color = Txt, fontSize = 26.sp, fontWeight = FontWeight.Black)
+                Text("Importer une liste", color = Txt, fontSize = 26.sp, fontWeight = Wt.Black)
 
                 val found = lines
                 if (found == null) {

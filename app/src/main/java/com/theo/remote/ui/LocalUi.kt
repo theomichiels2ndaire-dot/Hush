@@ -85,7 +85,7 @@ fun LocalStatsCard() {
             .bounceClick(pressedScale = 0.98f) { Panels.show(Panels.Kind.Local) }.padding(Space.m),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text("Fichiers locaux", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Fichiers locaux", color = Txt, fontSize = 15.sp, fontWeight = Wt.ExtraBold)
         Text("$plays écoute${if (plays > 1) "s" else ""} · $mins min (à part de tes stats Spotify)", color = Txt2, fontSize = 13.sp)
         top.forEachIndexed { i, (t, n) ->
             Text("${i + 1}. ${t.title} · ${t.artist} · $n×", color = Txt, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -239,7 +239,7 @@ fun LocalPanel() {
                                 val mins = stats.values.sumOf { it.ms } / 60_000
                                 val top = stats.maxByOrNull { it.value.plays }?.let { LocalMusic.byId(it.key) }
                                 Column(Modifier.fillMaxWidth().glass(Rounded(16), fill = 0.06f, edge = 0.10f).padding(12.dp)) {
-                                    Text("Tes écoutes locales", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                                    Text("Tes écoutes locales", color = Txt, fontSize = 15.sp, fontWeight = Wt.ExtraBold)
                                     Text("$plays écoute${if (plays > 1) "s" else ""} · $mins min" + (top?.let { " · n°1 : ${it.title}" } ?: ""), color = Txt2, fontSize = 13.sp, maxLines = 2)
                                 }
                             }
@@ -374,7 +374,7 @@ private fun LocalPlaylistPicker(ids: List<String>, onClose: () -> Unit, onDone: 
 
     Sheet(onClose) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Ajouter à une playlist", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+            Text("Ajouter à une playlist", color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold, modifier = Modifier.weight(1f))
             if (chosen.isNotEmpty()) PillButton(if (chosen.size == 1) "Ajouter" else "Ajouter (${chosen.size})") { confirm() }
         }
         Text(if (ids.size == 1) LocalMusic.byId(ids.first())?.title ?: "" else "${ids.size} sons", color = Txt2, fontSize = 13.sp)
@@ -385,13 +385,13 @@ private fun LocalPlaylistPicker(ids: List<String>, onClose: () -> Unit, onDone: 
             onDone(); onClose()
         }
         LazyColumn(Modifier.heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            if (pls.isNotEmpty()) item(key = "hh") { Text("Playlists Hush", color = Txt2, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)) }
+            if (pls.isNotEmpty()) item(key = "hh") { Text("Playlists Hush", color = Txt2, fontSize = 13.sp, fontWeight = Wt.ExtraBold, modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)) }
             items(pls, key = { "h" + it.id }) { p ->
                 PickRow(p.id, p.name, "${p.ids.size} son${if (p.ids.size > 1) "s" else ""}") { LocalCover(LocalMusic.tracksOf(p).firstOrNull { it.art != null }, 48) }
             }
             if (spotifyList.isNotEmpty()) {
                 item(key = "th") {
-                    Text("Playlists Spotify", color = Txt2, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 8.dp))
+                    Text("Playlists Spotify", color = Txt2, fontSize = 13.sp, fontWeight = Wt.ExtraBold, modifier = Modifier.padding(top = 8.dp))
                     Text("Ton fichier y apparaît dans Hush (pas dans l'appli Spotify).", color = Txt3, fontSize = 11.sp, modifier = Modifier.padding(bottom = 2.dp))
                 }
                 items(spotifyList, key = { "t" + it.id }) { p ->
@@ -415,7 +415,7 @@ private fun LocalTrackPicker(playlistId: String, onClose: () -> Unit) {
     }
     Sheet(onClose) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Ajouter des sons", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+            Text("Ajouter des sons", color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold, modifier = Modifier.weight(1f))
             if (chosen.isNotEmpty()) PillButton("Ajouter (${chosen.size})") {
                 LocalMusic.addTo(listOf(playlistId), chosen.toList())
                 onClose()
@@ -506,7 +506,7 @@ private fun SpotifyEntryRow(r: com.theo.remote.MusicApi.Result, onClick: () -> U
         Column(Modifier.weight(1f)) {
             Text(r.fullTitle, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Spotify", color = Ink, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold,
+                Text("Spotify", color = Ink, fontSize = 9.sp, fontWeight = Wt.ExtraBold,
                     modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Txt2).padding(horizontal = 4.dp, vertical = 1.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(r.artistLine, color = Txt2, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -526,7 +526,7 @@ private fun LocalTrackMenu(t: LocalMusic.Track, onClose: () -> Unit, onPlaylist:
             LocalCover(t, 52)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(t.title, color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(t.title, color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(t.artist + if (t.album.isNotBlank()) " · " + t.album else "", color = Txt2, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -560,7 +560,7 @@ private fun EditInfoSheet(t: LocalMusic.Track, onClose: () -> Unit) {
     var artist by remember(t.id) { mutableStateOf(t.artist) }
     Sheet(onClose) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Modifier les infos", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+            Text("Modifier les infos", color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold, modifier = Modifier.weight(1f))
             PillButton("OK") { LocalMusic.edit(t.id, title.trim(), artist.trim()); Player.showToast("Infos enregistrées"); onClose() }
         }
         Spacer(Modifier.height(Space.s))
@@ -627,7 +627,7 @@ private fun LocalRow(
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(t.title, color = Txt, fontSize = 15.sp, fontWeight = if (playing) FontWeight.ExtraBold else FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(t.title, color = Txt, fontSize = 15.sp, fontWeight = if (playing) Wt.ExtraBold else FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 t.artist + if (t.durationMs > 0) " · " + fmt(t.durationMs) else "",
                 color = Txt2, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -642,7 +642,7 @@ private fun LocalRow(
 @Composable
 fun AttachedLocalRow(t: LocalMusic.Track, playing: Boolean, onClick: () -> Unit, trailing: @Composable () -> Unit) {
     LocalRow(t, playing = playing, onClick = onClick, trailing = {
-        Text("Local", color = Ink, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold,
+        Text("Local", color = Ink, fontSize = 9.sp, fontWeight = Wt.ExtraBold,
             modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Txt2).padding(horizontal = 4.dp, vertical = 1.dp))
         Spacer(Modifier.width(6.dp))
         trailing()

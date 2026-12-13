@@ -634,7 +634,7 @@ private fun MiniPlayer(s: Player.State, backdrop: Backdrop, compact: Boolean = f
             .padding(start = if (compact) 8.dp else 12.dp, end = 12.dp)
             .fillMaxWidth()
             .height(miniH)
-            .shadow(18.dp, shape, ambientColor = if (givre) Color.Black else tintA, spotColor = if (givre) Color.Black else tintA)
+            .studioShadow(18.dp, shape, ambientColor = if (givre) Color.Black else tintA, spotColor = if (givre) Color.Black else tintA)
             .clip(shape)
             .onSizeChanged { miniW = it.width.coerceAtLeast(1) }
             .pointerInput(Unit) {
@@ -828,7 +828,7 @@ private fun TabBubble(tab: Tab, backdrop: Backdrop, onTap: () -> Unit) {
     val shape = PillShape
     Box(
         Modifier.padding(start = 12.dp).size(56.dp)
-            .shadow(16.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
+            .studioShadow(16.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
             .clip(shape)
             .bounceClick(pressedScale = 0.88f, onClick = onTap),
         contentAlignment = Alignment.Center,
@@ -872,7 +872,7 @@ private fun BottomNav(tab: Tab, backdrop: Backdrop, onLong: (Tab) -> Unit = {}, 
             Modifier
                 .fillMaxWidth()
                 .height(66.dp)
-                .shadow(20.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
+                .studioShadow(20.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
                 .clip(shape),
         ) {
             // flou de ce qui passe dessous + légère déformation sur les bords arrondis
@@ -1007,7 +1007,7 @@ private fun BubbleNav(
             Modifier
                 .width(itemW * tabs.size + pad * 2)
                 .height(barH)
-                .shadow(20.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
+                .studioShadow(20.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
                 .clip(shape),
         ) {
             // la barre : verre sombre, sans liseré
@@ -1200,7 +1200,7 @@ private fun BottomBar(text: String, action: String?, onClose: (() -> Unit)? = nu
         if (action != null) {
             Spacer(Modifier.width(10.dp))
             Text(
-                action, color = Txt, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold,
+                action, color = Txt, fontSize = 13.sp, fontWeight = Wt.ExtraBold,
                 modifier = Modifier.clip(PillShape).background(Ink).clickable(onClick = onAction).padding(horizontal = 16.dp, vertical = 8.dp),
             )
         }

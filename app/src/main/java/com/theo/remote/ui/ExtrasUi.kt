@@ -144,7 +144,7 @@ fun KaraokePanel() {
             Spacer(Modifier.weight(1f))
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().glass(Rounded(22), fill = 0.08f, edge = 0.12f).padding(Space.m)) {
                 Column(Modifier.weight(1f)) {
-                    Text("Sur le téléphone de tes potes", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Sur le téléphone de tes potes", color = Txt, fontSize = 15.sp, fontWeight = Wt.ExtraBold)
                     Text(
                         if (withFriends) "Ils voient les paroles sur la page du QR code (mode soirée)" else "Les paroles s'affichent aussi via le QR code",
                         color = Txt2, fontSize = 12.sp, lineHeight = 16.sp,
@@ -165,9 +165,9 @@ fun KaraokePanel() {
 private fun FillText(text: String, progress: Float) {
     val p by animateFloatAsState(progress, tween(120), label = "fill")
     Box(contentAlignment = Alignment.Center) {
-        Text(text, color = Color.White.copy(alpha = 0.32f), fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 40.sp, textAlign = TextAlign.Center)
+        Text(text, color = Color.White.copy(alpha = 0.32f), fontSize = 34.sp, fontWeight = Wt.ExtraBold, lineHeight = 40.sp, textAlign = TextAlign.Center)
         Text(
-            text, color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 40.sp, textAlign = TextAlign.Center,
+            text, color = Color.White, fontSize = 34.sp, fontWeight = Wt.ExtraBold, lineHeight = 40.sp, textAlign = TextAlign.Center,
             modifier = Modifier.drawWithContent {
                 clipRect(right = size.width * p) { this@drawWithContent.drawContent() }
             },
@@ -193,7 +193,7 @@ fun MoodRow() {
         MoodMix.Mood.Love to listOf(Color(0xFFE0457A), Color(0xFFF07A6A)),
     )
     Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
-        Text("Humeur", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(horizontal = Space.gutter))
+        Text("Humeur", color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold, modifier = Modifier.padding(horizontal = Space.gutter))
         LazyRow(contentPadding = PaddingValues(horizontal = Space.gutter), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             items(MoodMix.Mood.entries.size) { i ->
                 val m = MoodMix.Mood.entries[i]
@@ -206,7 +206,7 @@ fun MoodRow() {
                         .padding(12.dp),
                     contentAlignment = Alignment.BottomStart,
                 ) {
-                    Text(if (busy == m) "…" else m.label, color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(if (busy == m) "…" else m.label, color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
                 }
             }
         }
@@ -241,10 +241,10 @@ fun DailyMixCard() {
         Spacer(Modifier.width(Space.m))
         Column(Modifier.weight(1f)) {
             Text("Mix du jour", color = Txt2, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Text("${items.size} sons", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text("${items.size} sons", color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold)
         }
         Box(
-            Modifier.size(48.dp).shadow(10.dp, PillShape).clip(PillShape).background(Txt)
+            Modifier.size(48.dp).studioShadow(10.dp, PillShape).clip(PillShape).background(Txt)
                 .bounceClick { Player.playSequence(items.map { it.title to it.artist }) },
             contentAlignment = Alignment.Center,
         ) { Icon(HI.Play, contentDescription = "Lire le mix", tint = Ink, modifier = Modifier.size(28.dp)) }
@@ -302,7 +302,7 @@ fun BadgesSection() {
     if (badges.isEmpty()) return
     var open by remember { mutableStateOf<Badges.Badge?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
-        Text("Badges · ${badges.count { it.unlocked }} / ${badges.size}", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Badges · ${badges.count { it.unlocked }} / ${badges.size}", color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold)
         badges.chunked(4).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
                 row.forEach { b -> BadgeTile(b, Modifier.weight(1f)) { open = if (open?.id == b.id) null else b } }
@@ -311,7 +311,11 @@ fun BadgesSection() {
         }
         open?.let { b ->
             Column(Modifier.fillMaxWidth().glass(Rounded(18), fill = 0.08f, edge = 0.14f).padding(Space.m)) {
-                Text("${b.icon}  ${b.title}", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(badgeIcon(b.icon), contentDescription = null, tint = if (b.unlocked) Ok else Txt2, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(b.title, color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
+                }
                 Text(b.desc, color = Txt2, fontSize = 15.sp)
                 Spacer(Modifier.height(8.dp))
                 Box(Modifier.fillMaxWidth().height(6.dp).clip(PillShape).background(Color.White.copy(alpha = 0.12f))) {
@@ -332,10 +336,8 @@ private fun BadgeTile(b: Badges.Badge, modifier: Modifier, onClick: () -> Unit) 
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(b.icon, fontSize = 26.sp, modifier = Modifier.drawWithContent {
-            drawContent()
-            if (!b.unlocked) drawRect(Color.Black.copy(alpha = 0.6f), topLeft = Offset.Zero, size = Size(size.width, size.height))
-        })
+        // de vraies icônes, plus d'emojis
+        Icon(badgeIcon(b.icon), contentDescription = null, tint = if (b.unlocked) Ok else Txt3, modifier = Modifier.size(26.dp))
         Spacer(Modifier.height(4.dp))
         Text(b.title, color = if (b.unlocked) Txt else Txt3, fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, lineHeight = 13.sp)
         if (!b.unlocked) {
@@ -356,7 +358,7 @@ fun GesturesCard() {
     val g by Gestures.settings.collectAsState()
     val shape = Rounded(22)
     Column(Modifier.fillMaxWidth().glass(shape, fill = 0.07f, edge = 0.12f).padding(Space.m), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-        Text("Gestes", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Gestes", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Secouer → son suivant", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)
@@ -372,4 +374,21 @@ fun GesturesCard() {
             GlassSwitch(g.flip) { Gestures.set(g.copy(flip = it)) }
         }
     }
+}
+
+/** L'icône d'un badge (les badges sont encore rangés avec un emoji, on l'affiche en vraie icône). */
+internal fun badgeIcon(e: String): androidx.compose.ui.graphics.vector.ImageVector = when (e) {
+    "🔥", "📅" -> HI.Repeat
+    "🏆", "👑", "⭐" -> HI.Star
+    "🎧" -> HI.Headphones
+    "💿" -> HI.Album
+    "🌙" -> HI.Timer
+    "🌅" -> HI.Timer
+    "🧭" -> HI.Globe
+    "🔁" -> HI.Repeat
+    "🎉" -> HI.Sparkle
+    "🎯" -> HI.Check
+    "🎚" -> HI.Eq
+    "🔎" -> HI.Search
+    else -> HI.Note
 }

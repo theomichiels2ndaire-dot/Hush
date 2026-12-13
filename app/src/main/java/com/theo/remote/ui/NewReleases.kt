@@ -111,11 +111,11 @@ fun ReleaseTile(a: MusicApi.Album, onClick: () -> Unit) {
     val fresh = runCatching { ChronoUnit.DAYS.between(LocalDate.parse(a.releaseDate), LocalDate.now()) <= 14 }.getOrDefault(false)
     Column(Modifier.width(150.dp).clip(RoundedCornerShape(12.dp)).bounceClick(pressedScale = 0.96f, onClick = onClick)) {
         Box {
-            Cover(model = a.coverUrl, radius = 12.dp, modifier = Modifier.size(150.dp).shadow(14.dp, RoundedCornerShape(12.dp)))
+            Cover(model = a.coverUrl, radius = 12.dp, modifier = Modifier.size(150.dp).studioShadow(14.dp, RoundedCornerShape(12.dp)))
             if (fresh) {
                 Text(
                     "Nouveau",
-                    color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
+                    color = Ink, fontSize = 11.sp, fontWeight = Wt.ExtraBold,
                     modifier = Modifier.align(Alignment.TopStart).padding(8.dp).clip(PillShape).background(Txt).padding(horizontal = 8.dp, vertical = 3.dp),
                 )
             }
@@ -201,10 +201,10 @@ fun UpcomingTile(a: MusicApi.Album, onClick: () -> Unit) {
     val glow = rememberUrlCoverColors(a.coverUrl).a
     Column(Modifier.width(150.dp).clip(RoundedCornerShape(12.dp)).bounceClick(pressedScale = 0.96f, onClick = onClick)) {
         Box {
-            Cover(model = a.coverUrl, radius = 14.dp, modifier = Modifier.size(150.dp).shadow(16.dp, Rounded(14), ambientColor = glow, spotColor = glow))
+            Cover(model = a.coverUrl, radius = 14.dp, modifier = Modifier.size(150.dp).studioShadow(16.dp, Rounded(14), ambientColor = glow, spotColor = glow))
             Text(
                 releaseCountdown(a.releaseDate),
-                color = if (soon) Ink else Txt, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
+                color = if (soon) Ink else Txt, fontSize = 11.sp, fontWeight = Wt.ExtraBold,
                 modifier = Modifier.align(Alignment.TopStart).padding(8.dp).clip(PillShape)
                     .background(if (soon) Txt else androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f)).padding(horizontal = 8.dp, vertical = 3.dp),
             )

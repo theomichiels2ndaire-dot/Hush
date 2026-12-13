@@ -113,7 +113,7 @@ fun ShazamPanel() {
             val sc by animateFloatAsState(if (listening) 1f + level * 0.12f else 1f, spring(dampingRatio = 0.6f, stiffness = 400f), label = "micScale")
             Box(
                 Modifier.size(150.dp)
-                    .shadow(30.dp, PillShape)
+                    .studioShadow(30.dp, PillShape)
                     .clip(PillShape)
                     .background(flatOr(listOf(Color(0xFF5B3CF0), Color(0xFFE0458B)), flat = androidx.compose.ui.graphics.lerp(Ok, Color.Black, 0.5f)))
                     .bounceClick(pressedScale = 0.9f) { if (listening) Recognizer.cancel() else go() },
@@ -152,7 +152,7 @@ fun ShazamPanel() {
 
         if (history.isNotEmpty()) {
             Spacer(Modifier.height(Space.s))
-            Text("Déjà reconnus", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Déjà reconnus", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
             history.forEach { f ->
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).bounceClick(pressedScale = 0.97f) {
@@ -226,9 +226,9 @@ private fun FoundCard(f: Recognizer.Found) {
         Modifier.fillMaxWidth().glass(shape, fill = 0.09f, edge = 0.16f).padding(Space.m),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Cover(model = f.spotify?.coverUrl, radius = 16.dp, modifier = Modifier.size(170.dp).shadow(24.dp, Rounded(16)))
+        Cover(model = f.spotify?.coverUrl, radius = 16.dp, modifier = Modifier.size(170.dp).studioShadow(24.dp, Rounded(16)))
         Spacer(Modifier.height(Space.m))
-        Text(f.title, color = Txt, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(f.title, color = Txt, fontSize = 22.sp, fontWeight = Wt.ExtraBold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(listOf(f.artist, f.album).filter { it.isNotBlank() }.joinToString(" · "), color = Txt2, fontSize = 15.sp, textAlign = TextAlign.Center, maxLines = 2)
         Spacer(Modifier.height(Space.m))
         val r: MusicApi.Result? = f.spotify
@@ -258,6 +258,6 @@ private fun FoundAction(icon: ImageVector, label: String, filled: Boolean, onCli
     ) {
         Icon(icon, contentDescription = null, tint = if (filled) Ink else Txt, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(6.dp))
-        Text(label, color = if (filled) Ink else Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+        Text(label, color = if (filled) Ink else Txt, fontSize = 15.sp, fontWeight = Wt.ExtraBold)
     }
 }

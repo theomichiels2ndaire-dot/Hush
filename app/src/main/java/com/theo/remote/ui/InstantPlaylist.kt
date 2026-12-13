@@ -286,7 +286,7 @@ fun InstantPlaylistHost() {
         ) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.align(Alignment.CenterHorizontally).size(width = 40.dp, height = 5.dp).clip(PillShape).background(Color.White.copy(alpha = 0.25f)))
-                Text("Playlist instantanée", color = Txt, fontSize = 26.sp, fontWeight = FontWeight.Black)
+                Text("Playlist instantanée", color = Txt, fontSize = 26.sp, fontWeight = Wt.Black)
                 Text("Dis ce que tu veux écouter, Hush la fait avec tes favoris.", color = Txt2, fontSize = 15.sp)
                 Row(
                     Modifier.fillMaxWidth().height(52.dp).clip(PillShape).background(Color.White.copy(alpha = 0.1f)).padding(start = 18.dp, end = 6.dp),
@@ -328,7 +328,7 @@ fun InstantPlaylistHost() {
                     if (b.tracks.isEmpty()) {
                         Text("Aucun de tes favoris ne colle. Essaie avec d'autres mots.", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     } else {
-                        Text("${b.tracks.size} son${if (b.tracks.size > 1) "s" else ""}", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                        Text("${b.tracks.size} son${if (b.tracks.size > 1) "s" else ""}", color = Txt, fontSize = 20.sp, fontWeight = Wt.Black)
                         LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             items(b.tracks.distinctBy { it.id }, key = { it.id }) { r ->
                                 Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -103,7 +103,7 @@ fun ForYouRow() {
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Ce soir".let { if (java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) < 17) "Aujourd'hui" else it },
-            color = Txt, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(horizontal = Space.gutter))
+            color = Txt, fontSize = 22.sp, fontWeight = Wt.ExtraBold, modifier = Modifier.padding(horizontal = Space.gutter))
         LazyRow(contentPadding = PaddingValues(start = Space.gutter, end = Space.gutter, bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             items(cards, key = { it.key }) { c -> BigCard(c) }
         }
@@ -114,7 +114,7 @@ fun ForYouRow() {
 private fun BigCard(c: ForYouCard) {
     val shape = Rounded(22)
     Box(
-        Modifier.size(width = 230.dp, height = 290.dp).shadow(22.dp, shape).clip(shape).background(c.tint)
+        Modifier.size(width = 230.dp, height = 290.dp).studioShadow(22.dp, shape).clip(shape).background(c.tint)
             .bounceClick(pressedScale = 0.97f, onClick = c.onOpen),
     ) {
         if (c.cover != null) Cover(model = c.cover, radius = 0.dp, modifier = Modifier.fillMaxSize())
@@ -131,12 +131,12 @@ private fun BigCard(c: ForYouCard) {
             Column(Modifier.weight(1f)) {
                 Text(c.label, color = Color.White.copy(alpha = 0.78f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 Spacer(Modifier.height(2.dp))
-                Text(c.title, color = Color.White, fontSize = 20.sp, lineHeight = 23.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(c.title, color = Color.White, fontSize = 20.sp, lineHeight = 23.sp, fontWeight = Wt.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             c.onPlay?.let { play ->
                 Spacer(Modifier.width(10.dp))
                 Box(
-                    Modifier.size(46.dp).shadow(10.dp, PillShape).clip(PillShape).background(Color.White).bounceClick(onClick = play),
+                    Modifier.size(46.dp).studioShadow(10.dp, PillShape).clip(PillShape).background(Color.White).bounceClick(onClick = play),
                     contentAlignment = Alignment.Center,
                 ) { Icon(HI.Play, contentDescription = "Lire ${c.title}", tint = Color.Black, modifier = Modifier.size(26.dp)) }
             }

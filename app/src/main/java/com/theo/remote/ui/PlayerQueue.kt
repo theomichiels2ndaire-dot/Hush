@@ -172,7 +172,7 @@ internal fun QueueOverlay(s: Player.State, onLyrics: (() -> Unit)? = null, onClo
                     val qf0 by com.theo.remote.Features.flags.collectAsState()
                     // façon Spotify : toujours en liste
                     val qf = qf0.copy(queueCovers = false)
-                    Text("File d'attente", color = Txt, fontSize = if (refonteQ) 24.sp else 28.sp, fontWeight = if (refonteQ) FontWeight.Bold else FontWeight.Black, letterSpacing = (-0.4).sp)
+                    Text("File d'attente", color = Txt, fontSize = if (refonteQ) 24.sp else 28.sp, fontWeight = if (refonteQ) FontWeight.Bold else Wt.Black, letterSpacing = (-0.4).sp)
                     Spacer(Modifier.height(6.dp))
                     val qctx0 = LocalContext.current
                     val plId by NowPlaylist.id.collectAsState()
@@ -466,13 +466,13 @@ private fun CoverQueueGrid(list: List<com.theo.remote.MusicApi.Result>) {
                             },
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Box(Modifier.fillMaxWidth().aspectRatio(1f).shadow(if (dragging) 18.dp else 6.dp, Rounded(14))) {
+                        Box(Modifier.fillMaxWidth().aspectRatio(1f).studioShadow(if (dragging) 18.dp else 6.dp, Rounded(14))) {
                             Cover(model = r.coverUrl, radius = 14.dp, modifier = Modifier.fillMaxSize())
                             // numéro dans la file
                             Box(
                                 Modifier.align(Alignment.TopStart).padding(6.dp).size(24.dp).clip(PillShape).background(Color.Black.copy(alpha = 0.6f)),
                                 contentAlignment = Alignment.Center,
-                            ) { Text("${vis + 1}", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black) }
+                            ) { Text("${vis + 1}", color = Color.White, fontSize = 12.sp, fontWeight = Wt.Black) }
                             // retirer de la file
                             Box(
                                 Modifier.align(Alignment.TopEnd).padding(4.dp).size(30.dp).clip(PillShape)
@@ -620,7 +620,7 @@ private fun ReorderableRows(list: List<QRow>, onMove: (Int, Int) -> Unit, onRemo
                             .padding(end = 0.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Cover(model = r.cover, radius = 8.dp, modifier = Modifier.size(QCover).shadow(if (dragging) 10.dp else 0.dp, RoundedCornerShape(8.dp)))
+                        Cover(model = r.cover, radius = 8.dp, modifier = Modifier.size(QCover).studioShadow(if (dragging) 10.dp else 0.dp, RoundedCornerShape(8.dp)))
                         Spacer(Modifier.width(16.dp))
                         Column(Modifier.weight(1f)) {
                             Text(r.title, color = Txt, fontSize = 18.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.diamondText(r.result?.title, r.result?.artistLine))

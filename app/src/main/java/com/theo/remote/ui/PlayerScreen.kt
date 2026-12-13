@@ -295,7 +295,7 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
                         // toucher le titre : la page de l'album (ou de l'artiste si l'album est inconnu)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            title ?: "—", color = Txt, fontSize = if (refonte) 24.sp else 26.sp, fontWeight = if (refonte) FontWeight.Bold else FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, letterSpacing = if (refonte) (-0.2).sp else androidx.compose.ui.unit.TextUnit.Unspecified,
+                            title ?: "—", color = Txt, fontSize = if (refonte) 24.sp else 26.sp, fontWeight = if (refonte) FontWeight.Bold else Wt.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, letterSpacing = if (refonte) (-0.2).sp else androidx.compose.ui.unit.TextUnit.Unspecified,
                             modifier = Modifier.weight(1f, fill = false).clip(RoundedCornerShape(6.dp)).diamondText(t?.title, t?.artist).marqueeIf(refonte).bounceClick(pressedScale = 0.97f, onLongClick = { t?.let { TrackMenu.open(TrackMenu.Target(it.title, it.artist, it.art, album = it.album)) } }) {
                                 val ar = t?.artist.orEmpty()
                                 val al = t?.album.orEmpty()
@@ -478,7 +478,7 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides handDir) {
         Box(
             Modifier.fillMaxWidth().padding(bottom = 12.dp)
-                .then(if (rowBd != null) Modifier.shadow(14.dp, capsule).clip(capsule) else Modifier),
+                .then(if (rowBd != null) Modifier.studioShadow(14.dp, capsule).clip(capsule) else Modifier),
         ) {
         // dans le lecteur : les boutons du bas sont posés dans une capsule de verre liquide
         if (rowBd != null) {
@@ -622,7 +622,7 @@ fun LyricsPill(active: Boolean, onClick: () -> Unit) {
     ) {
         Icon(if (com.theo.remote.Features.flags.collectAsState().value.refonte) LyricsMic else HI.Lyrics, contentDescription = null, tint = if (active) Ink else Txt, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
-        Text("Paroles", color = if (active) Ink else Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Paroles", color = if (active) Ink else Txt, fontSize = 15.sp, fontWeight = Wt.ExtraBold)
     }
 }
 
@@ -723,7 +723,7 @@ fun PlayPauseButton(playing: Boolean, size: Dp) {
     // dans le lecteur : le bouton lecture devient une grosse goutte de verre, l'icône un peu plus petite dedans
     val iconSize = if (liquidBd != null) size * 0.62f else size
     Box(
-        Modifier.size(size + 20.dp).then(if (liquidBd != null) Modifier.shadow(16.dp, RoundPill) else Modifier)
+        Modifier.size(size + 20.dp).then(if (liquidBd != null) Modifier.studioShadow(16.dp, RoundPill) else Modifier)
             .clip(RoundPill).bounceClick(pressedScale = 0.82f) { haptic(); Player.playPause() },
         contentAlignment = Alignment.Center,
     ) {
@@ -771,7 +771,7 @@ fun RepeatButton() {
         if (mode == "track") Box(
             Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 7.dp).size(13.dp).clip(RoundPill).background(Ok),
             contentAlignment = Alignment.Center,
-        ) { Text("1", color = Color(0xFF0A0A0C), fontSize = 9.sp, fontWeight = FontWeight.Black, lineHeight = 9.sp) }
+        ) { Text("1", color = Color(0xFF0A0A0C), fontSize = 9.sp, fontWeight = Wt.Black, lineHeight = 9.sp) }
     }
 }
 
@@ -1179,9 +1179,9 @@ private fun SwipeableCover(s: Player.State, onTap: () -> Unit = {}) {
                     .then(
                         // refonte : plus aucune lueur derrière la pochette
                         if (flags.refonte) Modifier
-                        else if (halo) Modifier.shadow((40f * coverScale).dp, RoundedCornerShape(radius), ambientColor = accent, spotColor = accent)
+                        else if (halo) Modifier.studioShadow((40f * coverScale).dp, RoundedCornerShape(radius), ambientColor = accent, spotColor = accent)
                         // ombre teintée de la couleur de la pochette (au lieu d'une ombre noire)
-                        else Modifier.shadow((32f * coverScale).dp, RoundedCornerShape(radius), ambientColor = accent, spotColor = accent),
+                        else Modifier.studioShadow((32f * coverScale).dp, RoundedCornerShape(radius), ambientColor = accent, spotColor = accent),
                     )
                     .then(
                         if (shine) Modifier.clip(RoundedCornerShape(radius)).drawWithContent {
@@ -1222,7 +1222,7 @@ private fun SwipeableCover(s: Player.State, onTap: () -> Unit = {}) {
                     .graphicsLayer { alpha = seekAlpha.value; val k = 0.85f + 0.15f * seekAlpha.value; scaleX = k; scaleY = k }
                     .clip(RoundPill).background(Color.Black.copy(alpha = 0.5f)).padding(horizontal = 16.dp, vertical = 10.dp),
             ) {
-                Text(if (seekFlash > 0) "+10 s" else "−10 s", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                Text(if (seekFlash > 0) "+10 s" else "−10 s", color = Color.White, fontSize = 20.sp, fontWeight = Wt.Black)
             }
         }
         // gros cœur du double-tap
@@ -1349,9 +1349,9 @@ private fun LyricsPreview(s: Player.State, onOpen: () -> Unit, maxLines: Int = 2
             label = "preview",
         ) { (a, b) ->
             Column {
-                Text(a, color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(a, color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (maxLines > 1 && b.isNotBlank()) {
-                    Text(b, color = Txt.copy(alpha = 0.45f), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(b, color = Txt.copy(alpha = 0.45f), fontSize = 17.sp, fontWeight = Wt.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -1376,7 +1376,7 @@ internal fun QualityBadge(title: String?, artist: String?) {
             labels.forEach { l ->
                 Text(
                     l,
-                    color = Txt.copy(alpha = 0.85f), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
+                    color = Txt.copy(alpha = 0.85f), fontSize = 11.sp, fontWeight = Wt.ExtraBold,
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
                         .background(Color.White.copy(alpha = 0.12f))
@@ -1423,10 +1423,10 @@ private fun BigCover(s: Player.State, onClose: () -> Unit) {
     ) {
         Ambient(colors, strength = 1f, animated = true)
         androidx.compose.animation.Crossfade(t?.art, animationSpec = SongChange.spec(), label = "bigArt") { art ->
-            Cover(bitmap = art, radius = 22.dp, modifier = Modifier.fillMaxWidth().padding(18.dp).aspectRatio(1f).shadow(40.dp, Rounded(22)).diamondFrame(s.track?.title, s.track?.artist, 22.dp, glint = true))
+            Cover(bitmap = art, radius = 22.dp, modifier = Modifier.fillMaxWidth().padding(18.dp).aspectRatio(1f).studioShadow(40.dp, Rounded(22)).diamondFrame(s.track?.title, s.track?.artist, 22.dp, glint = true))
         }
         Column(Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(bottom = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(t?.title.orEmpty(), color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.diamondText(t?.title, t?.artist))
+            Text(t?.title.orEmpty(), color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.diamondText(t?.title, t?.artist))
             Text(t?.artist.orEmpty(), color = Txt2, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -1523,7 +1523,7 @@ fun PlayerGlassOverlays(glass: Backdrop) {
                             alpha = v.coerceIn(0f, 1f)
                             transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, if (y >= below - 1f) 0f else ((a.bottom - origin.y - y) / h.coerceAtLeast(1)).coerceIn(0f, 1f))
                         }
-                        .shadow(26.dp, shape)
+                        .studioShadow(26.dp, shape)
                         .clip(shape),
                 ) {
                     LiquidGlass(glass, shape, cornerRadius = 24.dp, modifier = Modifier.matchParentSize(), blur = 18.dp, depth = 20.dp, refraction = 14.dp, chroma = 0.25f, spec = 1f)
@@ -1551,7 +1551,7 @@ fun PlayerGlassOverlays(glass: Backdrop) {
                         alpha = v.coerceIn(0f, 1f)
                         transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
                     }
-                    .shadow(22.dp, shape)
+                    .studioShadow(22.dp, shape)
                     .clip(shape),
             ) {
                 LiquidGlass(glass, shape, cornerRadius = 30.dp, modifier = Modifier.matchParentSize(), blur = 6.dp, depth = 18.dp, refraction = 12.dp, chroma = 0.28f, spec = 1.1f)
@@ -1561,7 +1561,7 @@ fun PlayerGlassOverlays(glass: Backdrop) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(if (stars == 0) "Glisse" else "$stars/5", color = if (stars == 0) Txt3 else Txt, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(if (stars == 0) "Glisse" else "$stars/5", color = if (stars == 0) Txt3 else Txt, fontSize = 13.sp, fontWeight = Wt.ExtraBold)
                     for (i in 5 downTo 1) {
                         val on = i <= stars
                         val sc by animateFloatAsState(if (i == stars) 1.25f else 1f, label = "gs$i")

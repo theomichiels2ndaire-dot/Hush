@@ -174,7 +174,7 @@ private fun FocusAlbumScreen(x: FocusAlbum.Session, s: Player.State) {
                     Spacer(Modifier.height(8.dp))
                     Cover(model = x.cover?.let { MusicApi.bigPicture(it) }, radius = 12.dp, modifier = Modifier.size(280.dp))
                     Spacer(Modifier.height(20.dp))
-                    Text(x.title, color = Txt, fontSize = 26.sp, lineHeight = 28.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(x.title, color = Txt, fontSize = 26.sp, lineHeight = 28.sp, fontWeight = Wt.Black, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(x.artist, color = Txt.copy(alpha = 0.75f), fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     Spacer(Modifier.height(16.dp))
                     // un segment par son : ceux passés pleins, celui en cours qui se remplit
@@ -246,7 +246,7 @@ private fun FocusEnd(x: FocusAlbum.Session, accent: Color) {
     ) {
         Cover(model = x.cover, radius = 12.dp, modifier = Modifier.size(200.dp))
         Spacer(Modifier.height(24.dp))
-        Text("Album écouté en entier", color = Txt, fontSize = 26.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+        Text("Album écouté en entier", color = Txt, fontSize = 26.sp, fontWeight = Wt.Black, textAlign = TextAlign.Center)
         Text("${x.title} · ${x.artist}", color = Txt2, fontSize = 15.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(24.dp))
         if (com.theo.remote.Features.flags.value.ratings) {
@@ -254,12 +254,12 @@ private fun FocusEnd(x: FocusAlbum.Session, accent: Color) {
                 Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(12.dp)).background(accent)
                     .bounceClick { FocusAlbum.stop(); Ratings.edit(Ratings.Kind.Album, x.title, mainArtist(x.artist), x.cover) },
                 contentAlignment = Alignment.Center,
-            ) { Text(if (rated != null) "Revoir ta note" else "Noter l'album", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold) }
+            ) { Text(if (rated != null) "Revoir ta note" else "Noter l'album", color = Ink, fontSize = 17.sp, fontWeight = Wt.ExtraBold) }
             Spacer(Modifier.height(12.dp))
         }
         Box(
             Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(12.dp)).background(Surface2).bounceClick { FocusAlbum.stop() },
             contentAlignment = Alignment.Center,
-        ) { Text("Fermer", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold) }
+        ) { Text("Fermer", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold) }
     }
 }

@@ -189,7 +189,7 @@ fun PageTitleRow(title: String) {
         BackButton()
         Spacer(Modifier.width(14.dp))
         val refonte = com.theo.remote.Features.flags.collectAsState().value.refonte
-        Text(title, color = Txt, fontSize = 30.sp, fontWeight = if (refonte) FontWeight.ExtraBold else FontWeight.Black, letterSpacing = (-0.5).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, color = Txt, fontSize = 30.sp, fontWeight = if (refonte) Wt.ExtraBold else Wt.Black, letterSpacing = (-0.5).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -209,7 +209,7 @@ fun PanelTitle(title: String) {
     }
     Spacer(Modifier.height(Space.s))
     val refonte = com.theo.remote.Features.flags.collectAsState().value.refonte
-    Text(title, color = Txt, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = if (refonte) FontWeight.ExtraBold else FontWeight.Black, letterSpacing = if (refonte) (-0.7).sp else (-0.6).sp)
+    Text(title, color = Txt, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = if (refonte) Wt.ExtraBold else Wt.Black, letterSpacing = if (refonte) (-0.7).sp else (-0.6).sp)
 }
 
 // ---------------------------------------------------------------- mode soirée
@@ -242,7 +242,7 @@ private fun PartyScreen() {
         if (st.running && qr != null) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Box(
-                    Modifier.fillMaxWidth(0.82f).aspectRatio(1f).shadow(30.dp, Rounded(28)).clip(Rounded(28))
+                    Modifier.fillMaxWidth(0.82f).aspectRatio(1f).studioShadow(30.dp, Rounded(28)).clip(Rounded(28))
                         .background(Color.White).padding(18.dp),
                 ) {
                     Image(qr.asImageBitmap(), contentDescription = "QR code de la soirée", filterQuality = FilterQuality.None, modifier = Modifier.fillMaxSize())
@@ -264,11 +264,11 @@ private fun PartyScreen() {
 
         if (added.isNotEmpty()) {
             Spacer(Modifier.height(Space.s))
-            Text("Ajoutés par tes potes", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Ajoutés par tes potes", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
             added.forEach { a ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(36.dp).clip(PillShape).background(Color.White.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
-                        Text(a.by.take(1).uppercase(), color = Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(a.by.take(1).uppercase(), color = Txt, fontSize = 15.sp, fontWeight = Wt.ExtraBold)
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
@@ -369,7 +369,7 @@ private fun SettingsScreen() {
                         Column(Modifier.fillMaxWidth().glass(shape, fill = 0.07f, edge = 0.12f).padding(Space.m)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text("Reprise auto", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                                    Text("Reprise auto", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
                                     Text("Relance la musique quand ton casque ou ta voiture se connecte", color = Txt2, fontSize = 13.sp, lineHeight = 18.sp)
                                 }
                                 Spacer(Modifier.width(Space.s))
@@ -514,7 +514,7 @@ fun GlassSwitch(on: Boolean, onChange: (Boolean) -> Unit) {
         val grow = 8.dp * g
         Box(
             Modifier.offset(x = x - grow / 2).size(width = 26.dp + grow, height = 26.dp + grow * 0.25f)
-                .shadow(4.dp, PillShape).clip(PillShape),
+                .studioShadow(4.dp, PillShape).clip(PillShape),
         ) {
             if (g > 0.02f) LiquidGlass(
                 local, PillShape, cornerRadius = 15.dp,

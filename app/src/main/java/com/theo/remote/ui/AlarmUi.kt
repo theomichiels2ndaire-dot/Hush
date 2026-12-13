@@ -88,7 +88,7 @@ fun AlarmRingScreen(onWake: () -> Unit, onStop: () -> Unit, onSnooze: () -> Unit
             Text(if (hour < 12) "Bonjour Theo" else "Debout Theo", color = Txt2, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             Text(
                 SimpleDateFormat("HH:mm", Locale.FRANCE).format(Date(now)),
-                color = Txt, fontSize = 96.sp, fontWeight = FontWeight.ExtraBold,
+                color = Txt, fontSize = 96.sp, fontWeight = Wt.ExtraBold,
                 modifier = Modifier.graphicsLayer { scaleX = glow; scaleY = glow },
             )
             Text(SimpleDateFormat("EEEE d MMMM", Locale.FRANCE).format(Date(now)).replaceFirstChar { it.uppercase() }, color = Txt2, fontSize = 17.sp)
@@ -103,7 +103,7 @@ fun AlarmRingScreen(onWake: () -> Unit, onStop: () -> Unit, onSnooze: () -> Unit
                     Spacer(Modifier.size(14.dp))
                     AnimatedContent(t.title to t.artist, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "alarmTrack") { (title, artist) ->
                         Column {
-                            Text(title, color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(title, color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(artist, color = Txt2, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
@@ -114,7 +114,7 @@ fun AlarmRingScreen(onWake: () -> Unit, onStop: () -> Unit, onSnooze: () -> Unit
             Box(
                 Modifier.fillMaxWidth().height(64.dp).clip(PillShape).background(Txt).bounceClick(pressedScale = 0.95f, onClick = onWake),
                 contentAlignment = Alignment.Center,
-            ) { Text("Je me lève, garde la musique", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold) }
+            ) { Text("Je me lève, garde la musique", color = Ink, fontSize = 17.sp, fontWeight = Wt.ExtraBold) }
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(
@@ -191,7 +191,7 @@ fun AlarmPanel() {
                         .then(if (on) Modifier.background(Txt) else Modifier.glass(PillShape, fill = 0.08f, edge = 0.14f))
                         .bounceClick { days = if (on) days - d else days + d },
                     contentAlignment = Alignment.Center,
-                ) { Text(l, color = if (on) Ink else Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold) }
+                ) { Text(l, color = if (on) Ink else Txt, fontSize = 15.sp, fontWeight = Wt.ExtraBold) }
             }
         }
         Text(if (days.isEmpty()) "Aucun jour choisi : le réveil sonnera une seule fois." else "", color = Txt3, fontSize = 12.sp)
@@ -264,7 +264,7 @@ fun untilText(at: Long): String {
 
 @Composable
 private fun Label(t: String) {
-    Text(t, color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+    Text(t, color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
 }
 
 @Composable

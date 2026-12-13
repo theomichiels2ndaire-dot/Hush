@@ -124,7 +124,7 @@ fun PlaylistDoctorSheet(p: MusicApi.Playlist, onClose: () -> Unit, onCleaned: ()
         ) {
             Box(Modifier.align(Alignment.CenterHorizontally).size(width = 40.dp, height = 5.dp).clip(PillShape).background(Color.White.copy(alpha = 0.25f)))
             Spacer(Modifier.height(16.dp))
-            Text("Docteur de playlist", color = Txt, fontSize = 26.sp, fontWeight = FontWeight.Black)
+            Text("Docteur de playlist", color = Txt, fontSize = 26.sp, fontWeight = Wt.Black)
             Text(p.name, color = Txt2, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(16.dp))
             val d = diag
@@ -132,7 +132,7 @@ fun PlaylistDoctorSheet(p: MusicApi.Playlist, onClose: () -> Unit, onCleaned: ()
                 error != null -> Text(error!!, color = Ko, fontSize = 13.sp)
                 d == null -> { Text("Examen de la playlist…", color = Txt2, fontSize = 15.sp); Spacer(Modifier.height(12.dp)); SkeletonList(4) }
                 d.duplicates.isEmpty() && d.unavailable.isEmpty() && d.skipped.isEmpty() -> {
-                    Text("Rien à signaler", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                    Text("Rien à signaler", color = Txt, fontSize = 20.sp, fontWeight = Wt.Black)
                     Text("Pas de doublon, rien d'indisponible, et aucun son que tu passes à chaque fois sur ${d.total} sons.", color = Txt2, fontSize = 15.sp, lineHeight = 20.sp)
                     Spacer(Modifier.height(16.dp))
                     PillButton("Fermer") { onClose() }
@@ -175,7 +175,7 @@ private fun DoctorSection(title: String, sub: String, items: List<Pair<MusicApi.
     if (items.isEmpty()) return
     Spacer(Modifier.height(8.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = Txt, fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+        Text(title, color = Txt, fontSize = 20.sp, fontWeight = Wt.Black, modifier = Modifier.weight(1f))
         Text("${items.size}", color = Txt2, fontSize = 15.sp, fontWeight = FontWeight.Bold)
     }
     Text(sub, color = Txt2, fontSize = 13.sp)

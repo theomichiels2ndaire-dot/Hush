@@ -152,7 +152,7 @@ fun DiagnosticPanel() {
             PanelTitle("Diagnostic")
             Text(
                 if (warn == 0) "Tout est bon ✓" else "$warn chose${if (warn > 1) "s" else ""} à corriger",
-                color = if (warn == 0) Ok else Warn, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
+                color = if (warn == 0) Ok else Warn, fontSize = 17.sp, fontWeight = Wt.ExtraBold,
             )
             Spacer(Modifier.height(Space.s))
         }
@@ -160,7 +160,7 @@ fun DiagnosticPanel() {
         items(checks, key = { it.title }) { c -> CheckRow(c) }
         item {
             Spacer(Modifier.height(Space.l))
-            Text("Journal des plantages", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Journal des plantages", color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold)
             Text(
                 if (crashes.isEmpty()) "Aucun plantage enregistré" else "Les ${crashes.size} derniers. Copie-les et envoie-les-moi pour que je trouve la cause.",
                 color = Txt2, fontSize = 13.sp, lineHeight = 18.sp,
@@ -211,7 +211,7 @@ private fun CheckRow(c: Check) {
         if (c.fix != null && c.action != null) {
             Spacer(Modifier.width(8.dp))
             Text(
-                c.fix, color = if (c.lvl == Lvl.Warn) Color(0xFF07080C) else Txt, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
+                c.fix, color = if (c.lvl == Lvl.Warn) Color(0xFF07080C) else Txt, fontSize = 12.sp, fontWeight = Wt.ExtraBold,
                 modifier = Modifier.clip(PillShape)
                     .then(if (c.lvl == Lvl.Warn) Modifier.background(Warn) else Modifier.glass(PillShape, fill = 0.10f, edge = 0.16f))
                     .bounceClick(pressedScale = 0.9f) { c.action?.invoke(ctx) }
@@ -232,7 +232,7 @@ fun DiagnosticCard() {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Diagnostic", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Diagnostic", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
             Text(
                 "Vérifie que tout marche et dit quoi corriger" + if (n > 0) " · $n plantage${if (n > 1) "s" else ""} enregistré${if (n > 1) "s" else ""}" else "",
                 color = Txt2, fontSize = 13.sp, lineHeight = 18.sp,
@@ -257,7 +257,7 @@ private fun WhatHappened() {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Ce qui s'est passé", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+            Text("Ce qui s'est passé", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold, modifier = Modifier.weight(1f))
             listOf(24 to "24 h", 168 to "7 j").forEach { (h, l) ->
                 Text(
                     l, color = if (range == h) Ink else Txt2, fontSize = 12.sp, fontWeight = FontWeight.Bold,
@@ -271,7 +271,7 @@ private fun WhatHappened() {
         groups.forEach { (k, list) ->
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).bounceClick(pressedScale = 0.98f) { open = if (open == k) null else k }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${list.size}", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.width(38.dp))
+                    Text("${list.size}", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold, modifier = Modifier.width(38.dp))
                     Text(k.label, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 }
                 if (open == k) {

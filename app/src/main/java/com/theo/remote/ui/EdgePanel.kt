@@ -261,7 +261,7 @@ object EdgePanel {
                             Cover(bitmap = t?.art, radius = 8.dp, modifier = Modifier.size(58.dp))
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(t?.title ?: "Rien en cours", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(t?.title ?: "Rien en cours", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(t?.artist.orEmpty(), color = Txt.copy(alpha = 0.72f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }

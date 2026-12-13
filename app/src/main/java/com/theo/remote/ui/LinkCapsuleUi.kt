@@ -59,11 +59,11 @@ fun SharedLinkSheet() {
             Text("Depuis ${u.source}" + (u.how?.let { " · $it" } ?: ""), color = Txt2, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             when {
                 u.loading -> {
-                    Text("Recherche sur Spotify…", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Recherche sur Spotify…", color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold)
                     SkeletonList(2)
                 }
                 u.best == null -> {
-                    Text(u.error ?: "Pas trouvé sur Spotify", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(u.error ?: "Pas trouvé sur Spotify", color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold)
                     Text(u.asked, color = Txt2, fontSize = 13.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
                     PlatformChips(u)
                     PillButton("Fermer", filled = false) { SharedLink.close() }
@@ -74,7 +74,7 @@ fun SharedLinkSheet() {
                         Cover(model = r.coverUrl, radius = 8.dp, modifier = Modifier.size(76.dp))
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(r.fullTitle, color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(r.fullTitle, color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(r.artistLine, color = Txt2, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
@@ -147,7 +147,7 @@ fun CapsuleWriteDialog() {
             Modifier.fillMaxWidth().clip(Rounded(18)).background(Surface2).padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Message au futur toi", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Message au futur toi", color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold)
             Text(
                 "Il ressortira quand tu réécouteras $title, passé la date choisie.",
                 color = Txt2, fontSize = 13.sp, lineHeight = 18.sp,

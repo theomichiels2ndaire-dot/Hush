@@ -225,7 +225,7 @@ fun TransitionSettingsCard() {
     Column(Modifier.fillMaxWidth().glass(shape, fill = 0.07f, edge = 0.12f).padding(Space.m), verticalArrangement = Arrangement.spacedBy(Space.s)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Transitions entre tous les sons", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Transitions entre tous les sons", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
                 Text("Appliquée partout, sauf là où tu en as choisi une autre", color = Txt2, fontSize = 13.sp, lineHeight = 18.sp)
             }
             Spacer(Modifier.width(Space.s))

@@ -197,7 +197,7 @@ private fun Stories(r: Recap, onClose: () -> Unit) {
             }
             Text(
                 "Hush",
-                color = Txt.copy(alpha = 0.7f), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold,
+                color = Txt.copy(alpha = 0.7f), fontSize = 15.sp, fontWeight = Wt.ExtraBold,
                 modifier = Modifier.align(Alignment.BottomStart).systemBarsPadding().padding(start = 28.dp, bottom = 36.dp),
             )
         }
@@ -244,7 +244,7 @@ private fun Stories(r: Recap, onClose: () -> Unit) {
         ) {
             Icon(HI.Share, contentDescription = null, tint = Ink, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Partager", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Partager", color = Ink, fontSize = 15.sp, fontWeight = Wt.ExtraBold)
         }
     }
 }
@@ -305,7 +305,7 @@ private fun Slide(i: Int, r: Recap) {
             Center {
                 Small("Ton son n°1")
                 Spacer(Modifier.height(20.dp))
-                Cover(model = top?.first?.cover, radius = 18.dp, modifier = Modifier.fillMaxWidth(0.78f).aspectRatio(1f).shadow(30.dp, Rounded(18)))
+                Cover(model = top?.first?.cover, radius = 18.dp, modifier = Modifier.fillMaxWidth(0.78f).aspectRatio(1f).studioShadow(30.dp, Rounded(18)))
                 Spacer(Modifier.height(24.dp))
                 Big(top?.first?.title ?: "—", 32, maxLines = 2)
                 Small(top?.first?.artist.orEmpty())
@@ -367,11 +367,11 @@ private fun Summary(r: Recap) {
             Row {
                 Column(Modifier.weight(1f)) {
                     Text("Minutes", color = Txt2, fontSize = 12.sp)
-                    Text("${st.minutes}", color = Txt, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("${st.minutes}", color = Txt, fontSize = 30.sp, fontWeight = Wt.ExtraBold)
                 }
                 Column(Modifier.weight(1f)) {
                     Text("Écoutes", color = Txt2, fontSize = 12.sp)
-                    Text("${st.plays}", color = Txt, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("${st.plays}", color = Txt, fontSize = 30.sp, fontWeight = Wt.ExtraBold)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -396,7 +396,7 @@ private fun Summary(r: Recap) {
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text(if (r.year) "Son de l'année" else "Son du mois", color = Txt2, fontSize = 12.sp)
-                        Text(e.title, color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(e.title, color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -414,14 +414,14 @@ private fun Center(content: @Composable () -> Unit) {
 @Composable
 private fun Big(text: String, size: Int, maxLines: Int = 3) {
     Text(
-        text, color = Txt, fontSize = size.sp, fontWeight = FontWeight.ExtraBold, lineHeight = (size * 1.08f).sp,
+        text, color = Txt, fontSize = size.sp, fontWeight = Wt.ExtraBold, lineHeight = (size * 1.08f).sp,
         textAlign = TextAlign.Center, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
     )
 }
 
 @Composable
 private fun Small(text: String, bold: Boolean = false) {
-    Text(text, color = Txt.copy(alpha = 0.85f), fontSize = 17.sp, fontWeight = if (bold) FontWeight.ExtraBold else FontWeight.SemiBold, textAlign = TextAlign.Center, lineHeight = 23.sp)
+    Text(text, color = Txt.copy(alpha = 0.85f), fontSize = 17.sp, fontWeight = if (bold) Wt.ExtraBold else FontWeight.SemiBold, textAlign = TextAlign.Center, lineHeight = 23.sp)
 }
 
 /** Le chiffre qui défile jusqu'à sa valeur. */
@@ -429,7 +429,7 @@ private fun Small(text: String, bold: Boolean = false) {
 private fun CountUp(target: Long, label: (Long) -> String) {
     val a = remember { Animatable(0f) }
     LaunchedEffect(target) { a.animateTo(target.toFloat(), tween(1600)) }
-    Text(label(a.value.toLong()), color = Txt, fontSize = 92.sp, fontWeight = FontWeight.ExtraBold)
+    Text(label(a.value.toLong()), color = Txt, fontSize = 92.sp, fontWeight = Wt.ExtraBold)
 }
 
 /** Fait apparaître les lignes l'une après l'autre. */
@@ -444,11 +444,11 @@ private fun Stagger(n: Int, content: @Composable () -> Unit) {
 @Composable
 private fun TopLine(rank: Int, title: String, artist: String, count: Int, cover: Any?) {
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("$rank", color = Txt, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.width(34.dp))
-        Cover(model = cover, radius = 8.dp, modifier = Modifier.size(56.dp).shadow(12.dp, RoundedCornerShape(8.dp)))
+        Text("$rank", color = Txt, fontSize = 26.sp, fontWeight = Wt.ExtraBold, modifier = Modifier.width(34.dp))
+        Cover(model = cover, radius = 8.dp, modifier = Modifier.size(56.dp).studioShadow(12.dp, RoundedCornerShape(8.dp)))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(artist, color = Txt.copy(alpha = 0.75f), fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Text("$count", color = Txt.copy(alpha = 0.75f), fontSize = 15.sp, fontWeight = FontWeight.Bold)

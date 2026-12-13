@@ -56,11 +56,11 @@ import com.theo.remote.SpotifyAuth
 
 /** Couleurs de la refonte (fond uni très sombre, surfaces grises, textes secondaires lisibles). */
 object R6 {
-    val Bg = Color(0xFF0A0A0C)
-    val Surface = Color(0xFF17171B)
-    val Field = Color(0xFF1C1C21)
-    val Txt2 = Color(0xFFA1A1AA)
-    val Txt3 = Color(0xFF8E8E96)
+    val Bg: Color get() = if (studioOn) Color.Black else Color(0xFF0A0A0C)
+    val Surface: Color get() = if (studioOn) Color(0xFF1C1C1E) else Color(0xFF17171B)
+    val Field: Color get() = if (studioOn) Color(0xFF1C1C1E) else Color(0xFF1C1C21)
+    val Txt2: Color get() = if (studioOn) Color(0xFF9A9AA1) else Color(0xFFA1A1AA)
+    val Txt3: Color get() = if (studioOn) Color(0xFF8E8E93) else Color(0xFF8E8E96)
 }
 
 /** Couleurs de fond au choix (toujours très sombres, pour que le texte reste lisible). */
@@ -95,7 +95,7 @@ fun Modifier.marqueeIf(on: Boolean): Modifier =
 fun LargeTitle(text: String, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null) {
     Row(modifier.fillMaxWidth().padding(horizontal = Space.gutter), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text, color = Txt, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.7).sp,
+            text, color = Txt, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = Wt.ExtraBold, letterSpacing = (-0.7).sp,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
         )
         trailing?.invoke()

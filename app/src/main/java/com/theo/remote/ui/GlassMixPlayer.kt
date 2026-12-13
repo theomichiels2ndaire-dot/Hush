@@ -180,7 +180,7 @@ internal fun GlassMixPlayer(s: Player.State, onClose: () -> Unit, onLyrics: () -
         Box(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding()
                 .padding(start = 12.dp, end = 12.dp, bottom = 14.dp)
-                .shadow(30.dp, panel, ambientColor = Color.Black, spotColor = Color.Black)
+                .studioShadow(30.dp, panel, ambientColor = Color.Black, spotColor = Color.Black)
                 .clip(panel),
         ) {
             if (liquid) {
@@ -200,7 +200,7 @@ internal fun GlassMixPlayer(s: Player.State, onClose: () -> Unit, onLyrics: () -
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                t?.title ?: "—", color = Txt, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp,
+                                t?.title ?: "—", color = Txt, fontSize = 30.sp, fontWeight = Wt.ExtraBold, letterSpacing = (-0.6).sp,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false).clip(RoundedCornerShape(6.dp)).bounceClick(pressedScale = 0.97f, onLongClick = { t?.let { TrackMenu.open(TrackMenu.Target(it.title, it.artist, it.art, album = it.album)) } }) {
                                     val ar = t?.artist.orEmpty(); val al = t?.album.orEmpty()
@@ -297,7 +297,7 @@ private fun Drop(size: Dp, label: String, onClick: () -> Unit, content: @Composa
     val shape = RoundPill
     val bd = LocalPlayerGlass.current
     Box(
-        Modifier.size(size).shadow(size * 0.22f, shape).clip(shape)
+        Modifier.size(size).studioShadow(size * 0.22f, shape).clip(shape)
             .bounceClick(pressedScale = 0.88f) { haptic(); onClick() }
             .androidSemantics(label),
         contentAlignment = Alignment.Center,
@@ -325,7 +325,7 @@ private fun MilkPlay(playing: Boolean, colors: CoverColors) {
     val ink = lerp(colors.b, Color.Black, 0.55f)
     Box(
         Modifier.size(88.dp)
-            .shadow(24.dp, shape, ambientColor = colors.a, spotColor = colors.a)
+            .studioShadow(24.dp, shape, ambientColor = colors.a, spotColor = colors.a)
             .clip(shape)
             .drawBehind {
                 drawRect(Brush.radialGradient(listOf(Color.White, lerp(Color.White, milk, 0.5f), milk), center = Offset(size.width * 0.32f, size.height * 0.22f), radius = size.width * 0.95f))
@@ -435,7 +435,7 @@ private fun MixLyrics(s: Player.State, onOpen: () -> Unit) {
             label = "mixLyrics",
         ) { (a, b) ->
             Column {
-                Text(a, color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(a, color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (b.isNotBlank()) Text(b, color = Txt.copy(alpha = 0.42f), fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

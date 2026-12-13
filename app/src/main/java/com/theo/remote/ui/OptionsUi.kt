@@ -60,7 +60,7 @@ fun SettingsHeader(title: String) {
         // refonte : petit intitulé de section en capitales grises, comme une liste groupée
         if (refonte) title.uppercase() else title,
         color = if (refonte) R6.Txt3 else Txt, fontSize = if (refonte) 13.sp else 17.sp,
-        fontWeight = if (refonte) FontWeight.SemiBold else FontWeight.ExtraBold, letterSpacing = if (refonte) 0.5.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
+        fontWeight = if (refonte) FontWeight.SemiBold else Wt.ExtraBold, letterSpacing = if (refonte) 0.5.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
         modifier = Modifier.padding(top = Space.m, start = if (refonte) 16.dp else 4.dp)
             .then(if (anchors != null) Modifier.onGloballyPositioned { anchors[title] = it.positionInParent().y.toInt() } else Modifier),
     )
@@ -216,7 +216,7 @@ private val SECTIONS = mapOf(
 fun HomeSectionsCard() {
     val f by Features.flags.collectAsState()
     SettingsCard {
-        Text("Sections de l'accueil", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Sections de l'accueil", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
         Text("Les flèches changent l'ordre, l'interrupteur affiche ou masque.", color = Txt3, fontSize = 12.sp)
         val order = f.homeOrder
         order.forEachIndexed { i, id ->
@@ -240,7 +240,7 @@ private fun ArrowBtn(label: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.size(38.dp).clip(PillShape).bounceClick(enabled = enabled, pressedScale = 0.85f, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text(label, color = if (enabled) Txt else Txt3.copy(alpha = 0.4f), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold) }
+    ) { Text(label, color = if (enabled) Txt else Txt3.copy(alpha = 0.4f), fontSize = 17.sp, fontWeight = Wt.ExtraBold) }
 }
 
 
@@ -250,7 +250,7 @@ private fun ArrowBtn(label: String, enabled: Boolean, onClick: () -> Unit) {
 fun BlockedCard() {
     val items by com.theo.remote.Blocked.items.collectAsState()
     SettingsCard {
-        Text("Sons masqués", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Sons masqués", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
         if (items.isEmpty()) {
             Text("Appui long sur un son → Pas pour moi : il n'apparaîtra plus dans le Mix du jour, les humeurs, le blind test ni l'accueil.", color = Txt2, fontSize = 13.sp, lineHeight = 18.sp)
         }
@@ -318,7 +318,7 @@ fun BackupCard() {
 
     val shape = Rounded(22)
     Column(Modifier.fillMaxWidth().glass(shape, fill = 0.07f, edge = 0.12f).padding(Space.m), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-        Text("Sauvegarde", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Sauvegarde", color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold)
         Text(
             "Tout Hush : historique, stats Last.fm, réglages, notes, paroles favorites, artistes suivis, défis, playlists intelligentes, réglages du son, pochettes… Ta connexion Spotify n'est pas incluse : tu te reconnectes après une restauration.",
             color = Txt2, fontSize = 13.sp, lineHeight = 18.sp,

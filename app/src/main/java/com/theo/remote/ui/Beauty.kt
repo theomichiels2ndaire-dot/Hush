@@ -127,7 +127,7 @@ private val cascadeSeen = HashSet<Any>()
 
 /** Fondu + petite montée à la première apparition (une seule fois par élément), décalé selon la position. */
 // « Affichage instantané » : pas d'apparition en cascade, tout est là d'un coup
-fun Modifier.cascadeIn(index: Int, key: Any): Modifier = if (com.theo.remote.Features.flags.value.flatStyle || com.theo.remote.Features.flags.value.homeCache) this else composed {
+fun Modifier.cascadeIn(index: Int, key: Any): Modifier = if (com.theo.remote.Features.flags.value.flatStyle || com.theo.remote.Features.flags.value.homeCache || studioOn) this else composed {
     val first = remember(key) { key !in cascadeSeen && index < 14 }
     val a = remember(key) { Animatable(if (first) 0f else 1f) }
     LaunchedEffect(key) {
@@ -191,7 +191,7 @@ fun EmptyState(title: String, sub: String, action: String? = null, onAction: (()
             Box(Modifier.size(34.dp).clip(PillShape).background(Brush.linearGradient(listOf(Ok, lerpColor(Ok, Color.Black, 0.4f)))))
             Box(Modifier.fillMaxSize().clip(PillShape).glare())
         }
-        androidx.compose.material3.Text(title, color = Txt, fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)
+        androidx.compose.material3.Text(title, color = Txt, fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.Wt.ExtraBold)
         androidx.compose.material3.Text(
             sub, color = Txt2, fontSize = 15.sp, lineHeight = 20.sp,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 24.dp),

@@ -77,7 +77,7 @@ fun LockPlayerScreen(onUnlock: () -> Unit, onClose: () -> Unit) {
             Spacer(Modifier.height(24.dp))
             val time = java.text.SimpleDateFormat("HH:mm", java.util.Locale.FRANCE).format(java.util.Date(now))
             val date = java.text.SimpleDateFormat("EEEE d MMMM", java.util.Locale.FRANCE).format(java.util.Date(now))
-            Text(time, color = Color.White, fontSize = 64.sp, fontWeight = FontWeight.Black, letterSpacing = (-1.5).sp)
+            Text(time, color = Color.White, fontSize = 64.sp, fontWeight = Wt.Black, letterSpacing = (-1.5).sp)
             Text(date.replaceFirstChar { it.uppercase() }, color = Color.White.copy(alpha = 0.75f), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(24.dp))
 
@@ -86,7 +86,7 @@ fun LockPlayerScreen(onUnlock: () -> Unit, onClose: () -> Unit) {
                 else Cover(bitmap = t?.art, radius = 22.dp, modifier = Modifier.size(280.dp).clip(Rounded(22)).bounceClick(pressedScale = 0.97f) { lyrics = true })
             }
             Spacer(Modifier.height(18.dp))
-            Text(t?.title ?: "Hush", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            Text(t?.title ?: "Hush", color = Color.White, fontSize = 24.sp, fontWeight = Wt.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             Text(t?.artist.orEmpty(), color = Color.White.copy(alpha = 0.72f), fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(22.dp))
 

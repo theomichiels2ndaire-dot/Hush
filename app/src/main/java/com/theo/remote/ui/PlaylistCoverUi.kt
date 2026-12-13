@@ -72,7 +72,7 @@ fun PlaylistCoverDialog() {
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text("Pochette", color = Txt2, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            Text(name, color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name, color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text("Visible seulement dans Hush", color = Txt3, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
             CoverOption(Icons.Rounded.Image, "Choisir une photo") {
                 pendingId = id; close()

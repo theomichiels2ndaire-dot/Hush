@@ -113,12 +113,12 @@ fun TrackMenuSheet(backdrop: Backdrop? = null) {
                 model = x.cover, radius = 20.dp,
                 modifier = Modifier.statusBarsPadding().padding(top = 8.dp).size(230.dp)
                     .graphicsLayer { scaleX = pop.value; scaleY = pop.value }
-                    .shadow(34.dp, Rounded(20), ambientColor = glow, spotColor = glow),
+                    .studioShadow(34.dp, Rounded(20), ambientColor = glow, spotColor = glow),
             )
             Spacer(Modifier.height(16.dp))
             // verre liquide : une plaque de verre flottante (comme le menu ⋯ du lecteur) ; sinon la feuille habituelle
             Box(
-                if (liquid) Modifier.navigationBarsPadding().padding(10.dp).fillMaxWidth().heightIn(max = 470.dp).shadow(26.dp, shape).clip(shape)
+                if (liquid) Modifier.navigationBarsPadding().padding(10.dp).fillMaxWidth().heightIn(max = 470.dp).studioShadow(26.dp, shape).clip(shape)
                 else Modifier.fillMaxWidth().heightIn(max = 520.dp).clip(shape),
             ) {
             if (liquid) {
@@ -142,7 +142,7 @@ fun TrackMenuSheet(backdrop: Backdrop? = null) {
                     Cover(model = x.cover, radius = 8.dp, modifier = Modifier.size(54.dp))
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(x.title, color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(x.title, color = Txt, fontSize = 17.sp, fontWeight = Wt.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(x.artist, color = Txt2, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         FirstListenLine(x.title, x.artist)
                     }
