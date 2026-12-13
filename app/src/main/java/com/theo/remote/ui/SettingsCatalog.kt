@@ -113,6 +113,7 @@ object SettingsCatalog {
         Theme("Playlists", "Bibliothèque, tri, ajout et rangement", listOf(
             O("Derniers ajouts en haut", "Une playlist s'ouvre avec les sons ajoutés le plus récemment en haut (l'ordre que tu choisis sur une playlist est gardé pour elle)", { it.newestFirst }, { f, v -> f.copy(newestFirst = v) }),
             O("Durée totale des playlists", "Sous le nom d'une playlist : 784 titres · 52 h", { it.playlistDuration }, { f, v -> f.copy(playlistDuration = v) }),
+            O("Bouton lecture rond", "En haut d'une playlist : juste le triangle, qui devient pause quand elle joue", { it.playIconOnly }, { f, v -> f.copy(playIconOnly = v) }),
             O("Date d'ajout des sons", "Triée par date d'ajout, chaque son affiche quand tu l'as ajouté (il y a 3 j…)", { it.addedDate }, { f, v -> f.copy(addedDate = v) }),
             O("Sélection multiple", "Appui long sur un son d'une playlist : tu coches plusieurs sons, puis À suivre, Ajouter à… ou Retirer d'un coup (le menu du son est dans « Plus »)", { it.multiSelect }, { f, v -> f.copy(multiSelect = v) }),
             O("Chercher et trier dans une playlist", "Recherche + tri par titre, artiste, album ou durée", { it.playlistSort }, { f, v -> f.copy(playlistSort = v) }),

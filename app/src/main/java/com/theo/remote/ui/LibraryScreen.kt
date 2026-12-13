@@ -10,6 +10,10 @@ import com.theo.remote.setShuffle
 import com.theo.remote.spQueue
 import com.theo.remote.spPlayOrdered
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
@@ -1028,7 +1032,10 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
             )
             Spacer(Modifier.height(if (flags.refonte) 18.dp else 16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(if (flags.refonte) 12.dp else 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                ActionPill(HI.Play, if (flags.refonte) "Lecture" else "Lire", filled = true, modifier = Modifier.weight(1f)) {
+                // bouton lecture : juste le triangle, qui devient pause quand cette playlist joue
+                val nowPl by NowPlaylist.id.collectAsState()
+                val thisPlaying = nowPl == p.id && s.isPlaying
+                val startPlaylist: () -> Unit = {
                     // tri par énergie : on lit la playlist dans cet ordre-là (montée ou descente en puissance)
                     if (sort != Sort.Recent) playInOrder(shown, 0)
                     // favoris et playlists avec fichiers locaux : Hush enchaîne lui-même toute la liste
@@ -1040,6 +1047,10 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                         Player.playPlaylist(p.name, p.id.takeIf { !isFav })
                     }
                 }
+                if (flags.playIconOnly) PlayCircle(thisPlaying) {
+                    // déjà lancée : pause / reprise ; sinon on la lance
+                    if (nowPl == p.id && s.track != null) Player.playPause() else startPlaylist()
+                } else ActionPill(HI.Play, if (flags.refonte) "Lecture" else "Lire", filled = true, modifier = Modifier.weight(1f)) { startPlaylist() }
                 ActionPill(HI.Shuffle, "Aléatoire", filled = false, modifier = Modifier.weight(1f)) {
                     // vrai aléatoire sur toute la playlist (pas une file d'attente) : Hush mélange tout, le bouton du lecteur reste actif
                     val all = tracks.ifEmpty { preview }
@@ -1467,6 +1478,34 @@ private fun PlaylistRecs(p: MusicApi.Playlist, tracks: List<MusicApi.Result>, ca
                     }
                 }
             }
+        }
+    }
+}
+
+/** Le bouton lecture rond : un triangle, qui se change en pause (et inversement) en tournant légèrement. */
+@Composable
+private fun PlayCircle(playing: Boolean, onClick: () -> Unit) {
+    val refonte = com.theo.remote.Features.flags.collectAsState().value.refonte
+    val haptic = rememberHaptic()
+    Box(
+        Modifier.size(if (refonte) 50.dp else 56.dp).clip(PillShape)
+            .background(if (refonte) Ok else (CoverTint.current() ?: Txt))
+            .bounceClick(pressedScale = 0.88f) { haptic(); onClick() },
+        contentAlignment = Alignment.Center,
+    ) {
+        AnimatedContent(
+            targetState = playing,
+            transitionSpec = {
+                (scaleIn(tween(180), initialScale = 0.6f) + fadeIn(tween(140))) togetherWith (scaleOut(tween(140), targetScale = 0.6f) + fadeOut(tween(110)))
+            },
+            label = "playCircle",
+        ) { on ->
+            Icon(
+                if (on) HI.Pause else HI.Play,
+                contentDescription = if (on) "Pause" else "Lecture",
+                tint = if (refonte) Color(0xFF0A0A0C) else Ink,
+                modifier = Modifier.size(if (refonte) 24.dp else 28.dp),
+            )
         }
     }
 }
