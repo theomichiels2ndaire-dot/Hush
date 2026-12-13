@@ -324,7 +324,7 @@ fun MasterclassPlate(title: String?, artist: String?, modifier: Modifier = Modif
         verticalAlignment = Alignment.CenterVertically,
     ) {
         androidx.compose.material3.Text(
-            "MASTERCLASS", color = Color.White, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.Wt.Black,
+            "MASTERCLASS", color = Color.White, fontSize = 13.sp, fontWeight = Wt.Black,
             letterSpacing = 5.sp, modifier = Modifier.gemText(),
         )
         androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
@@ -539,7 +539,7 @@ private fun DiamondMomentView(sh: com.theo.remote.DiamondMoment.Shot) {
             }
             androidx.compose.foundation.layout.Spacer(Modifier.size(22.dp))
             androidx.compose.material3.Text(
-                "MASTERCLASS", color = Color.White, fontSize = 32.sp, fontWeight = androidx.compose.ui.text.font.Wt.Black,
+                "MASTERCLASS", color = Color.White, fontSize = 32.sp, fontWeight = Wt.Black,
                 letterSpacing = 5.sp,
                 modifier = Modifier.graphicsLayer { alpha = words.value; translationY = (1f - words.value) * 14.dp.toPx() }.gemText(),
             )

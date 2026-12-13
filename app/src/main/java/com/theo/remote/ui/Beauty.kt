@@ -191,7 +191,7 @@ fun EmptyState(title: String, sub: String, action: String? = null, onAction: (()
             Box(Modifier.size(34.dp).clip(PillShape).background(Brush.linearGradient(listOf(Ok, lerpColor(Ok, Color.Black, 0.4f)))))
             Box(Modifier.fillMaxSize().clip(PillShape).glare())
         }
-        androidx.compose.material3.Text(title, color = Txt, fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.Wt.ExtraBold)
+        androidx.compose.material3.Text(title, color = Txt, fontSize = 20.sp, fontWeight = Wt.ExtraBold)
         androidx.compose.material3.Text(
             sub, color = Txt2, fontSize = 15.sp, lineHeight = 20.sp,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 24.dp),

@@ -532,8 +532,8 @@ internal fun preBlurred(src: android.graphics.Bitmap): android.graphics.Bitmap {
 
 /** Graisses : en Studio, plus de Black ni d'ExtraBold, le gras suffit (comme Apple Music). */
 object Wt {
-    val Black: androidx.compose.ui.text.font.FontWeight get() = if (studioOn) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.Wt.Black
-    val ExtraBold: androidx.compose.ui.text.font.FontWeight get() = if (studioOn) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.Wt.ExtraBold
+    val Black: androidx.compose.ui.text.font.FontWeight get() = if (studioOn) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Black
+    val ExtraBold: androidx.compose.ui.text.font.FontWeight get() = if (studioOn) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.ExtraBold
 }
 
 /** Ombre : en Studio, toujours noire et plus légère (pas de lueur colorée). */

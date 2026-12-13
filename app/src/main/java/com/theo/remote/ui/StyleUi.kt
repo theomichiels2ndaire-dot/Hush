@@ -445,6 +445,6 @@ val InterFamily = FontFamily(
     androidx.compose.ui.text.font.Font(com.theo.remote.R.font.inter_medium, androidx.compose.ui.text.font.FontWeight.Medium),
     androidx.compose.ui.text.font.Font(com.theo.remote.R.font.inter_semibold, androidx.compose.ui.text.font.FontWeight.SemiBold),
     androidx.compose.ui.text.font.Font(com.theo.remote.R.font.inter_bold, androidx.compose.ui.text.font.FontWeight.Bold),
-    androidx.compose.ui.text.font.Font(com.theo.remote.R.font.inter_extrabold, androidx.compose.ui.text.font.Wt.ExtraBold),
-    androidx.compose.ui.text.font.Font(com.theo.remote.R.font.inter_extrabold, androidx.compose.ui.text.font.Wt.Black),
+    androidx.compose.ui.text.font.Font(com.theo.remote.R.font.inter_extrabold, androidx.compose.ui.text.font.FontWeight.ExtraBold),
+    androidx.compose.ui.text.font.Font(com.theo.remote.R.font.inter_extrabold, androidx.compose.ui.text.font.FontWeight.Black),
 )
