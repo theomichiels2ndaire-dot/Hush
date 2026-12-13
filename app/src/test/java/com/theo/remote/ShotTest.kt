@@ -55,4 +55,19 @@ class ShotTest {
         }
         rule.onRoot().captureRoboImage("build/shots/inter_ellipsis.png")
     }
+
+    @Test fun queue() {
+        val st = Player.State(
+            connected = true,
+            track = Player.Track("FILS DE BATARD (feat. Wit.)", "Laylow, Wit.", "L'étrange histoire de Mr. Anderson", null, 200_000),
+            isPlaying = true,
+        )
+        rule.setContent {
+            MaterialTheme(typography = typographyWith(com.theo.remote.ui.fontFamilyOf(Features.flags.value.font))) {
+                com.theo.remote.ui.QueueOverlay(st) {}
+            }
+        }
+        rule.waitForIdle()
+        rule.onRoot().captureRoboImage("build/shots/queue.png")
+    }
 }
