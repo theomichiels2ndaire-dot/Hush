@@ -171,6 +171,7 @@ object SettingsCatalog {
             O("Thèmes de saison", "Halloween, Noël, été : couleurs et petites animations sur l'accueil", { it.seasonal }, { f, v -> f.copy(seasonal = v) }),
             O("Mode nuit automatique", "De 21 h à 7 h, l'écran de Hush est un peu adouci pour ne pas t'éblouir", { it.nightDim }, { f, v -> f.copy(nightDim = v) }),
             O("Mode économie", "Coupe le flou, les fonds animés et la pochette animée", { it.eco }, { f, v -> f.copy(eco = v) }),
+            O("Titre en pilule", "En faisant défiler, le nom de la page (Accueil, Bibliothèque…) flotte dans une petite pilule en haut au lieu d'une barre", { it.titlePill }, { f, v -> f.copy(titlePill = v) }),
             O("Barre qui se rétracte", "En faisant défiler vers le bas, le mini-lecteur et la barre du bas se réduisent ; ils reviennent quand tu remontes", { it.shrinkBars }, { f, v -> f.copy(shrinkBars = v) }),
             O("Retour prédictif", "En glissant depuis le bord, la page rétrécit et laisse voir celle d'en dessous ; reviens en arrière pour annuler", { it.predictiveBack }, { f, v -> f.copy(predictiveBack = v) }),
             O("Tirer pour rafraîchir", "Tire l'Accueil ou la Bibliothèque vers le bas pour tout recharger", { it.pullRefresh }, { f, v -> f.copy(pullRefresh = v) }),

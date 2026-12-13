@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -193,6 +194,21 @@ fun TopTitleBar(backdrop: Backdrop, visible: Boolean) {
         exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160)),
     ) {
         val t = last ?: return@AnimatedVisibility
+        if (com.theo.remote.Features.flags.collectAsState().value.titlePill) {
+            // Hush 7 : juste une pilule de verre avec le nom de la page, rien sur toute la largeur
+            Box(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 6.dp), contentAlignment = Alignment.TopCenter) {
+                Box(
+                    Modifier.height(36.dp).clip(PillShape)
+                        .bounceClick(pressedScale = 0.94f) { NavEvents.reselect(t.second) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    BackdropBlur(backdrop, PillShape, cornerRadius = 18.dp, modifier = Modifier.matchParentSize())
+                    Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.35f)).background(Color.White.copy(alpha = 0.10f)).border(1.dp, Color.White.copy(alpha = 0.14f), PillShape))
+                    Text(t.first, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 18.dp))
+                }
+            }
+            return@AnimatedVisibility
+        }
         Box(Modifier.fillMaxWidth().bounceClick(pressedScale = 1f) { NavEvents.reselect(t.second) }) {
             BackdropBlur(backdrop, androidx.compose.ui.graphics.RectangleShape, cornerRadius = 0.dp, modifier = Modifier.matchParentSize())
             Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.30f)).background(Color.White.copy(alpha = 0.08f)))
