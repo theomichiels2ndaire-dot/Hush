@@ -124,3 +124,6 @@ dependencies {
     testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.32.2")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
+
+// captures d'écran : toujours enregistrées pendant les tests
+tasks.withType<Test>().configureEach { systemProperty("roborazzi.test.record", "true") }
