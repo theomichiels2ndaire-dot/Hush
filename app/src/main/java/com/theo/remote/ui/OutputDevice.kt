@@ -90,30 +90,6 @@ fun openOutputSwitcher(ctx: Context) {
     }.onFailure { Player.openSpotify(ctx) }
 }
 
-/** Petite pastille dans le lecteur : sur quoi Spotify joue. Toucher = changer d'appareil. */
-@Composable
-fun DeviceChip(modifier: Modifier = Modifier) {
-    val ctx = LocalContext.current
-    var out by remember { mutableStateOf(currentOutput(ctx)) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            out = currentOutput(ctx)
-            delay(2000)
-        }
-    }
-    Row(
-        modifier.clip(PillShape).background(Color.White.copy(alpha = 0.10f))
-            .bounceClick(pressedScale = 0.95f) { openOutputSwitcher(ctx) }
-            .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(out.icon, contentDescription = null, tint = Txt, modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(out.name, color = Txt, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Icon(HI.Chevron, contentDescription = "Changer d'appareil", tint = Txt2, modifier = Modifier.size(18.dp))
-    }
-}
-
 /** Petit bouton rond à côté de la qualité : l'icône de l'appareil où sort le son. Toucher = changer. */
 @Composable
 fun DeviceButton() {

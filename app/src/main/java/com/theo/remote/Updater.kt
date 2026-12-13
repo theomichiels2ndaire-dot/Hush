@@ -61,7 +61,7 @@ object Updater {
             val apk = (0 until (assets?.length() ?: 0)).mapNotNull { assets?.optJSONObject(it) }
                 .firstOrNull { it.optString("name").endsWith(".apk") }
             if (apk != null && n > current()) {
-                val rel = Release(n, j.optString("name", "Hush 6.${n - 143}"), apk.optString("browser_download_url"), apk.optLong("size"))
+                val rel = Release(n, j.optString("name", if (n >= 207) "Hush 7.${n - 207}" else "Hush 6.${n - 145}"), apk.optString("browser_download_url"), apk.optLong("size"))
                 _available.value = rel
                 // en Wi-Fi : on télécharge déjà en fond, « Installer » sera immédiat
                 Player.appContext?.let { prefetch(it, rel) }

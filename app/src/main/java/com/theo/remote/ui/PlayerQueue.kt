@@ -766,26 +766,3 @@ private fun SwipeAwayRow(onRemove: () -> Unit, modifier: Modifier = Modifier, co
     }
 }
 
-/** Carte « À suivre » : le prochain son en grand, aux couleurs de sa pochette. Toucher = y passer. */
-@Composable
-private fun NextUpCard(title: String, artist: String, cover: String?, onClick: () -> Unit) {
-    val cc = rememberUrlCoverColors(cover)
-    val shape = Rounded(22)
-    Row(
-        Modifier.fillMaxWidth()
-            .shadow(16.dp, shape, ambientColor = cc.a, spotColor = cc.a)
-            .clip(shape)
-            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.lerp(cc.a, Color.Black, 0.3f), androidx.compose.ui.graphics.lerp(cc.b, Color.Black, 0.6f))))
-            .bounceClick(pressedScale = 0.97f, onClick = onClick)
-            .padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Cover(model = cover, radius = 12.dp, modifier = Modifier.size(76.dp).shadow(14.dp, RoundedCornerShape(12.dp)))
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text("À suivre", color = Color.White.copy(alpha = 0.72f), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            Text(title, color = Color.White, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (artist.isNotBlank()) Text(artist, color = Color.White.copy(alpha = 0.72f), fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}

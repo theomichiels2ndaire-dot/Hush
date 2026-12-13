@@ -603,26 +603,3 @@ private fun LfField(value: String, onChange: (String) -> Unit, hint: String) {
 private fun Modifier.tintShadow(elevation: androidx.compose.ui.unit.Dp, shape: androidx.compose.ui.graphics.Shape, color: Color): Modifier =
     this.then(androidx.compose.ui.Modifier.shadow(elevation, shape, ambientColor = color, spotColor = color))
 
-/** Carte d'entrée du mur de pochettes. */
-@Composable
-private fun WallEntryCard(acc: CoverColors, onClick: () -> Unit) {
-    val shape = Rounded(22)
-    val recent by History.entries.collectAsState()
-    val covers = remember(recent) { recent.sortedByDescending { it.lastPlayed }.mapNotNull { e -> e.coverUrl ?: e.artPath?.let { java.io.File(it) } }.take(4) }
-    Row(
-        Modifier.fillMaxWidth().glass(shape, fill = 0.10f).bounceClick(pressedScale = 0.97f, onClick = onClick).padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // petit aperçu : les 4 dernières pochettes qui se chevauchent
-        Box(Modifier.width(118.dp).height(56.dp)) {
-            covers.forEachIndexed { i, c ->
-                Cover(model = c, radius = 10.dp, modifier = Modifier.padding(start = (i * 20).dp).size(56.dp).tintShadow(8.dp, RoundedCornerShape(12.dp), Color.Black))
-            }
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text("Ton mur", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.Black)
-            Text("Tout ce que tu as écouté, en pochettes", color = Txt2, fontSize = 13.sp, maxLines = 2)
-        }
-    }
-}

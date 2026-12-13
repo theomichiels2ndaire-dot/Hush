@@ -93,32 +93,6 @@ fun LocalStatsCard() {
     }
 }
 
-/** Carte « Fichiers locaux » de la Biblio. */
-@Composable
-fun LocalFilesCard() {
-    val tracks by LocalMusic.tracks.collectAsState()
-    val pls by LocalMusic.playlists.collectAsState()
-    val shape = Rounded(18)
-    Row(
-        Modifier.fillMaxWidth().clip(shape).glass(shape, fill = 0.08f, edge = 0.14f)
-            .bounceClick(pressedScale = 0.97f) { Panels.show(Panels.Kind.Local) }.padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
-            Icon(HI.Library, contentDescription = null, tint = Txt, modifier = Modifier.size(28.dp))
-        }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text("Fichiers locaux", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-            Text(
-                if (tracks.isEmpty()) "Ajoute les sons de ton téléphone"
-                else "${tracks.size} son${if (tracks.size > 1) "s" else ""} · ${pls.size} playlist${if (pls.size > 1) "s" else ""}",
-                color = Txt2, fontSize = 13.sp,
-            )
-        }
-    }
-}
-
 @Composable
 fun LocalPanel() {
     val ctx = LocalContext.current

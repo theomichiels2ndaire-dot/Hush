@@ -166,19 +166,3 @@ private fun BigAction(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
     }
 }
 
-/** Carte d'entrée dans la Bibliothèque. */
-@Composable
-fun AllSongsCard() {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(PillShape).glass(PillShape, fill = 0.08f)
-            .bounceClick(pressedScale = 0.98f) { Panels.show(Panels.Kind.AllSongs) }.padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(HI.Queue, contentDescription = null, tint = Txt, modifier = Modifier.size(24.dp))
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text("Tous tes sons", color = Txt, fontSize = 16.sp, fontWeight = FontWeight.Black)
-            Text("Spotify, téléphone et sons trouvés, ensemble", color = Txt2, fontSize = 13.sp)
-        }
-    }
-}

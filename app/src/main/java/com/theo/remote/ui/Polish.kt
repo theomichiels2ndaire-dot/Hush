@@ -38,6 +38,8 @@ import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.foundation.background
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -146,23 +148,6 @@ object BugReport {
     }
 }
 
-@Composable
-fun BugReportCard() {
-    val ctx = LocalContext.current
-    val shape = Rounded(22)
-    Row(
-        Modifier.fillMaxWidth().glass(shape, fill = 0.07f, edge = 0.12f)
-            .bounceClick(pressedScale = 0.97f) { BugReport.copy(ctx) }.padding(Space.m),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text("Rapport de bug", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Copie le journal et les plantages en un tap, pour me l'envoyer", color = Txt2, fontSize = 13.sp, lineHeight = 18.sp)
-        }
-        Text("Copier", color = Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-    }
-}
-
 // ---------------------------------------------------------------- réglages repliables
 
 /** Sections ouvertes dans les Réglages, et réglages que tu touches le plus. */
@@ -193,14 +178,6 @@ object SettingsFold {
         prefs?.edit()?.putInt(title, n)?.apply()
     }
 
-    /** Les réglages les plus touchés (sinon une sélection par défaut). */
-    fun mostUsed(): List<SettingsIndex.Flag> {
-        val flags = SettingsIndex.items.filterIsInstance<SettingsIndex.Flag>()
-        val used = flags.filter { (counts[it.title] ?: 0) > 0 }.sortedByDescending { counts[it.title] ?: 0 }
-        val defaults = listOf("Mode économie", "Notification enrichie", "Fichiers locaux", "Ouvrir Spotify avec Hush", "Noir pur (AMOLED)", "Retour haptique")
-        val fill = defaults.mapNotNull { d -> flags.firstOrNull { it.title == d } }
-        return (used + fill).distinctBy { it.title }.take(6)
-    }
 }
 
 /** Un thème des Réglages qu'on ouvre et ferme d'un tap. */
@@ -250,46 +227,29 @@ fun FoldSection(title: String, content: @Composable () -> Unit) {
     }
 }
 
-/** En haut des Réglages : les interrupteurs que tu touches le plus. */
-@Composable
-fun MostUsedCard() {
-    val f by Features.flags.collectAsState()
-    val list = SettingsFold.mostUsed()
-    if (list.isEmpty()) return
-    SettingsHeader("Les plus utilisés")
-    Column(
-        Modifier.fillMaxWidth().glass(Rounded(22), fill = 0.07f, edge = 0.12f).padding(Space.m),
-        verticalArrangement = Arrangement.spacedBy(Space.m),
-    ) {
-        list.forEach { fl ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(fl.title, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Text(fl.sub, color = Txt2, fontSize = 13.sp, lineHeight = 17.sp)
-                }
-                Spacer(Modifier.width(Space.s))
-                GlassSwitch(fl.get(f)) { v -> SettingsFold.bump(fl.title); Features.set(fl.set(f, v)) }
-            }
-        }
-    }
-}
 
 /** Icône et couleur de chaque thème des Réglages (pastilles façon iOS). */
 private fun sectionStyle(title: String): Pair<androidx.compose.ui.graphics.vector.ImageVector, androidx.compose.ui.graphics.Color> {
     fun C(v: Long) = androidx.compose.ui.graphics.Color(v)
     return when (title) {
         "Lecture" -> HI.Play to C(0xFFFF3B5C)
-        "Affichage" -> Icons.Rounded.Palette to C(0xFF5E5CE6)
-        "Tes notes" -> HI.Star to C(0xFFFFB020)
-        "Playlists" -> HI.Library to C(0xFFFF2D87)
-        "Fichiers locaux" -> HI.Folder to C(0xFF0A84FF)
-        "Fun et découverte" -> Icons.Rounded.Celebration to C(0xFFFF8A00)
-        "Stats" -> HI.Stats to C(0xFF30C85E)
+        "Son" -> HI.Eq to C(0xFFFF6B3D)
+        "Lecteur" -> HI.Album to C(0xFF5E5CE6)
         "Paroles et recherche" -> HI.Search to C(0xFFAF52DE)
-        "Widgets et notifications" -> Icons.Rounded.Widgets to C(0xFF00B5C8)
+        "Playlists" -> HI.Library to C(0xFFFF2D87)
+        "MASTERCLASS et notes" -> HI.Star to C(0xFFC86BFA)
+        "Cartes de sons" -> HI.Cards to C(0xFFFFB020)
+        "Stats" -> HI.Stats to C(0xFF30C85E)
+        "Accueil" -> HI.Home to C(0xFF0A84FF)
+        "Animations et confort" -> Icons.Rounded.Palette to C(0xFF7D7AFF)
+        "Voiture" -> Icons.Rounded.DirectionsCar to C(0xFF34C759)
+        "Fichiers du téléphone" -> HI.Folder to C(0xFF0A84FF)
         "Tes goûts" -> HI.Heart to C(0xFFFF453A)
-        "Données", "Avancé" -> Icons.Rounded.Storage to C(0xFF8E8E93)
-        "Notifications" -> Icons.Rounded.Widgets to C(0xFF00B5C8)
+        "Fun et découverte" -> Icons.Rounded.Celebration to C(0xFFFF8A00)
+        "Widgets et notifications" -> Icons.Rounded.Widgets to C(0xFF00B5C8)
+        "Orbite" -> HI.Sparkle to C(0xFF64D2FF)
+        "Fiabilité" -> Icons.Rounded.Shield to C(0xFF8E8E93)
+        "Avancé" -> Icons.Rounded.Storage to C(0xFF8E8E93)
         else -> HI.Settings to C(0xFF8E8E93)
     }
 }

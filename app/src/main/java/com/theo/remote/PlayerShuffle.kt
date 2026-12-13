@@ -16,8 +16,6 @@ fun Player.setShuffle(on: Boolean) {
 /** Spotify garde son aléatoire d'un lancement à l'autre : rien à remettre. */
 internal fun Player.enforceShuffle() {}
 
-internal fun Player.reapplyShuffleSoon() {}
-
 /** Aléatoire géré par Hush (liste mélangée par Hush) : on allume juste le bouton du lecteur. */
 fun Player.markShuffle(on: Boolean) {
     wantShuffle = on

@@ -91,15 +91,6 @@ private fun rememberDiaClock(): State<Float> {
     return s
 }
 
-/** Dégradé « en éventail » qui tourne autour d'un centre (shader réutilisé, seule la rotation change). */
-private class Sweep(cx: Float, cy: Float, colors: List<Color>, stops: FloatArray? = null) {
-    private val cx0 = cx; private val cy0 = cy
-    private val shader = android.graphics.SweepGradient(cx, cy, colors.map { it.toArgb() }.toIntArray(), stops)
-    private val m = android.graphics.Matrix()
-    val brush = ShaderBrush(shader)
-    fun rotate(deg: Float) { m.setRotate(deg, cx0, cy0); shader.setLocalMatrix(m) }
-}
-
 /** Petite étoile à 4 branches (l'éclat d'un diamant), avec un halo. */
 private fun DrawScope.sparkle(c: Offset, len: Float, a: Float, rot: Float = 0f) {
     if (a <= 0.01f || len <= 0f) return

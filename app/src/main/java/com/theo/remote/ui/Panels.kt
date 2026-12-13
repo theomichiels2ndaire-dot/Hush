@@ -71,7 +71,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** Panneaux plein écran ouverts depuis n'importe où (soirée, réglages). */
 object Panels {
-    enum class Kind { None, Party, Settings, Alarm, Shazam, BlindTest, Transitions, Karaoke, Mix, Smart, Quotes, Era, Notes, IdCard, Feats, Words, Trip, Sound, Tools, Diagnostic, Albums, Credits, Concerts, Ambient, OneSong, Skips, Setlists, LyricsQuiz, Rewards, Local, Ratings, Discover, CoverWall, Growing, Stats, Cards, Dj, AllSongs, Style, MusicMap }
+    enum class Kind { None, Party, Settings, Alarm, Shazam, BlindTest, Transitions, Karaoke, Mix, Smart, Quotes, Era, Notes, IdCard, Feats, Words, Trip, Sound, Tools, Diagnostic, Albums, Credits, Concerts, Ambient, Skips, Setlists, Rewards, Local, Ratings, Discover, Growing, Stats, Cards, Dj, AllSongs, Style }
     private val _open = MutableStateFlow(Kind.None)
     val open: StateFlow<Kind> = _open
     /** Pages ouvertes avant celle-ci : le geste retour y revient au lieu de tout fermer. */
@@ -87,8 +87,6 @@ object Panels {
     fun closeAll() { stack.clear(); _open.value = Kind.None }
 }
 
-/** Ouverts comme une vraie page (glissée depuis la droite), plus comme une fenêtre flottante. */
-private val PageKinds = setOf(Panels.Kind.Settings, Panels.Kind.Stats, Panels.Kind.AllSongs, Panels.Kind.Style)
 
 /** Vrai dans un panneau affiché en page : le titre montre une flèche retour en haut à gauche. */
 val LocalPanelPage = androidx.compose.runtime.staticCompositionLocalOf { false }
@@ -330,8 +328,12 @@ private fun SettingsScreen() {
         verticalArrangement = Arrangement.spacedBy(Space.m),
     ) {
         PanelTitle("Réglages")
+        SettingsSearchField(query) { query = it }
+        if (query.isNotBlank()) {
+            SettingsSearchResults(query) { sec -> query = ""; pendingSection = sec }
+        } else {
 
-        // refonte : le compte Spotify en haut, comme une fiche
+        // le compte Spotify en haut, comme une fiche
         if (com.theo.remote.Features.flags.collectAsState().value.refonte) {
             val logged by com.theo.remote.SpotifyAuth.loggedIn.collectAsState()
             val actx = androidx.compose.ui.platform.LocalContext.current
@@ -352,39 +354,48 @@ private fun SettingsScreen() {
             }
         }
 
-        // d'abord ce que tu utilises tous les jours ; le reste est rangé par thème
+        // d'abord ce que tu utilises tous les jours ; ensuite toutes les options, une section par thème
         EssentialCard()
         StyleCard()
         UpdateCard()
 
         val shape = Rounded(22)
-        FoldSection("Lecture") {
-        PlaybackSettingsCard()
-        Column(Modifier.fillMaxWidth().glass(shape, fill = 0.07f, edge = 0.12f).padding(Space.m)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Reprise auto", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("Relance la musique quand ton casque ou ta voiture se connecte", color = Txt2, fontSize = 13.sp, lineHeight = 18.sp)
+        val tf by com.theo.remote.Features.flags.collectAsState()
+        SettingsCatalog.themes.forEach { theme ->
+            FoldSection(theme.title) {
+                ThemeOptions(theme)
+                when (theme.title) {
+                    "Lecture" -> {
+                        Column(Modifier.fillMaxWidth().glass(shape, fill = 0.07f, edge = 0.12f).padding(Space.m)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Reprise auto", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                                    Text("Relance la musique quand ton casque ou ta voiture se connecte", color = Txt2, fontSize = 13.sp, lineHeight = 18.sp)
+                                }
+                                Spacer(Modifier.width(Space.s))
+                                GlassSwitch(enabled) { AutoResume.setEnabled(it) }
+                            }
+                        }
+                        TransitionSettingsCard()
+                        GesturesCard()
+                    }
+                    "Playlists" -> if (tf.playlistCleanup) CleanupNowCard()
+                    "Stats" -> if (tf.statsExclude) StatsExcludeCard()
+                    "Accueil" -> HomeSectionsCard()
+                    "Tes goûts" -> {
+                        FollowedList()
+                        if (tf.concerts) ConcertsKeyCard()
+                        if (tf.setlists) SetlistKeyCard()
+                        BlockedCard()
+                    }
+                    "Avancé" -> {
+                        AccountRow()
+                        BackupCard()
+                        DiagnosticCard()
+                        ReportCard()
+                    }
                 }
-                Spacer(Modifier.width(Space.s))
-                GlassSwitch(enabled) { AutoResume.setEnabled(it) }
             }
-        }
-        GesturesCard()
-        }
-
-        FoldSection("Affichage") {
-        DisplaySettingsCard()
-        HomeSectionsCard()
-        }
-
-        FoldSection("Notifications") { NotifSettingsCard() }
-
-        FoldSection("Avancé") {
-        AdvancedSettingsCard()
-        BackupCard()
-        DiagnosticCard()
-        ReportCard()
         }
 
         SettingsHeader("Appareils")
@@ -443,6 +454,7 @@ private fun SettingsScreen() {
                     if (pf.spatial) ProfileChips("Son 8D", listOf(null to "Ne pas toucher", true to "Oui", false to "Non"), d.spatial) { AutoResume.update(d.copy(spatial = it)) }
                 }
             }
+        }
         }
     }
     }
@@ -525,13 +537,3 @@ private fun PanelFrame(glassy: Boolean, content: @Composable () -> Unit) {
     ) { content() }
 }
 
-/** Les anciennes rubriques des Réglages, rangées dans les 5 groupes. */
-internal fun settingsGroup(section: String): String = when (section) {
-    "Lecture", "Paroles et recherche" -> "Lecture"
-    "Affichage" -> "Affichage"
-    "Fun et découverte", "Stats", "Tes notes", "Tes goûts", "Labo" -> "Labo"
-    "Playlists", "Fichiers locaux" -> "Playlists"
-    "Widgets et notifications" -> "Notifications"
-    "Données" -> "Avancé"
-    else -> section
-}

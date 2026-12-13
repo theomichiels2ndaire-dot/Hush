@@ -126,28 +126,6 @@ object WhatsNew {
     )
 }
 
-@Composable
-fun WhatsNewDialog() {
-    val ctx = LocalContext.current
-    val f by Features.flags.collectAsState()
-    val prefs = remember { ctx.getSharedPreferences("hush", Context.MODE_PRIVATE) }
-    var show by remember { mutableStateOf(prefs.getString("whatsNewSeen", null) != WhatsNew.ID) }
-    if (!f.whatsNew || !show) return
-    fun close() { prefs.edit().putString("whatsNewSeen", WhatsNew.ID).apply(); show = false }
-    androidx.compose.ui.window.Dialog(onDismissRequest = { close() }) {
-        Column(
-            Modifier.fillMaxWidth().clip(Rounded(28)).background(Color(0xFF14151F)).glass(Rounded(28), fill = 0.04f, edge = 0.14f).padding(22.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text("Quoi de neuf", color = Txt, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Dans cette version de Hush :", color = Txt2, fontSize = 15.sp)
-            WhatsNew.items.forEach { Text(it, color = Txt, fontSize = 15.sp, lineHeight = 19.sp) }
-            Spacer(Modifier.height(4.dp))
-            PillButton("C'est parti") { close() }
-        }
-    }
-}
-
 // =====================================================================================
 // Mode invité et sons exclus des stats
 // =====================================================================================

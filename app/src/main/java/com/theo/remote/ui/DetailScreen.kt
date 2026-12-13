@@ -707,24 +707,6 @@ private fun fmtLength(ms: Long): String {
 // ---------------------------------------------------------------- briques communes
 
 @Composable
-private fun CloseHandle(onBack: () -> Unit) {
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier.size(width = 72.dp, height = 44.dp).clip(PillShape).bounceClick(onClick = onBack),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(HI.Down, contentDescription = "Fermer", tint = Txt.copy(alpha = 0.6f), modifier = Modifier.size(36.dp))
-        }
-    }
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    val refonte = com.theo.remote.Features.flags.collectAsState().value.refonte
-    Text(text, color = Txt, fontSize = if (refonte) 21.sp else 20.sp, fontWeight = if (refonte) FontWeight.Bold else FontWeight.ExtraBold, modifier = Modifier.padding(bottom = Space.s))
-}
-
-@Composable
 private fun AlbumTile(a: MusicApi.Album, onClick: () -> Unit) {
     val refonte = com.theo.remote.Features.flags.collectAsState().value.refonte
     val side = if (refonte) 170.dp else 140.dp
@@ -735,25 +717,6 @@ private fun AlbumTile(a: MusicApi.Album, onClick: () -> Unit) {
         Text(listOfNotNull(a.year, typeLabel(a.type)).joinToString(" · "), color = Txt2, fontSize = if (refonte) 13.sp else 12.sp, maxLines = 1)
     }
 }
-
-@Composable
-private fun DetailPill(icon: ImageVector, label: String, filled: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val shape = PillShape
-    val haptic = rememberHaptic()
-    Row(
-        modifier
-            .height(48.dp)
-            .then(if (filled) Modifier.clip(shape).background(Txt) else Modifier.glass(shape, fill = 0.12f, edge = 0.16f))
-            .bounceClick { haptic(); onClick() },
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, contentDescription = null, tint = if (filled) Ink else Txt, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(label, color = if (filled) Ink else Txt, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
-    }
-}
-
 
 /** « Par où commencer » : de quoi découvrir un artiste en 3 étapes. */
 @Composable

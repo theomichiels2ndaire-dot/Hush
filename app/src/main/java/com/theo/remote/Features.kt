@@ -73,14 +73,12 @@ object Features {
         val amoled: Boolean = false,
         val leftHanded: Boolean = false,
         val statsWidget: Boolean = true,
-        val oneSong: Boolean = true,
         val seasonal: Boolean = true,
         /** "auto", "halloween", "noel", "ete" */
         val season: String = "auto",
         val setlists: Boolean = true,
         val skipDetect: Boolean = true,
         val smartShuffle: Boolean = false,
-        val lyricsQuiz: Boolean = true,
         val rewards: Boolean = true,
         /** taille du texte en % (90, 100, 110, 125) */
         val textScale: Int = 100,
@@ -91,11 +89,9 @@ object Features {
         val autoLocalArt: Boolean = true,
         val folders: Boolean = true,
         val playlistSort: Boolean = true,
-        val shareImage: Boolean = true,
         val adaptiveColor: Boolean = true,
         val qsTile: Boolean = true,
         val hideSpotifyNotif: Boolean = true,
-        val gapless: Boolean = true,
         val fixVersions: Boolean = true,
         val timeCapsule: Boolean = true,
         val ratings: Boolean = true,
@@ -112,7 +108,6 @@ object Features {
         val videoCovers: Boolean = true,
         val silentHandoff: Boolean = true,
         val liveSearch: Boolean = true,
-        val coverWall: Boolean = true,
         val smoothChange: Boolean = true,
         val doubleTapLike: Boolean = true,
         val upcoming: Boolean = true,
@@ -148,9 +143,7 @@ object Features {
         val gestureHints: Boolean = true,
         val homeCache: Boolean = true,
         val clearStates: Boolean = true,
-        val setupCheck: Boolean = true,
         val playlistCleanup: Boolean = true,
-        val exactLaunch: Boolean = true,
         val freshQueue: Boolean = true,
         val smartSearch: Boolean = true,
         val crashPrompt: Boolean = true,
@@ -187,8 +180,6 @@ object Features {
         val instantNext: Boolean = true,
         val handWave: Boolean = true,
         val artistGuide: Boolean = true,
-        val musicMap: Boolean = true,
-        val spotifyQueuePlaylist: Boolean = false,
         val nativeResume: Boolean = true,
         /** Les sons Spotify d'une suite Hush partent d'un bloc : Spotify les enchaîne lui-même (plus d'arrêt en fin de son). */
         val nativeChain: Boolean = true,
@@ -332,12 +323,10 @@ object Features {
         concerts = false,
         chartsAgo = false,
         statsWidget = true,
-        oneSong = false,
         seasonal = false,
         setlists = false,
         skipDetect = true,
         smartShuffle = false,
-        lyricsQuiz = false,
         rewards = false,
         localFade = true,
         localNormalize = true,
@@ -345,8 +334,6 @@ object Features {
         dupWarn = true,
         autoLocalArt = true,
         playlistSort = true,
-        shareImage = true,
-        gapless = false,
         fixVersions = true,
         timeCapsule = false,
         playlistCovers = true,
@@ -358,7 +345,6 @@ object Features {
         discover = false,
         videoCovers = false,
         silentHandoff = true,
-        coverWall = false,
         upcoming = false,
         playlistDoctor = false,
         growing = false,
@@ -382,9 +368,7 @@ object Features {
         gestureHints = true,
         homeCache = true,
         clearStates = true,
-        setupCheck = true,
         playlistCleanup = false,
-        exactLaunch = true,
         freshQueue = true,
         smartSearch = true,
         dataSaver = true,
@@ -408,8 +392,6 @@ object Features {
         orbiteBridge = true,
         handWave = false,
         artistGuide = false,
-        musicMap = false,
-        spotifyQueuePlaylist = false,
         nativeResume = false,
         favNative = false,
         undoGhost = false,
@@ -487,13 +469,11 @@ object Features {
                 amoled = p.getBoolean("fAmoled", false),
                 leftHanded = p.getBoolean("fLeft", false),
                 statsWidget = p.getBoolean("fStatsWidget", true),
-                oneSong = p.getBoolean("fOneSong", true),
                 seasonal = p.getBoolean("fSeasonal", true),
                 season = p.getString("fSeason", "auto") ?: "auto",
                 setlists = p.getBoolean("fSetlists", true),
                 skipDetect = p.getBoolean("fSkips", true),
                 smartShuffle = p.getBoolean("fSmartShuffle3", false), // coupé par défaut : l'aléatoire de Spotify est instantané
-                lyricsQuiz = p.getBoolean("fLyricsQuiz", true),
                 rewards = p.getBoolean("fRewards", true),
                 textScale = p.getInt("fTextScale", 100),
                 localFade = p.getBoolean("fLocalFade", true),
@@ -503,11 +483,9 @@ object Features {
                 autoLocalArt = p.getBoolean("fLocalArt", true),
                 folders = p.getBoolean("fFolders", true),
                 playlistSort = p.getBoolean("fPlSort", true),
-                shareImage = p.getBoolean("fShareImg", true),
                 adaptiveColor = p.getBoolean("fAdaptive", true),
                 qsTile = p.getBoolean("fQsTile", true),
                 hideSpotifyNotif = p.getBoolean("fHideSpotifyNotif", true),
-                gapless = p.getBoolean("fGapless", true),
                 fixVersions = p.getBoolean("fFixVersions", true),
                 timeCapsule = p.getBoolean("fCapsule", true),
                 ratings = p.getBoolean("fRatings", true),
@@ -524,7 +502,6 @@ object Features {
                 videoCovers = p.getBoolean("fVideoCovers", true),
                 silentHandoff = p.getBoolean("fSilentHandoff", true),
                 liveSearch = p.getBoolean("fLiveSearch", true),
-                coverWall = p.getBoolean("fCoverWall", true),
                 smoothChange = p.getBoolean("fSmoothChange", true),
                 doubleTapLike = p.getBoolean("fDoubleTapLike", true),
                 upcoming = p.getBoolean("fUpcoming", true),
@@ -560,9 +537,7 @@ object Features {
                 gestureHints = p.getBoolean("fHints", true),
                 homeCache = p.getBoolean("fHomeCache", true),
                 clearStates = p.getBoolean("fClearStates", true),
-                setupCheck = p.getBoolean("fSetupCheck", true),
                 playlistCleanup = p.getBoolean("fCleanup", true),
-                exactLaunch = p.getBoolean("fExactLaunch", true),
                 freshQueue = p.getBoolean("fFreshQueue", true),
                 smartSearch = p.getBoolean("fSmartSearch", true),
                 crashPrompt = p.getBoolean("fCrashPrompt", true),
@@ -597,8 +572,6 @@ object Features {
                 instantNext = p.getBoolean("fInstantNext", true),
                 handWave = p.getBoolean("fHandWave", true),
                 artistGuide = p.getBoolean("fArtistGuide", true),
-                musicMap = p.getBoolean("fMusicMap", true),
-                spotifyQueuePlaylist = false, // coupé par défaut tant que ce n'est pas fiable
                 nativeResume = p.getBoolean("fNativeResume", true),
                 nativeChain = p.getBoolean("fNativeChain", true),
                 favNative = p.getBoolean("fFavNative2", false),
@@ -631,9 +604,9 @@ object Features {
     fun simplified(f: Flags) = f.copy(
         simpleMode = true,
         songCards = false, cardPromo = false, cardBadges = false, instantPlaylist = false, playlistDoctor = false,
-        discover = false, growing = false, challenges = false, rewards = false, lyricsQuiz = false, eras = false,
+        discover = false, growing = false, challenges = false, rewards = false, eras = false,
         quotes = false, records = false, idCard = false, hiddenGem = false, timeCapsule = false, ratePrompt = false,
-        ratings = false, ratingsEverywhere = false, coverWall = false, trip = false, setlists = false, seasonal = false,
+        ratings = false, ratingsEverywhere = false, trip = false, setlists = false, seasonal = false,
         deviceProfiles = false, smartHome = false, chartsAgo = false, yearAgo = false, weeklyRecap = false,
         firstListen = false, compareMonths = false, heatmap = false, whereIsIt = false, deviceChip = false, bass = false,
         homeOrder = listOf("resume", "now", "foryou", "mix", "playlists", "recents"),
@@ -648,16 +621,16 @@ object Features {
     fun daily(f: Flags) = f.copy(
         simpleMode = false,
         // la lecture reste à Spotify
-        hushChain = false, smartShuffle = false, favNative = false, undoGhost = false, spotifyQueuePlaylist = false,
+        hushChain = false, smartShuffle = false, favNative = false, undoGhost = false, 
         djHush = false, unifiedLibrary = false, instantPlaylist = false, nativeResume = true, instantNext = true,
         // plus de gestes ou d'alertes qui agissent tout seuls
         handWave = false, earlyCutAlert = false,
         // rangé : Stats et Cartes en boutons dans la Biblio, accueil réduit à l'utile
-        threeTabs = true, musicMap = false, smartLists = false,
+        threeTabs = true, smartLists = false,
         homeOrder = listOf("tools", "resume", "now", "playlists", "mix", "recents"),
         // ce que tu utilises tous les jours
         bass = true, ratings = true, ratingsEverywhere = true, inlineLyrics = true, deviceProfiles = true,
-        folders = true, liveSearch = true, exactLaunch = true,
+        folders = true, liveSearch = true, 
     )
 
     /** Allume / coupe le mode simple. En le coupant, on retrouve exactement les réglages d'avant. */
@@ -783,7 +756,7 @@ object Features {
             ?.putBoolean("fYearAgo", f.yearAgo)?.putBoolean("fFirst", f.firstListen)?.putBoolean("fRecords", f.records)?.putBoolean("fIdCard", f.idCard)?.putBoolean("fNotes", f.notes)
             ?.putBoolean("fGem", f.hiddenGem)?.putBoolean("fDisco", f.discography)?.putBoolean("fFeats", f.feats)?.putBoolean("fWords", f.lyricWords)
             ?.putBoolean("fBass", f.bass)?.putBoolean("fSpatial", f.spatial)?.putBoolean("fTrip", f.trip)?.putString("fHomeOrder", f.homeOrder.joinToString(","))
-            ?.putBoolean("fWhatsNew", f.whatsNew)?.putBoolean("fWrappedYear", f.wrappedYear)?.putBoolean("fWeekly", f.weeklyRecap)?.putBoolean("fAlbums", f.albums)?.putBoolean("fExclude", f.statsExclude)?.putBoolean("fAmbient", f.ambient)?.putBoolean("fCredits", f.credits)?.putBoolean("fClip", f.clip)?.putBoolean("fConcerts", f.concerts)?.putBoolean("fCharts", f.chartsAgo)?.putBoolean("fAmoled", f.amoled)?.putBoolean("fLeft", f.leftHanded)?.putBoolean("fStatsWidget", f.statsWidget)?.putBoolean("fOneSong", f.oneSong)?.putBoolean("fSeasonal", f.seasonal)?.putString("fSeason", f.season)?.putBoolean("fSetlists", f.setlists)?.putBoolean("fSkips", f.skipDetect)?.putBoolean("fSmartShuffle3", f.smartShuffle)?.putBoolean("fLyricsQuiz", f.lyricsQuiz)?.putBoolean("fRewards", f.rewards)?.putInt("fTextScale", f.textScale)?.putBoolean("fLocalFade", f.localFade)?.putBoolean("fLocalNorm", f.localNormalize)?.putBoolean("fResumePl", f.resumePlaylist)?.putBoolean("fDupWarn", f.dupWarn)?.putBoolean("fLocalArt", f.autoLocalArt)?.putBoolean("fFolders", f.folders)?.putBoolean("fPlSort", f.playlistSort)?.putBoolean("fShareImg", f.shareImage)?.putBoolean("fAdaptive", f.adaptiveColor)?.putBoolean("fQsTile", f.qsTile)?.putBoolean("fHideSpotifyNotif", f.hideSpotifyNotif)?.putBoolean("fGapless", f.gapless)?.putBoolean("fFixVersions", f.fixVersions)?.putBoolean("fCapsule", f.timeCapsule)?.putBoolean("fRatings", f.ratings)?.putBoolean("fPlCovers", f.playlistCovers)?.putBoolean("fFocusAlbum", f.focusAlbum)?.putBoolean("fEdgePanel", f.edgePanel)?.putBoolean("fPlWidget", f.playlistWidget)?.putBoolean("fIconShortcuts", f.iconShortcuts)?.putBoolean("fWhereIsIt", f.whereIsIt)?.putBoolean("fDevProfiles", f.deviceProfiles)?.putBoolean("fRatingsAll", f.ratingsEverywhere)?.putBoolean("fRatePrompt", f.ratePrompt)?.putBoolean("fDiscover", f.discover)?.putBoolean("fVideoCovers", f.videoCovers)?.putBoolean("fSilentHandoff", f.silentHandoff)?.putBoolean("fLiveSearch", f.liveSearch)?.putBoolean("fCoverWall", f.coverWall)?.putBoolean("fSmoothChange", f.smoothChange)?.putBoolean("fDoubleTapLike", f.doubleTapLike)?.putBoolean("fUpcoming", f.upcoming)?.putBoolean("fPlDoctor", f.playlistDoctor)?.putBoolean("fGrowing", f.growing)?.putBoolean("fLiquidGlass", f.liquidGlass)?.putBoolean("fPlayerGestures", f.playerGestures)?.putBoolean("fSmartHome", f.smartHome)?.putBoolean("fGlassPanels", f.glassPanels)?.putBoolean("fCoverMorph", f.coverMorph)?.putBoolean("fDeviceChip", f.deviceChip)?.putBoolean("fSongCards", f.songCards)?.putBoolean("fCardPromo", f.cardPromo)?.putBoolean("fCardHolo", f.cardHolo)?.putBoolean("fCardSpecial", f.cardSpecial)?.putBoolean("fCardDanger", f.cardDanger)?.putBoolean("fCardBadges", f.cardBadges)?.putBoolean("fStatusPill", f.statusPill)?.putBoolean("fWavyBar", f.wavyBar)?.putBoolean("fQueueCovers", f.queueCovers)?.putBoolean("fInstantPl", f.instantPlaylist)?.putBoolean("fGlassPlayer", f.glassPlayer)?.putBoolean("fGlassTube", f.glassTube)?.putBoolean("fSearchReset", f.searchReset)?.putBoolean("fSimple", f.simpleMode)?.putBoolean("fCrisp", f.crispShapes)?.putBoolean("fThreeTabs", f.threeTabs)?.putBoolean("fUndo", f.undoBar)?.putBoolean("fEarlyCut", f.earlyCutAlert)?.putBoolean("fAutoUpdate", f.autoUpdate)?.putBoolean("fNoDup", f.noDuplicates)?.putBoolean("fInstantUi", f.instantUi)?.putBoolean("fHints", f.gestureHints)?.putBoolean("fHomeCache", f.homeCache)?.putBoolean("fClearStates", f.clearStates)?.putBoolean("fSetupCheck", f.setupCheck)?.putBoolean("fCleanup", f.playlistCleanup)?.putBoolean("fExactLaunch", f.exactLaunch)?.putBoolean("fFreshQueue", f.freshQueue)?.putBoolean("fSmartSearch", f.smartSearch)?.putBoolean("fCrashPrompt", f.crashPrompt)?.putBoolean("fDataSaver", f.dataSaver)?.putBoolean("fSafeBack", f.safeBack)?.putBoolean("fPreload", f.preloadPlaylists)?.putBoolean("fLightUi", f.lightUi)?.putBoolean("fHushChain3", f.hushChain)?.putBoolean("fGhostGuard", f.ghostGuard)?.putBoolean("fInlineLyrics", f.inlineLyrics)?.putBoolean("fCoverBg", f.coverBackground)?.putBoolean("fNightDim", f.nightDim)?.putBoolean("fIgnoreOrbite", f.ignoreOrbite)?.putBoolean("fAutoRetry", f.autoRetry)?.putBoolean("fPrefetchUpd", f.prefetchUpdate)?.putBoolean("fBatterySaver", f.batterySaver)?.putBoolean("fIconsB", f.modernIcons)?.putBoolean("fSoftBtn", f.softButtons)?.putBoolean("fPages", f.pageSheets)?.putBoolean("fDj", f.djHush)?.putBoolean("fUnified", f.unifiedLibrary)?.putBoolean("fDb", f.dbEngine)?.putString("fLook", f.look)?.putString("fFont", f.font)?.putString("fAppIcon", f.appIcon)?.putString("fWidget", f.widgetStyle)?.putBoolean("fLockPlayer", f.lockPlayer)?.putBoolean("fVoice", f.voiceControl)?.putBoolean("fHandsFree", f.handsFree)?.putBoolean("fOrbiteBridge", f.orbiteBridge)?.putBoolean("fLandscape", f.landscape)?.putBoolean("fInstantNext", f.instantNext)?.putBoolean("fHandWave", f.handWave)?.putBoolean("fArtistGuide", f.artistGuide)?.putBoolean("fMusicMap", f.musicMap)?.putBoolean("fSpotifyQueuePl2", f.spotifyQueuePlaylist)?.putBoolean("fNativeResume", f.nativeResume)?.putBoolean("fNativeChain", f.nativeChain)?.putBoolean("fFavNative2", f.favNative)?.putBoolean("fTabLabels", f.tabLabels)?.putString("fNavStyle", f.navStyle)?.putString("fService", f.service)?.putString("fMiniStyle", f.miniStyle)?.putBoolean("fUndoGhost2", f.undoGhost)?.putBoolean("fRefonte", f.refonte)?.putString("fBgColor", f.bgColor)?.putString("fPlayerBg", f.playerBg)?.putBoolean("fPlayCount", f.playCount)?.putBoolean("fOrbiteLyrics", f.orbiteLyrics)?.putBoolean("fSpeedVolume", f.speedVolume)?.putBoolean("fOfflineCache", f.offlineCache)?.putBoolean("fDiaMoment", f.diamondMoment)?.putBoolean("fDiaSync", f.diamondSync)?.putBoolean("fCoverStack", f.coverStack)?.putBoolean("fKaraoke", f.karaoke)?.putBoolean("fSoftPause", f.softPause)?.putBoolean("fSpeedTempo", f.speedTempo)?.putBoolean("fShrinkBars", f.shrinkBars)?.putBoolean("fPredBack", f.predictiveBack)?.putBoolean("fPullRefresh", f.pullRefresh)?.putBoolean("fMultiSelect", f.multiSelect)?.putBoolean("fNewestFirst", f.newestFirst)
+            ?.putBoolean("fWhatsNew", f.whatsNew)?.putBoolean("fWrappedYear", f.wrappedYear)?.putBoolean("fWeekly", f.weeklyRecap)?.putBoolean("fAlbums", f.albums)?.putBoolean("fExclude", f.statsExclude)?.putBoolean("fAmbient", f.ambient)?.putBoolean("fCredits", f.credits)?.putBoolean("fClip", f.clip)?.putBoolean("fConcerts", f.concerts)?.putBoolean("fCharts", f.chartsAgo)?.putBoolean("fAmoled", f.amoled)?.putBoolean("fLeft", f.leftHanded)?.putBoolean("fStatsWidget", f.statsWidget)?.putBoolean("fSeasonal", f.seasonal)?.putString("fSeason", f.season)?.putBoolean("fSetlists", f.setlists)?.putBoolean("fSkips", f.skipDetect)?.putBoolean("fSmartShuffle3", f.smartShuffle)?.putBoolean("fRewards", f.rewards)?.putInt("fTextScale", f.textScale)?.putBoolean("fLocalFade", f.localFade)?.putBoolean("fLocalNorm", f.localNormalize)?.putBoolean("fResumePl", f.resumePlaylist)?.putBoolean("fDupWarn", f.dupWarn)?.putBoolean("fLocalArt", f.autoLocalArt)?.putBoolean("fFolders", f.folders)?.putBoolean("fPlSort", f.playlistSort)?.putBoolean("fAdaptive", f.adaptiveColor)?.putBoolean("fQsTile", f.qsTile)?.putBoolean("fHideSpotifyNotif", f.hideSpotifyNotif)?.putBoolean("fFixVersions", f.fixVersions)?.putBoolean("fCapsule", f.timeCapsule)?.putBoolean("fRatings", f.ratings)?.putBoolean("fPlCovers", f.playlistCovers)?.putBoolean("fFocusAlbum", f.focusAlbum)?.putBoolean("fEdgePanel", f.edgePanel)?.putBoolean("fPlWidget", f.playlistWidget)?.putBoolean("fIconShortcuts", f.iconShortcuts)?.putBoolean("fWhereIsIt", f.whereIsIt)?.putBoolean("fDevProfiles", f.deviceProfiles)?.putBoolean("fRatingsAll", f.ratingsEverywhere)?.putBoolean("fRatePrompt", f.ratePrompt)?.putBoolean("fDiscover", f.discover)?.putBoolean("fVideoCovers", f.videoCovers)?.putBoolean("fSilentHandoff", f.silentHandoff)?.putBoolean("fLiveSearch", f.liveSearch)?.putBoolean("fSmoothChange", f.smoothChange)?.putBoolean("fDoubleTapLike", f.doubleTapLike)?.putBoolean("fUpcoming", f.upcoming)?.putBoolean("fPlDoctor", f.playlistDoctor)?.putBoolean("fGrowing", f.growing)?.putBoolean("fLiquidGlass", f.liquidGlass)?.putBoolean("fPlayerGestures", f.playerGestures)?.putBoolean("fSmartHome", f.smartHome)?.putBoolean("fGlassPanels", f.glassPanels)?.putBoolean("fCoverMorph", f.coverMorph)?.putBoolean("fDeviceChip", f.deviceChip)?.putBoolean("fSongCards", f.songCards)?.putBoolean("fCardPromo", f.cardPromo)?.putBoolean("fCardHolo", f.cardHolo)?.putBoolean("fCardSpecial", f.cardSpecial)?.putBoolean("fCardDanger", f.cardDanger)?.putBoolean("fCardBadges", f.cardBadges)?.putBoolean("fStatusPill", f.statusPill)?.putBoolean("fWavyBar", f.wavyBar)?.putBoolean("fQueueCovers", f.queueCovers)?.putBoolean("fInstantPl", f.instantPlaylist)?.putBoolean("fGlassPlayer", f.glassPlayer)?.putBoolean("fGlassTube", f.glassTube)?.putBoolean("fSearchReset", f.searchReset)?.putBoolean("fSimple", f.simpleMode)?.putBoolean("fCrisp", f.crispShapes)?.putBoolean("fThreeTabs", f.threeTabs)?.putBoolean("fUndo", f.undoBar)?.putBoolean("fEarlyCut", f.earlyCutAlert)?.putBoolean("fAutoUpdate", f.autoUpdate)?.putBoolean("fNoDup", f.noDuplicates)?.putBoolean("fInstantUi", f.instantUi)?.putBoolean("fHints", f.gestureHints)?.putBoolean("fHomeCache", f.homeCache)?.putBoolean("fClearStates", f.clearStates)?.putBoolean("fCleanup", f.playlistCleanup)?.putBoolean("fFreshQueue", f.freshQueue)?.putBoolean("fSmartSearch", f.smartSearch)?.putBoolean("fCrashPrompt", f.crashPrompt)?.putBoolean("fDataSaver", f.dataSaver)?.putBoolean("fSafeBack", f.safeBack)?.putBoolean("fPreload", f.preloadPlaylists)?.putBoolean("fLightUi", f.lightUi)?.putBoolean("fHushChain3", f.hushChain)?.putBoolean("fGhostGuard", f.ghostGuard)?.putBoolean("fInlineLyrics", f.inlineLyrics)?.putBoolean("fCoverBg", f.coverBackground)?.putBoolean("fNightDim", f.nightDim)?.putBoolean("fIgnoreOrbite", f.ignoreOrbite)?.putBoolean("fAutoRetry", f.autoRetry)?.putBoolean("fPrefetchUpd", f.prefetchUpdate)?.putBoolean("fBatterySaver", f.batterySaver)?.putBoolean("fIconsB", f.modernIcons)?.putBoolean("fSoftBtn", f.softButtons)?.putBoolean("fPages", f.pageSheets)?.putBoolean("fDj", f.djHush)?.putBoolean("fUnified", f.unifiedLibrary)?.putBoolean("fDb", f.dbEngine)?.putString("fLook", f.look)?.putString("fFont", f.font)?.putString("fAppIcon", f.appIcon)?.putString("fWidget", f.widgetStyle)?.putBoolean("fLockPlayer", f.lockPlayer)?.putBoolean("fVoice", f.voiceControl)?.putBoolean("fHandsFree", f.handsFree)?.putBoolean("fOrbiteBridge", f.orbiteBridge)?.putBoolean("fLandscape", f.landscape)?.putBoolean("fInstantNext", f.instantNext)?.putBoolean("fHandWave", f.handWave)?.putBoolean("fArtistGuide", f.artistGuide)?.putBoolean("fNativeResume", f.nativeResume)?.putBoolean("fNativeChain", f.nativeChain)?.putBoolean("fFavNative2", f.favNative)?.putBoolean("fTabLabels", f.tabLabels)?.putString("fNavStyle", f.navStyle)?.putString("fService", f.service)?.putString("fMiniStyle", f.miniStyle)?.putBoolean("fUndoGhost2", f.undoGhost)?.putBoolean("fRefonte", f.refonte)?.putString("fBgColor", f.bgColor)?.putString("fPlayerBg", f.playerBg)?.putBoolean("fPlayCount", f.playCount)?.putBoolean("fOrbiteLyrics", f.orbiteLyrics)?.putBoolean("fSpeedVolume", f.speedVolume)?.putBoolean("fOfflineCache", f.offlineCache)?.putBoolean("fDiaMoment", f.diamondMoment)?.putBoolean("fDiaSync", f.diamondSync)?.putBoolean("fCoverStack", f.coverStack)?.putBoolean("fKaraoke", f.karaoke)?.putBoolean("fSoftPause", f.softPause)?.putBoolean("fSpeedTempo", f.speedTempo)?.putBoolean("fShrinkBars", f.shrinkBars)?.putBoolean("fPredBack", f.predictiveBack)?.putBoolean("fPullRefresh", f.pullRefresh)?.putBoolean("fMultiSelect", f.multiSelect)?.putBoolean("fNewestFirst", f.newestFirst)
             ?.apply()
         if (old.squareWidget != f.squareWidget) appContext?.let { setSquareWidget(it, f.squareWidget) }
         if (old.playlistWidget != f.playlistWidget) appContext?.let { ctx ->

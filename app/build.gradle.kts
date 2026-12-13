@@ -19,7 +19,14 @@ android {
         val run = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
         versionCode = if (run != null) 100 + run else 10
         // nom lisible : 6.1, 6.2… (la refonte = Hush 6) ; le numéro de build reste dans versionCode
-        versionName = if (run != null && run > 145) "6.${run - 145}" else "6.0"
+        versionName = when {
+            run == null -> "7.0"
+            run >= 207 -> "7.${run - 207}" // Hush 7 : le grand ménage
+            run > 145 -> "6.${run - 145}"
+            else -> "6.0"
+        }
+        // Hush 7 : le téléphone de Theo est en arm64, inutile d'embarquer les 3 autres processeurs (-45 Mo)
+        ndk { abiFilters += listOf("arm64-v8a") }
 
         // Identifiant de l'appli Spotify, lu depuis local.properties (fichier local, jamais partagé)
         val local = Properties().apply {
@@ -49,6 +56,7 @@ android {
         debug {
             isDebuggable = false
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         release {

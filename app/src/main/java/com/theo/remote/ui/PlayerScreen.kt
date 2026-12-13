@@ -1318,22 +1318,6 @@ private fun GhostCard(art: android.graphics.Bitmap, radius: androidx.compose.ui.
     )
 }
 
-@Composable
-fun ToggleChip(label: String, on: Boolean, onClick: () -> Unit) {
-    val shape = RoundPill
-    val bg by animateColorAsState(if (on) Ok.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.08f), tween(220), label = "chipBg")
-    val dot by animateColorAsState(if (on) Ok else Txt3, tween(220), label = "chipDot")
-    Row(
-        Modifier.clip(shape).background(bg).bounceClick(onClick = onClick).padding(horizontal = 16.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(8.dp).clip(RoundPill).background(dot))
-        Spacer(Modifier.width(8.dp))
-        Text(label, color = Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-    }
-}
-
-
 /** 2 lignes de paroles sous la pochette ; on touche pour ouvrir les paroles en grand. */
 @Composable
 private fun LyricsPreview(s: Player.State, onOpen: () -> Unit, maxLines: Int = 2) {

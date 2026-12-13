@@ -323,60 +323,6 @@ private fun CarTopBar() {
     }
 }
 
-/** Pochette en relief, ombre aux couleurs du son ; elle rétrécit un peu quand c'est en pause. */
-@Composable
-private fun CarCover(s: Player.State, colors: CoverColors, modifier: Modifier) {
-    val playing = rememberSteadyPlaying(s.isPlaying)
-    val scale by animateFloatAsState(if (playing) 1f else 0.86f, tween(450), label = "carCoverScale")
-    val shape = Rounded(24)
-    Box(modifier.widthIn(max = 420.dp).aspectRatio(1f, matchHeightConstraintsFirst = true), contentAlignment = Alignment.Center) {
-        Crossfade(targetState = s.track?.art, animationSpec = tween(400), label = "carCover") { art ->
-            Cover(
-                bitmap = art,
-                radius = 24.dp,
-                modifier = Modifier
-                    .fillMaxSize(scale)
-                    .shadow(36.dp, shape, ambientColor = colors.a, spotColor = colors.a),
-            )
-        }
-    }
-}
-
-/** Titre + artiste à gauche, cœur à droite (comme Apple Music). */
-@Composable
-private fun CarInfo(s: Player.State, haptic: () -> Unit) {
-    val t = s.track
-    val likes by History.likes.collectAsState()
-    val liked = s.appLiked ?: (t != null && likes.contains(History.keyOf(t.title, t.artist)))
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        AnimatedContent(
-            targetState = (t?.title ?: "Rien en lecture") to (t?.artist ?: "Lance un son dans Spotify"),
-            transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(200)) },
-            label = "carTitle",
-            modifier = Modifier.weight(1f),
-        ) { (title, artist) ->
-            Column {
-                Text(title, color = Txt, fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(2.dp))
-                Text(artist, color = Color.White.copy(alpha = 0.66f), fontSize = 22.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        Spacer(Modifier.width(14.dp))
-        Box(
-            Modifier.size(62.dp).carGlass(PillShape) { glass(PillShape, fill = 0.16f) }.bounceClick(pressedScale = 0.88f) { haptic(); t?.let { toggleHeart(s, it) } },
-            contentAlignment = Alignment.Center,
-        ) {
-            CarGlassLayer(PillShape, 31.dp, 22.dp, 12.dp)
-            Icon(
-                if (liked) HI.Heart else HI.HeartOutline,
-                contentDescription = if (liked) "Retirer des favoris" else "J'aime",
-                tint = if (liked) Color(0xFFFF4D6D) else Txt,
-                modifier = Modifier.size(30.dp),
-            )
-        }
-    }
-}
-
 @Composable
 private fun CarProgress(s: Player.State) {
     val t = s.track
@@ -393,21 +339,6 @@ private fun CarProgress(s: Player.State) {
             Text(fmt(pos), color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
             Text("-" + fmt((dur - pos).coerceAtLeast(0)), color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp, fontWeight = FontWeight.Medium)
         }
-    }
-}
-
-/** Boutons nus façon Apple Music, mais avec de très grandes zones de toucher. */
-@Composable
-private fun CarControls(s: Player.State, haptic: () -> Unit, compact: Boolean) {
-    val side = if (compact) 92.dp else 108.dp
-    val main = if (compact) 120.dp else 140.dp
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-        CarIcon(HI.Prev, "Précédent", side, 0.66f) { haptic(); Player.previous() }
-        CarIcon(
-            if (rememberSteadyPlaying(s.isPlaying)) HI.Pause else HI.Play,
-            "Lecture / pause", main, 0.78f,
-        ) { haptic(); Player.playPause() }
-        CarIcon(HI.Next, "Suivant", side, 0.66f) { haptic(); Player.next() }
     }
 }
 

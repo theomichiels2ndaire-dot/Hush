@@ -476,30 +476,6 @@ fun SearchScreen(s: Player.State) {
     }
 }
 
-/** Un son de ton historique, dans les résultats. */
-@Composable
-private fun HeardRow(e: History.Entry, modifier: Modifier = Modifier) {
-    Row(
-        modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .bounceClick(onLongClick = { TrackMenu.open(TrackMenu.Target(e.title, e.artist, e.coverUrl ?: e.artPath?.let { java.io.File(it) }, album = e.album)) }) {
-                Player.playTitle(e.title, e.artist)
-            }
-            .padding(horizontal = 6.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Cover(model = e.coverUrl ?: e.artPath?.let { java.io.File(it) }, radius = 10.dp, modifier = Modifier.size(50.dp))
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(e.title, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(2.dp))
-            Text(e.artist, color = Txt2, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        if (e.plays.size > 1) Text("${e.plays.size} écoutes", color = Txt2, fontSize = 12.sp)
-    }
-}
-
 @Composable
 private fun SearchLabel(text: String) {
     Text(text, color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
@@ -564,37 +540,6 @@ private fun SearchField(value: String, onChange: (String) -> Unit, onSearch: () 
             ) {
                 Icon(HI.Close, contentDescription = "Effacer", tint = Txt, modifier = Modifier.size(16.dp))
             }
-        }
-    }
-}
-
-@Composable
-private fun BestResult(r: MusicApi.Result, playing: Boolean, onClick: () -> Unit) {
-    val shape = Rounded(24)
-    Row(
-        Modifier.fillMaxWidth().shadow(16.dp, shape).clip(shape)
-            .background(flatOr(listOf(androidx.compose.ui.graphics.lerp(Ok, Color.Black, 0.45f).copy(alpha = 0.85f), Color.White.copy(alpha = 0.05f))))
-            .glare().glass(shape, fill = 0.04f, edge = 0.18f)
-            .bounceClick(pressedScale = 0.98f, onClick = onClick).padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(84.dp).shadow(14.dp, Rounded(16)).clip(Rounded(16))) {
-            Cover(model = r.coverUrl, radius = 16.dp, modifier = Modifier.fillMaxSize().glare())
-            if (playing) PlayingOverlay(true, Modifier.fillMaxSize())
-        }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(r.fullTitle, color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 24.sp)
-            Spacer(Modifier.height(2.dp))
-            Text("Titre · ${r.artistLine}", color = Txt.copy(alpha = 0.75f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        AddToQueueButton(r)
-        Spacer(Modifier.width(2.dp))
-        Box(
-            Modifier.size(50.dp).shadow(10.dp, PillShape).clip(PillShape).background(Txt),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(HI.Play, contentDescription = "Lire", tint = Ink, modifier = Modifier.size(28.dp))
         }
     }
 }

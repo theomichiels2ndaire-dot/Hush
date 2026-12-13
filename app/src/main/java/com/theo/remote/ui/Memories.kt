@@ -118,24 +118,6 @@ fun FirstListenLine(title: String, artist: String, modifier: Modifier = Modifier
     ts?.let { Text("Première écoute : ${fmtDate(it)}", color = Txt3, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = modifier) }
 }
 
-/** « Tu l'as découvert le … » sur la page d'un artiste. */
-@Composable
-fun ArtistDiscoveredLine(name: String) {
-    val f by com.theo.remote.Features.flags.collectAsState()
-    if (!f.firstListen) return
-    val ts by produceState<Long?>(null, name) { value = FirstListen.artist(name) }
-    ts?.let {
-        val days = ((System.currentTimeMillis() - it) / DAY).toInt()
-        val ago = when {
-            days < 1 -> "aujourd'hui"
-            days < 31 -> "il y a $days jour${if (days > 1) "s" else ""}"
-            days < 365 -> "il y a ${days / 30} mois"
-            else -> "il y a ${days / 365} an${if (days >= 730) "s" else ""}"
-        }
-        Text("Découvert le ${fmtDate(it)} · $ago", color = Txt2, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-    }
-}
-
 // =====================================================================================
 // Notes sur un son
 // =====================================================================================
