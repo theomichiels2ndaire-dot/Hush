@@ -1334,7 +1334,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
         GlassCircle(HI.Down, "Fermer la playlist", backdrop = plGlass) { onBack() }
         // en descendant : le nom de la playlist et un petit bouton lecture restent en haut
         Box(Modifier.weight(1f).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-            AnimatedVisibility(
+            androidx.compose.animation.AnimatedVisibility(
                 visible = flags.stickyPlay && scrolledPast && !editing,
                 enter = fadeIn(tween(160)) + androidx.compose.animation.scaleIn(tween(200), initialScale = 0.85f),
                 exit = fadeOut(tween(120)) + androidx.compose.animation.scaleOut(tween(150), targetScale = 0.85f),
