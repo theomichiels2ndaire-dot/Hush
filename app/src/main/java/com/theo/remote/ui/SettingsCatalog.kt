@@ -59,6 +59,7 @@ object SettingsCatalog {
 
     val themes: List<Theme> = listOf(
         Theme("Lecture", "Ce qui se passe quand tu lances, passes ou mets en pause", listOf(
+            O("DJ qui parle", "Entre deux sons, une voix annonce ce qui arrive, comme à la radio. La musique baisse le temps de la phrase", { it.djVoice }, { f, v -> f.copy(djVoice = v) }),
             O("Ouvrir Spotify avec Hush", "Si Spotify est fermé, Hush le lance en arrière-plan à l'ouverture", { it.autoOpenSpotify }, { f, v -> f.copy(autoOpenSpotify = v) }),
             O("Reprendre où j'en étais", "Sur l'accueil : relancer ton dernier son au bon moment", { it.resumeLast }, { f, v -> f.copy(resumeLast = v) }),
             O("Suivant instantané", "Dès l'appui sur suivant, le prochain son s'affiche (titre, pochette) sans attendre que Spotify l'ait chargé", { it.instantNext }, { f, v -> f.copy(instantNext = v) }),

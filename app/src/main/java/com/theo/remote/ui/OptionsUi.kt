@@ -476,6 +476,7 @@ fun ThemeOptions(theme: SettingsCatalog.Theme) {
             when {
                 o.title == "Thèmes de saison" && f.seasonal -> SeasonChips()
                 o.title == "Rappel d'écoute" && f.reminder -> ReminderHours()
+                o.title == "DJ qui parle" && f.djVoice -> DjVoiceSettings()
             }
         }
         if (theme.title == "Stats") GoalChips()
@@ -538,4 +539,17 @@ fun FollowedList() {
             }
         }
     }
+}
+
+/** Le DJ qui parle : tous les combien de sons, et un exemple à écouter. */
+@Composable
+private fun DjVoiceSettings() {
+    val f by Features.flags.collectAsState()
+    val ctx = LocalContext.current
+    val every = listOf(1 to "Chaque son", 3 to "Tous les 3", 5 to "Tous les 5")
+    Chips(every.map { it.second to (f.djVoiceEvery == it.first) }) { Features.set(Features.flags.value.copy(djVoiceEvery = every[it].first)) }
+    Text(
+        "Écouter un exemple", color = Ok, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+        modifier = Modifier.clip(RoundedCornerShape(8.dp)).bounceClick(pressedScale = 0.95f) { com.theo.remote.DjVoice.preview(ctx) }.padding(vertical = 6.dp),
+    )
 }

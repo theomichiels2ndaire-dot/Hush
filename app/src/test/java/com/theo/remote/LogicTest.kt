@@ -35,4 +35,10 @@ class LogicTest {
         assert(addedAgo(now - 3 * 86_400_000L, now) == "ajouté il y a 3 j")
         assert(addedAgo(now - 21 * 86_400_000L, now) == "ajouté il y a 3 sem")
     }
+
+    @Test fun djVoiceLine() {
+        assert(DjVoice.cleanTitle("Mobali (feat. Damso)") == "Mobali")
+        assert(DjVoice.cleanTitle("Comme d'hab - Remastered 2020") == "Comme d'hab")
+        assert(DjVoice.line("...DE BATARD (feat. Wit.)", "Laylow, Wit.", 0) == "Ensuite, Laylow, avec ...DE BATARD.")
+    }
 }
