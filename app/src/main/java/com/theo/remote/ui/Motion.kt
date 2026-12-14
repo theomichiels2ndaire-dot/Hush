@@ -402,8 +402,9 @@ private class GlassEffect {
         w = width
         h = height
         val blur = android.graphics.RenderEffect.createBlurEffect(blurPx, blurPx, android.graphics.Shader.TileMode.CLAMP)
-        val effect = if (android.os.Build.VERSION.SDK_INT >= 33 && lensPx > 0.5f) {
-            val shader = android.graphics.RuntimeShader(LENS_SHADER)
+        val lensShader = if (android.os.Build.VERSION.SDK_INT >= 33 && lensPx > 0.5f) runCatching { android.graphics.RuntimeShader(LENS_SHADER) }.getOrNull() else null
+        val effect = if (android.os.Build.VERSION.SDK_INT >= 33 && lensShader != null) {
+            val shader = lensShader
             shader.setFloatUniform("size", width, height)
             shader.setFloatUniform("radius", cornerPx.coerceAtMost(minOf(width, height) / 2f))
             shader.setFloatUniform("strength", lensPx)
@@ -454,8 +455,11 @@ half4 main(float2 p) {
     float2 off = -n * bend * refraction;
     half4 mid = content.eval(base + off);
     half4 col = mid;
-    col.r = content.eval(base + off * (1.0 + chroma)).r;
-    col.b = content.eval(base + off * (1.0 - chroma)).b;
+    // (deux étapes : certaines versions d'Android refusent « .eval(...).r » d'un seul coup)
+    half4 cr = content.eval(base + off * (1.0 + chroma));
+    half4 cb = content.eval(base + off * (1.0 - chroma));
+    col.r = cr.r;
+    col.b = cb.b;
     // un peu plus de couleur et de lumière, comme à travers une vraie vitre
     half lum = dot(col.rgb, half3(0.299, 0.587, 0.114));
     col.rgb = mix(half3(lum), col.rgb, half(1.22));
@@ -487,7 +491,10 @@ private class LiquidEffect {
         val now = floatArrayOf(width, height, cornerPx, blurPx, depthPx, refractionPx, chroma, zoom, spec)
         if (cached != null && now.contentEquals(last)) return cached
         now.copyInto(last)
-        val sh = (shader as? android.graphics.RuntimeShader) ?: android.graphics.RuntimeShader(LIQUID_SHADER).also { shader = it }
+        // si le téléphone refuse l'effet, pas de plantage : le verre redevient un simple flou
+        val sh = (shader as? android.graphics.RuntimeShader)
+            ?: runCatching { android.graphics.RuntimeShader(LIQUID_SHADER) }.getOrNull()?.also { shader = it }
+            ?: return null
         sh.setFloatUniform("size", width, height)
         sh.setFloatUniform("radius", cornerPx)
         sh.setFloatUniform("depth", depthPx.coerceAtLeast(1f))
