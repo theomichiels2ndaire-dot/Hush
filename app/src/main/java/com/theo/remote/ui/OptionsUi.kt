@@ -548,6 +548,18 @@ private fun DjVoiceSettings() {
     val ctx = LocalContext.current
     val every = listOf(1 to "Chaque son", 3 to "Tous les 3", 5 to "Tous les 5")
     Chips(every.map { it.second to (f.djVoiceEvery == it.first) }) { Features.set(Features.flags.value.copy(djVoiceEvery = every[it].first)) }
+    // la voix : les plus naturelles d'abord (voix neuronales de Google), touche pour l'entendre
+    var ready by remember { mutableStateOf(com.theo.remote.DjVoice.isReady) }
+    LaunchedEffect(Unit) { com.theo.remote.DjVoice.warm(ctx); kotlinx.coroutines.delay(1500); ready = com.theo.remote.DjVoice.isReady }
+    val voices = remember(ready) { if (ready) com.theo.remote.DjVoice.voices().take(8) else emptyList() }
+    if (voices.isNotEmpty()) {
+        Text("Voix", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        val current = f.djVoiceName.ifEmpty { voices.first().name }
+        Chips(voices.mapIndexed { i, v -> ("Voix ${'A' + i}" + if (v.isNetworkConnectionRequired) " · naturelle" else "") to (v.name == current) }) {
+            com.theo.remote.DjVoice.pick(ctx, voices[it].name)
+        }
+        Text("Les voix « naturelles » sont les plus humaines, il faut internet. Sans réseau, Hush prend une voix du téléphone.", color = Txt3, fontSize = 12.sp, lineHeight = 16.sp)
+    }
     Text(
         "Écouter un exemple", color = Ok, fontSize = 14.sp, fontWeight = FontWeight.Bold,
         modifier = Modifier.clip(RoundedCornerShape(8.dp)).bounceClick(pressedScale = 0.95f) { com.theo.remote.DjVoice.preview(ctx) }.padding(vertical = 6.dp),

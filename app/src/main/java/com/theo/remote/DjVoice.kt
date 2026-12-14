@@ -29,11 +29,14 @@ object DjVoice {
     private fun init(ctx: Context) {
         if (tts != null) return
         app = ctx.applicationContext
-        tts = TextToSpeech(app) { status ->
+        // le moteur de Google a des voix neuronales très naturelles (gratuites) ; sinon celui du téléphone
+        val google = runCatching { app!!.packageManager.getPackageInfo(GOOGLE_TTS, 0); true }.getOrDefault(false)
+        val listener = TextToSpeech.OnInitListener { status ->
             ready = status == TextToSpeech.SUCCESS
             if (ready) {
                 tts?.language = Locale.FRANCE
-                tts?.setSpeechRate(1.02f)
+                applyVoice()
+                tts?.setSpeechRate(1.0f)
                 tts?.setAudioAttributes(
                     AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
@@ -47,7 +50,50 @@ object DjVoice {
                 })
             }
         }
+        tts = if (google) TextToSpeech(app, listener, GOOGLE_TTS) else TextToSpeech(app, listener)
     }
+
+    private const val GOOGLE_TTS = "com.google.android.tts"
+
+    /**
+     * Les voix françaises, de la plus naturelle à la moins naturelle :
+     * d'abord les voix « réseau » de Google (neuronales, quasi humaines, il faut internet),
+     * puis les voix de très bonne qualité installées sur le téléphone.
+     */
+    fun voices(): List<android.speech.tts.Voice> {
+        val all = runCatching { tts?.voices }.getOrNull().orEmpty()
+        return all
+            .filter { it.locale.language == "fr" && it.locale.country.let { c -> c.isEmpty() || c == "FR" } }
+            .filter { !it.features.orEmpty().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) }
+            .sortedWith(
+                compareByDescending<android.speech.tts.Voice> { it.isNetworkConnectionRequired }
+                    .thenByDescending { it.quality }
+                    .thenBy { it.name }
+            )
+    }
+
+    private fun applyVoice() {
+        val list = voices()
+        val wanted = Features.flags.value.djVoiceName
+        val online = app?.getSystemService(android.net.ConnectivityManager::class.java)?.activeNetwork != null
+        val v = list.firstOrNull { it.name == wanted }
+            ?: list.firstOrNull { online || !it.isNetworkConnectionRequired }
+        if (v != null) runCatching { tts?.voice = v }
+    }
+
+    /** Choisir une voix (et l'entendre tout de suite). */
+    fun pick(ctx: Context, name: String) {
+        Features.set(Features.flags.value.copy(djVoiceName = name))
+        init(ctx)
+        applyVoice()
+        preview(ctx)
+    }
+
+    /** Prépare la voix sans parler (pour la liste des Réglages). */
+    fun warm(ctx: Context) = init(ctx)
+
+    /** Prêt (pour afficher la liste des voix dans les Réglages). */
+    val isReady: Boolean get() = ready
 
     /** Appelé quand le son change. On attend un peu : si tu zappes vite, on ne dit rien. */
     fun onTrack(ctx: Context, title: String, artist: String) {
@@ -77,10 +123,10 @@ object DjVoice {
         return when (pick) {
             0 -> "Ensuite, $a, avec $t."
             1 -> "Voici $t, de $a."
-            2 -> "On continue avec $a. $t."
+            2 -> "On continue avec $a… $t."
             3 -> "$t, par $a."
-            4 -> "Place à $a. $t."
-            else -> "Tout de suite, $t, de $a."
+            4 -> "Allez, place à $a. $t."
+            else -> "Et maintenant… $t, de $a."
         }
     }
 
@@ -105,6 +151,7 @@ object DjVoice {
             focus = req
             runCatching { am.requestAudioFocus(req) }
         }
+        applyVoice()
         t.speak(text, TextToSpeech.QUEUE_FLUSH, Bundle(), "hush-dj")
         // filet de sécurité : la musique remonte quoi qu'il arrive
         main.postDelayed({ release() }, 8_000)
@@ -120,6 +167,6 @@ object DjVoice {
     fun preview(ctx: Context) {
         init(ctx)
         val t = Player.state.value.track
-        main.postDelayed({ say(if (t != null) line(t.title, t.artist) else "Salut Theo. Ensuite, un bon son.") }, if (ready) 0 else 900)
+        main.postDelayed({ applyVoice(); say(if (t != null) line(t.title, t.artist) else "Salut Theo. Allez, on enchaîne avec un bon son.") }, if (ready) 0 else 900)
     }
 }

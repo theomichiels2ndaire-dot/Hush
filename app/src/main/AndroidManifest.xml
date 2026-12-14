@@ -32,6 +32,11 @@
         <package android:name="com.spotify.music" />
         <!-- 4.0 : Hush + Orbite -->
         <package android:name="com.theo.orbite" />
+        <!-- DJ qui parle : sans ça, Android 11+ cache les moteurs de synthèse vocale et la voix reste muette -->
+        <package android:name="com.google.android.tts" />
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
     </queries>
 
     <application
