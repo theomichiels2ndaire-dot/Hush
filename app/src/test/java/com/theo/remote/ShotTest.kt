@@ -97,4 +97,33 @@ class ShotTest {
     @Test fun lyrics() = shot("lyrics") { com.theo.remote.ui.LyricsScreen(demo) {} }
     @Test fun stats() = shot("stats") { com.theo.remote.ui.StatsScreen() }
     @Test fun playlist() = shot("playlist") { com.theo.remote.ui.PlaylistScreen(MusicApi.Playlist("demo", "mood.", 521, null), demo) {} }
+
+    /** Aperçu du widget « Liquide » : fond flou + gouttes de verre, dessinés comme sur le téléphone. */
+    @Test fun widgetLiquide() {
+        // une fausse pochette bien colorée
+        val art = android.graphics.Bitmap.createBitmap(300, 300, android.graphics.Bitmap.Config.ARGB_8888)
+        val ac = android.graphics.Canvas(art)
+        val pp = android.graphics.Paint()
+        pp.shader = android.graphics.LinearGradient(0f, 0f, 300f, 300f, intArrayOf(0xFF1B5E20.toInt(), 0xFF0D47A1.toInt(), 0xFFE65100.toInt()), null, android.graphics.Shader.TileMode.CLAMP)
+        ac.drawRect(0f, 0f, 300f, 300f, pp)
+        pp.shader = null; pp.color = 0xFFFFEB3B.toInt(); ac.drawCircle(200f, 90f, 60f, pp)
+        val bg = com.theo.remote.LiquidWidgetArt.background(art)
+        val out = android.graphics.Bitmap.createBitmap(1200, 600, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(out)
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG)
+        c.drawBitmap(bg, null, android.graphics.RectF(0f, 0f, 1200f, 600f), p)
+        c.drawBitmap(com.theo.remote.LiquidWidgetArt.rim(), null, android.graphics.RectF(0f, 0f, 1200f, 600f), p)
+        c.drawBitmap(art, null, android.graphics.RectF(40f, 40f, 260f, 260f), p)
+        p.color = 0xFFFFFFFF.toInt(); p.textSize = 46f; p.isFakeBoldText = true
+        c.drawText("...DE BATARD", 290f, 130f, p)
+        p.isFakeBoldText = false; p.color = 0xB8FFFFFF.toInt(); p.textSize = 36f
+        c.drawText("Laylow, Wit.", 290f, 185f, p)
+        val d = 130f
+        listOf(80f to false, 380f to false, 535f to true, 760f to false).forEach { (x, milky) ->
+            val size = if (milky) d * 1.18f else d
+            c.drawBitmap(com.theo.remote.LiquidWidgetArt.drop(milky), null, android.graphics.RectF(x, 560f - size, x + size, 560f), p)
+        }
+        java.io.File("build/shots").mkdirs()
+        java.io.FileOutputStream("build/shots/widget_liquide.png").use { out.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
 }

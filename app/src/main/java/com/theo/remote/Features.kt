@@ -270,6 +270,11 @@ object Features {
             runCatching { copyF(p, context.applicationContext.getSharedPreferences("hush_before5", Context.MODE_PRIVATE), clear = true) }
             runCatching { setProfile(Profile.Quotidien) }
         }
+        // 7.x : widget « Liquide » façon Orbite (pochette floutée, boutons en verre liquide), une seule fois
+        if (!p.getBoolean("migWidgetLiquide", false)) {
+            p.edit().putBoolean("migWidgetLiquide", true).putBoolean("migRefonte7", true).apply()
+            runCatching { set(_flags.value.copy(widgetStyle = "liquide")) }
+        }
         // 6.1 : widget en verre dépoli, une seule fois
         if (!p.getBoolean("migRefonte7", false)) {
             p.edit().putBoolean("migRefonte7", true).apply()

@@ -76,7 +76,10 @@ class HushWidget : GlanceAppWidget() {
             val accent = remember(art) { accentOf(art) }
             val backdrop = remember(art, style) { backdrop(art, style, accent) }
             val liked = s.track?.let { t -> s.appLiked ?: likes.let { History.isLiked(t.title, t.artist) } } ?: false
-            Content(s.track?.title, s.track?.artist, s.isPlaying, liked, cover, backdrop, light, accent)
+            if (style == "liquide") {
+                val bg = remember(art) { LiquidWidgetArt.background(art) }
+                Liquid(s.track?.title, s.track?.artist, s.isPlaying, liked, cover, bg, accent)
+            } else Content(s.track?.title, s.track?.artist, s.isPlaying, liked, cover, backdrop, light, accent)
         }
     }
 
@@ -120,6 +123,59 @@ class HushWidget : GlanceAppWidget() {
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * Style « Liquide » (façon Orbite) : la pochette très floutée remplit tout le widget,
+     * et les boutons sont des gouttes de verre liquide posées dessus.
+     */
+    @Composable
+    private fun Liquid(title: String?, artist: String?, playing: Boolean, liked: Boolean, cover: Bitmap?, bg: Bitmap, accent: Int) {
+        val size = LocalSize.current
+        val wide = size.width >= 250.dp
+        val tall = size.height >= 160.dp
+        val ink = Color(0xFFFFFFFF)
+        val sub = Color.White.copy(alpha = 0.72f)
+        Box(GlanceModifier.fillMaxSize().cornerRadius(30.dp).clickable(actionStartActivity<MainActivity>())) {
+            Image(ImageProvider(bg), null, GlanceModifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Image(ImageProvider(LiquidWidgetArt.rim()), null, GlanceModifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+            Column(GlanceModifier.fillMaxSize().padding(if (tall) 16.dp else 12.dp)) {
+                Row(GlanceModifier.fillMaxWidth().defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
+                    val c = if (tall) 84.dp else if (wide) 64.dp else 52.dp
+                    Box(GlanceModifier.size(c).cornerRadius(16.dp).background(Color.White.copy(alpha = 0.18f)).padding(1.dp)) {
+                        if (cover != null) Image(ImageProvider(cover), null, GlanceModifier.fillMaxSize().cornerRadius(15.dp), contentScale = ContentScale.Crop)
+                        else Image(ImageProvider(R.drawable.ic_launcher_fg), null, GlanceModifier.fillMaxSize())
+                    }
+                    Spacer(GlanceModifier.width(12.dp))
+                    Column(GlanceModifier.defaultWeight()) {
+                        Text(title ?: "Hush", maxLines = if (tall) 2 else 1, style = TextStyle(color = ColorProvider(ink), fontSize = if (tall) 18.sp else 15.sp, fontWeight = FontWeight.Bold))
+                        Text(artist ?: "Lance un son", maxLines = 1, style = TextStyle(color = ColorProvider(sub), fontSize = if (tall) 14.sp else 12.sp))
+                    }
+                }
+                Spacer(GlanceModifier.height(if (tall) 12.dp else 8.dp))
+                val b = if (tall) 50.dp else 40.dp
+                Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    if (wide && title != null) {
+                        GlassTap(R.drawable.ic_w_heart, actionRunCallback<LikeAction>(), if (liked) Color(accent) else ink, b, false)
+                        Spacer(GlanceModifier.defaultWeight())
+                    }
+                    GlassTap(R.drawable.ic_w_prev, actionRunCallback<PrevAction>(), ink, b, false)
+                    Spacer(GlanceModifier.defaultWeight())
+                    GlassTap(if (playing) R.drawable.ic_w_pause else R.drawable.ic_w_play, actionRunCallback<PlayPauseAction>(), Color(0xFF0B0B0F), b * 1.18f, true)
+                    Spacer(GlanceModifier.defaultWeight())
+                    GlassTap(R.drawable.ic_w_next, actionRunCallback<NextAction>(), ink, b, false)
+                }
+            }
+        }
+    }
+
+    /** Une goutte de verre liquide (lecture : verre « lait » blanc), avec son icône. */
+    @Composable
+    private fun GlassTap(icon: Int, action: androidx.glance.action.Action, tint: Color, d: androidx.compose.ui.unit.Dp, milky: Boolean) {
+        Box(GlanceModifier.size(d).clickable(action), contentAlignment = Alignment.Center) {
+            Image(ImageProvider(LiquidWidgetArt.drop(milky)), null, GlanceModifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            Image(ImageProvider(icon), null, GlanceModifier.size(d * 0.46f), colorFilter = ColorFilter.tint(ColorProvider(tint)))
         }
     }
 
