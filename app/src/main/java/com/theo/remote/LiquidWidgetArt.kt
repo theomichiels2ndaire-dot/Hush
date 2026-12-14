@@ -73,7 +73,7 @@ internal object LiquidWidgetArt {
         c.drawCircle(cx, cy + 6f, r + 6f, p)
         // le corps : verre transparent légèrement blanc, ou « lait » pour le bouton lecture
         p.shader = if (milky)
-            RadialGradient(cx - r * 0.3f, cy - r * 0.4f, r * 1.6f, intArrayOf(0xFFFFFFFF.toInt(), 0xF2F1F1F5.toInt(), 0xE6D9D9E2.toInt()), floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
+            RadialGradient(cx - r * 0.3f, cy - r * 0.4f, r * 1.6f, intArrayOf(0xFFFFFFFF.toInt(), 0xFFF7F7FA.toInt(), 0xFFE6E6EE.toInt()), floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
         else
             RadialGradient(cx - r * 0.3f, cy - r * 0.4f, r * 1.5f, intArrayOf(0x4DFFFFFF, 0x1FFFFFFF, 0x2EFFFFFF), floatArrayOf(0f, 0.65f, 1f), Shader.TileMode.CLAMP)
         c.drawCircle(cx, cy, r, p)
