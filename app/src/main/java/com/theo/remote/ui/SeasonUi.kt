@@ -160,7 +160,8 @@ private fun SeasonParticles(kind: Season.Kind, particles: List<FloatArray>, wPx:
 }
 
 /** Petit emoji à côté du « Bonsoir, Theo ». */
-fun seasonGreeting(): String = Season.current()?.let { " " + it.greet }.orEmpty()
+// look Studio : pas d'emoji à côté du bonjour (ça faisait « appli générée »)
+fun seasonGreeting(): String = if (studioOn) "" else Season.current()?.let { " " + it.greet }.orEmpty()
 
 // =====================================================================================
 // Sons souvent passés
