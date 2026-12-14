@@ -131,8 +131,21 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 
+// captures d'écran : Android simulé téléchargé par Gradle (fiable, en cache) au lieu de Robolectric (souvent en échec)
+val robolectricJars: Configuration by configurations.creating
+dependencies { robolectricJars("org.robolectric:android-all-instrumented:14-robolectric-10818077-i6") }
+val copyRobolectric by tasks.registering(Copy::class) {
+    from(robolectricJars)
+    into(layout.buildDirectory.dir("robolectric"))
+}
+
 // captures d'écran : toujours enregistrées pendant les tests
 tasks.withType<Test>().configureEach {
+    if (project.hasProperty("shots")) {
+        dependsOn(copyRobolectric)
+        systemProperty("robolectric.offline", "true")
+        systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric").get().asFile.absolutePath)
+    }
     systemProperty("roborazzi.test.record", "true")
     testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL; events("failed") }
     // les captures ne bloquent jamais une version : elles tournent à part (-Pshots)
