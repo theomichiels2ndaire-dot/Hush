@@ -282,7 +282,7 @@ fun RemoteApp() {
             AnimatedVisibility(
                 visible = openPlaylist != null,
                 // pochette qui s'envole depuis la grille : la page apparaît en fondu ; sinon elle monte
-                enter = if (com.theo.remote.Features.flags.value.coverMorph && PlaylistAnchor.has(openPlaylist?.id)) fadeIn(tween(240))
+                enter = if (com.theo.remote.Features.flags.collectAsState().value.coverMorph && PlaylistAnchor.has(openPlaylist?.id)) fadeIn(tween(240))
                 else slideInVertically(spring(dampingRatio = 0.86f, stiffness = 440f)) { it } + fadeIn(tween(180)),
                 exit = slideOutVertically(tween(260)) { it } + fadeOut(tween(220)),
             ) {
@@ -684,19 +684,19 @@ private fun MiniPlayer(s: Player.State, backdrop: Backdrop, compact: Boolean = f
                 .matchParentSize()
                 .then(
                     // verre dépoli (refonte) : le flou dessous, assombri, puis un voile clair
-                    if (com.theo.remote.Features.flags.value.miniStyle == "givre")
+                    if (com.theo.remote.Features.flags.collectAsState().value.miniStyle == "givre")
                         Modifier.background(Color.Black.copy(alpha = 0.30f)).background(Color.White.copy(alpha = 0.12f))
                     // mini-lecteur noir (Personnaliser)
-                    else if (com.theo.remote.Features.flags.value.miniStyle == "noir")
+                    else if (com.theo.remote.Features.flags.collectAsState().value.miniStyle == "noir")
                         Modifier.background(Color(0xFF101114)).border(1.dp, Color.White.copy(alpha = 0.08f), shape)
                     // mini-lecteur en verre clair, sans couleur
-                    else if (com.theo.remote.Features.flags.value.miniStyle == "verre")
+                    else if (com.theo.remote.Features.flags.collectAsState().value.miniStyle == "verre")
                         Modifier.background(Color.White.copy(alpha = 0.06f)).glass(shape, fill = 0.06f, edge = 0.18f)
-                    else if (com.theo.remote.Features.flags.value.flatStyle)
+                    else if (com.theo.remote.Features.flags.collectAsState().value.flatStyle)
                         // style Pochette : la couleur du son en aplat
                         Modifier.background(androidx.compose.ui.graphics.lerp(tintA, Color.Black, 0.32f))
                     // verre liquide : juste une touche de couleur, le verre reste clair
-                    else if (com.theo.remote.Features.flags.value.liquidGlass && !com.theo.remote.Features.flags.value.eco && android.os.Build.VERSION.SDK_INT >= 33) Modifier
+                    else if (com.theo.remote.Features.flags.collectAsState().value.liquidGlass && !com.theo.remote.Features.flags.collectAsState().value.eco && android.os.Build.VERSION.SDK_INT >= 33) Modifier
                         .background(Brush.linearGradient(listOf(tintA.copy(alpha = 0.16f), tintB.copy(alpha = 0.22f))))
                         .background(Color.Black.copy(alpha = 0.10f))
                     else Modifier
@@ -932,7 +932,7 @@ private fun BottomNav(tab: Tab, backdrop: Backdrop, onLong: (Tab) -> Unit = {}, 
                             .bounceClick(pressedScale = 0.85f, onLongClick = { onLong(t) }) { if (t != tab) haptic(); onTab(t) },
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (com.theo.remote.Features.flags.value.tabLabels) {
+                        if (com.theo.remote.Features.flags.collectAsState().value.tabLabels) {
                             // noms sous les icônes (Personnaliser)
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Icon(iconLabel.first, contentDescription = null, tint = c, modifier = Modifier.size(23.dp).graphicsLayer { scaleX = sc; scaleY = sc })
@@ -1013,7 +1013,7 @@ private fun BubbleNav(
             // la barre : verre sombre, sans liseré
             BackdropBlur(backdrop, shape, cornerRadius = barH / 2, modifier = Modifier.matchParentSize())
             Box(
-                if (com.theo.remote.Features.flags.value.refonte)
+                if (com.theo.remote.Features.flags.collectAsState().value.refonte)
                     // verre dépoli : le flou dessous, assombri, puis un voile clair (pas de liseré)
                     Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.30f)).background(Color.White.copy(alpha = 0.12f))
                 else Modifier.matchParentSize().background(Color(0xFF15161A).copy(alpha = 0.72f)),

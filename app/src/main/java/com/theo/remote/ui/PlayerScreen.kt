@@ -306,14 +306,14 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
                             },
                         )
                         // le rang de la carte de ce son : toucher pour la voir
-                        if (!com.theo.remote.Features.flags.value.lightUi) PlayerCardGem(title.orEmpty(), t?.artist.orEmpty())
+                        if (!com.theo.remote.Features.flags.collectAsState().value.lightUi) PlayerCardGem(title.orEmpty(), t?.artist.orEmpty())
                         }
                         Spacer(Modifier.height(4.dp))
                         // artiste → sa page ; album → sa page
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             val artist = infoArtist
                             // écrans allégés : l'artiste seul (l'album reste à un tap, sur le titre)
-                            val album = if (com.theo.remote.Features.flags.value.lightUi || refonte) "" else infoAlbum
+                            val album = if (com.theo.remote.Features.flags.collectAsState().value.lightUi || refonte) "" else infoAlbum
                             if (artist.isNotBlank()) {
                                 Text(
                                     artist,
@@ -547,7 +547,7 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
 /** Contenu du menu ⋯ du lecteur. */
 @Composable
 internal fun PlayerMoreMenu(t: Player.Track?, ctx: android.content.Context, close: () -> Unit) {
-    val pf = com.theo.remote.Features.flags.value
+    val pf = com.theo.remote.Features.flags.collectAsState().value
     MenuHeader("Ce son")
     MenuLine(HI.PlaylistAdd, "Ajouter à une playlist") {
         close(); t?.let { PlaylistEdit.pickCurrent(it.title, it.artist) }
@@ -557,7 +557,7 @@ internal fun PlayerMoreMenu(t: Player.Track?, ctx: android.content.Context, clos
     if (pf.clip) MenuLine(Icons.Rounded.OndemandVideo, "Voir le clip") { close(); t?.let { Credits.openClip(ctx, it.title, it.artist) } }
     if (pf.bass || pf.spatial) {
         MenuHeader("Son")
-        if (pf.spatial) MenuLine(HI.Headphones, if (com.theo.remote.AudioFx.spatial.value) "Couper le son 8D" else "Son 8D") {
+        if (pf.spatial) MenuLine(HI.Headphones, if (com.theo.remote.AudioFx.spatial.collectAsState().value) "Couper le son 8D" else "Son 8D") {
             close(); com.theo.remote.AudioFx.setSpatial(!com.theo.remote.AudioFx.spatial.value); Panels.show(Panels.Kind.Sound)
         }
         if (pf.bass) MenuLine(HI.Eq, "Basses") { close(); Panels.show(Panels.Kind.Sound) }
@@ -1247,7 +1247,7 @@ private fun PlayerProgress(s: Player.State, duration: Long) {
     Column(Modifier.fillMaxWidth()) {
         val progress = dragPos ?: if (duration > 0) pos.toFloat() / duration else 0f
         com.theo.remote.Rewards.equipped.collectAsState().value
-        val groove = com.theo.remote.Features.flags.value.rewards && com.theo.remote.Rewards.isOn("bar:groove")
+        val groove = com.theo.remote.Features.flags.collectAsState().value.rewards && com.theo.remote.Rewards.isOn("bar:groove")
         val retro = com.theo.remote.Features.flags.value.rewards && com.theo.remote.Rewards.isOn("time:retro")
         if (groove) GrooveBar(
             value = progress,

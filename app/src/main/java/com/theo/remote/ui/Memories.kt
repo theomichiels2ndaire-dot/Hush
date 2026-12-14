@@ -484,7 +484,7 @@ fun IdCardPanel() {
         val rxp by com.theo.remote.Rewards.xp.collectAsState()
         com.theo.remote.Rewards.equipped.collectAsState().value
         val lvl = rxp?.let { com.theo.remote.Rewards.levelOf(it.total) } ?: 1
-        val framed = com.theo.remote.Features.flags.value.rewards && com.theo.remote.Rewards.isOn("card:frame")
+        val framed = com.theo.remote.Features.flags.collectAsState().value.rewards && com.theo.remote.Rewards.isOn("card:frame")
         // la carte (c'est elle qui est partagée)
         Box(
             Modifier.fillMaxWidth().aspectRatio(0.66f).clip(Rounded(28))
@@ -507,7 +507,7 @@ fun IdCardPanel() {
                     Spacer(Modifier.width(16.dp))
                     Column {
                         Text("Theo", color = Color.White, fontSize = 30.sp, fontWeight = Wt.ExtraBold)
-                        if (com.theo.remote.Features.flags.value.rewards) Text(
+                        if (com.theo.remote.Features.flags.collectAsState().value.rewards) Text(
                             "Niv. $lvl · ${com.theo.remote.Rewards.title(lvl)}",
                             color = if (framed) Color(0xFFF3DDB0) else Color.White.copy(alpha = 0.6f), fontSize = 12.sp, fontWeight = FontWeight.Bold,
                         )
@@ -528,7 +528,7 @@ fun IdCardPanel() {
                     Text(it.artist, color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 // récompense « Badges sur ta carte »
-                if (com.theo.remote.Features.flags.value.rewards && com.theo.remote.Rewards.isOn("badges:card")) {
+                if (com.theo.remote.Features.flags.collectAsState().value.rewards && com.theo.remote.Rewards.isOn("badges:card")) {
                     val bctx = androidx.compose.ui.platform.LocalContext.current
                     val bEntries by com.theo.remote.History.entries.collectAsState()
                     val bScrob by com.theo.remote.LastFm.scrobbles.collectAsState()

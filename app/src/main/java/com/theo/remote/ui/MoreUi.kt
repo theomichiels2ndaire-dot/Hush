@@ -478,7 +478,7 @@ fun ConcertsPanel() {
                     modifier = Modifier.clip(RoundedCornerShape(8.dp)).bounceClick(pressedScale = 0.95f) { moreScope.launch { Concerts.refresh() } }.padding(vertical = 4.dp),
                 )
                 if (!loading && events.isEmpty()) Text("Aucune date trouvée en France pour l'instant.", color = Txt3, fontSize = 15.sp)
-                if (Features.flags.value.setlists) Text(
+                if (Features.flags.collectAsState().value.setlists) Text(
                     "Voir les setlists des derniers concerts ›", color = Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(RoundedCornerShape(8.dp)).bounceClick(pressedScale = 0.95f) { Panels.show(Panels.Kind.Setlists) }.padding(vertical = 4.dp),
                 )

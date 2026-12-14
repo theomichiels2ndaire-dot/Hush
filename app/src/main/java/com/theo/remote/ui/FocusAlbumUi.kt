@@ -249,7 +249,7 @@ private fun FocusEnd(x: FocusAlbum.Session, accent: Color) {
         Text("Album écouté en entier", color = Txt, fontSize = 26.sp, fontWeight = Wt.Black, textAlign = TextAlign.Center)
         Text("${x.title} · ${x.artist}", color = Txt2, fontSize = 15.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(24.dp))
-        if (com.theo.remote.Features.flags.value.ratings) {
+        if (com.theo.remote.Features.flags.collectAsState().value.ratings) {
             Box(
                 Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(12.dp)).background(accent)
                     .bounceClick { FocusAlbum.stop(); Ratings.edit(Ratings.Kind.Album, x.title, mainArtist(x.artist), x.cover) },

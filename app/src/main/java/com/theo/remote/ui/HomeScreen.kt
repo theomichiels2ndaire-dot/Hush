@@ -275,7 +275,7 @@ private fun NowPlayingCard(s: Player.State, onOpen: () -> Unit) {
             .fillMaxWidth()
             .clip(shape)
             .then(
-                if (com.theo.remote.Features.flags.value.flatStyle)
+                if (com.theo.remote.Features.flags.collectAsState().value.flatStyle)
                     // style Pochette : la couleur du son, en aplat
                     Modifier.background(androidx.compose.ui.graphics.lerp(colors.a, Color.Black, 0.3f))
                 else Modifier

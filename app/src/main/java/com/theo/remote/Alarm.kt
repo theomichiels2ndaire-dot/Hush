@@ -242,6 +242,8 @@ object AlarmRinger {
 /** Après un redémarrage du téléphone (ou une mise à jour de Hush) : on reprogramme le réveil. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        // seulement le vrai redémarrage ou une mise à jour de Hush, pas un message d'une autre appli
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         Alarm.init(context)
         Alarm.schedule(context)
         Reminder.schedule(context)

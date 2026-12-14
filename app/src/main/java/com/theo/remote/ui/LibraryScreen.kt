@@ -228,7 +228,7 @@ fun LibraryScreen(s: Player.State, onOpen: (MusicApi.Playlist) -> Unit) {
     var reload by remember { mutableIntStateOf(0) }
     val ctx = LocalContext.current
     val libFlags by com.theo.remote.Features.flags.collectAsState()
-    remember { PlaylistFolders.init(ctx) }
+    remember { PlaylistFolders.init(ctx); true }
     val folderMap by PlaylistFolders.map.collectAsState()
     val folderSel by PlaylistFolders.selected.collectAsState()
 

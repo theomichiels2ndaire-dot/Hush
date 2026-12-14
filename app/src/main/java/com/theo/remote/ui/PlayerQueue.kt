@@ -601,7 +601,7 @@ private fun ReorderableRows(list: List<QRow>, onMove: (Int, Int) -> Unit, onRemo
                         Modifier.fillMaxWidth().height(UpNextRowH)
                             .clip(RoundedCornerShape(12.dp))
                             // refonte : pas de bloc noir derrière chaque son (la pochette n'est plus rognée par ses coins)
-                            .background(if (dragging) Color(0xFF3A3A3A) else if (com.theo.remote.Features.flags.value.refonte) Color.Transparent else SheetBg)
+                            .background(if (dragging) Color(0xFF3A3A3A) else if (com.theo.remote.Features.flags.collectAsState().value.refonte) Color.Transparent else SheetBg)
                             .diamondFrame(r.result?.title, r.result?.artistLine, 12.dp, row = true)
                             // maintenir n'importe où sur la ligne puis glisser : on déplace le son
                             .pointerInput(list.size, i) {

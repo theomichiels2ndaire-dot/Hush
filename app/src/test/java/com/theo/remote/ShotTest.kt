@@ -80,7 +80,7 @@ class ShotTest {
     private fun shot(name: String, content: @androidx.compose.runtime.Composable () -> Unit) {
         rule.setContent {
             MaterialTheme(typography = typographyWith(com.theo.remote.ui.fontFamilyOf(Features.flags.value.font))) {
-                androidx.compose.foundation.layout.Box(Modifier.background(com.theo.remote.ui.Ink)) { content() }
+                androidx.compose.foundation.layout.Box(Modifier.size(411.dp, 891.dp).background(com.theo.remote.ui.Ink)) { content() }
             }
         }
         rule.mainClock.advanceTimeBy(1500)

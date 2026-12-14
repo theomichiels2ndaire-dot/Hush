@@ -354,7 +354,7 @@ private fun CardsUpdater() {
     val skips by SkipTracker.skips.collectAsState()
     val f by Features.flags.collectAsState()
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    remember { SongCards.init(ctx); SkipTracker.init(ctx) }
+    remember { SongCards.init(ctx); SkipTracker.init(ctx); true }
     LaunchedEffect(entries, scrobbles, skips, f.cardPromo) {
         delay(1200)
         withContext(Dispatchers.Default) { SongCards.compute(buildEvents(entries, scrobbles), skips, announce = f.cardPromo) }
