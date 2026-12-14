@@ -134,6 +134,7 @@ dependencies {
 // captures d'écran : toujours enregistrées pendant les tests
 tasks.withType<Test>().configureEach {
     systemProperty("roborazzi.test.record", "true")
+    testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL; events("failed") }
     // les captures ne bloquent jamais une version : elles tournent à part (-Pshots)
     if (!project.hasProperty("shots")) exclude("**/ShotTest*") else filter { includeTestsMatching("*ShotTest*") }
 }
