@@ -70,4 +70,29 @@ class ShotTest {
         rule.waitForIdle()
         rule.onRoot().captureRoboImage("build/shots/queue.png")
     }
+
+    private val demo = Player.State(
+        connected = true, hasPermission = true,
+        track = Player.Track("...DE BATARD (feat. Wit.)", "Laylow, Wit.", "L'étrange histoire de Mr. Anderson", null, 200_000),
+        isPlaying = true,
+    )
+
+    private fun shot(name: String, content: @androidx.compose.runtime.Composable () -> Unit) {
+        rule.setContent {
+            MaterialTheme(typography = typographyWith(com.theo.remote.ui.fontFamilyOf(Features.flags.value.font))) {
+                androidx.compose.foundation.layout.Box(Modifier.background(com.theo.remote.ui.Ink)) { content() }
+            }
+        }
+        rule.mainClock.advanceTimeBy(1500)
+        rule.onRoot().captureRoboImage("build/shots/$name.png")
+    }
+
+    @Test fun home() = shot("home") { com.theo.remote.ui.HomeScreen(demo, {}, {}) }
+    @Test fun library() = shot("library") { com.theo.remote.ui.LibraryScreen(demo) {} }
+    @Test fun search() = shot("search") { com.theo.remote.ui.SearchScreen(demo) }
+    @Test fun settings() = shot("settings") { com.theo.remote.ui.SettingsScreen() }
+    @Test fun player() = shot("player") { com.theo.remote.ui.PlayerScreen(demo, {}, {}) }
+    @Test fun lyrics() = shot("lyrics") { com.theo.remote.ui.LyricsScreen(demo) {} }
+    @Test fun stats() = shot("stats") { com.theo.remote.ui.StatsScreen() }
+    @Test fun playlist() = shot("playlist") { com.theo.remote.ui.PlaylistScreen(MusicApi.Playlist("demo", "mood.", 521, null), demo) {} }
 }

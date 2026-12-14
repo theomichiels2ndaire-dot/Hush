@@ -7,6 +7,12 @@ plugins {
 }
 
 android {
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = false
+        xmlReport = true
+        textReport = true
+    }
     testOptions {
         unitTests.isReturnDefaultValues = true
         // captures d'écran des écrans (Robolectric) : il faut les ressources, dont la police

@@ -304,7 +304,7 @@ fun qrBitmap(text: String): Bitmap {
 // ---------------------------------------------------------------- réglages
 
 @Composable
-private fun SettingsScreen() {
+internal fun SettingsScreen() {
     val enabled by AutoResume.enabled.collectAsState()
     val devices by AutoResume.devices.collectAsState()
 

@@ -59,6 +59,18 @@ jobs:
         continue-on-error: true
         run: ./gradlew :app:testDebugUnitTest -Pshots --no-daemon || ./gradlew :app:testDebugUnitTest -Pshots --no-daemon --rerun-tasks
 
+      # analyse du code (lint Android) : un rapport, jamais bloquant
+      - name: Lint
+        continue-on-error: true
+        run: ./gradlew :app:lintDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Hush-lint
+          path: app/build/reports/lint-results-debug.*
+          if-no-files-found: ignore
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
