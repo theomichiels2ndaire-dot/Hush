@@ -417,7 +417,7 @@ object Player {
             // Spotify a enchaîné un son du bloc qu'on lui a confié : la suite de Hush avance avec lui
             MixQueue.onSpotifyTrack(t.title)
             // le DJ qui parle annonce le nouveau son
-            if (prevKey.isNotEmpty()) appContext?.let { DjVoice.onTrack(it, t.title, t.artist) }
+            if (!prevKey.isNullOrEmpty()) appContext?.let { DjVoice.onTrack(it, t.title, t.artist) }
             Speed.end("suivant"); Speed.end("précédent"); Speed.end("lancement")
             Speed.end(SPEED_GAP); Speed.end(SPEED_HUSH); Speed.end(SPEED_APP)
             // le vrai son est là : on arrête l'aperçu, et on prépare la pochette du suivant
