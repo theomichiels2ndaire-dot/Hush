@@ -367,7 +367,7 @@ private fun SyncedLyrics(
                 } else Text(
                     line.text.ifBlank { "♪" }, color = color, fontSize = fontSize.sp, lineHeight = (fontSize * 1.15f).sp, fontWeight = if (refonteL) Wt.ExtraBold else Wt.Black,
                     // léger halo sur la ligne chantée
-                    style = if (alive && d == 0) androidx.compose.material3.LocalTextStyle.current.copy(shadow = androidx.compose.ui.graphics.Shadow(Color.White.copy(alpha = 0.35f), blurRadius = 28f)) else androidx.compose.material3.LocalTextStyle.current,
+                    style = if (alive && d == 0) androidx.compose.material3.LocalTextStyle.current.copy(shadow = androidx.compose.ui.graphics.Shadow(Color.White.copy(alpha = 0.8f), blurRadius = 44f)) else androidx.compose.material3.LocalTextStyle.current,
                     textAlign = if (centered) androidx.compose.ui.text.style.TextAlign.Center else null,
                     modifier = if (centered) Modifier.fillMaxWidth() else Modifier,
                 )
@@ -484,7 +484,7 @@ private fun KaraokeText(
         // le halo est sur la ligne de dessous : au-dessus, la découpe du karaoké le couperait net
         Text(
             text, color = Color.White.copy(alpha = 0.36f), fontSize = fontSize.sp, lineHeight = (fontSize * 1.15f).sp, fontWeight = weight, textAlign = align, modifier = base,
-            style = if (com.theo.remote.Features.flags.collectAsState().value.lyricsAlive) androidx.compose.material3.LocalTextStyle.current.copy(shadow = androidx.compose.ui.graphics.Shadow(Color.White.copy(alpha = 0.35f), blurRadius = 28f)) else androidx.compose.material3.LocalTextStyle.current,
+            style = if (com.theo.remote.Features.flags.collectAsState().value.lyricsAlive) androidx.compose.material3.LocalTextStyle.current.copy(shadow = androidx.compose.ui.graphics.Shadow(Color.White.copy(alpha = 0.8f), blurRadius = 44f)) else androidx.compose.material3.LocalTextStyle.current,
         )
         Text(
             text, color = Color.White, fontSize = fontSize.sp, lineHeight = (fontSize * 1.15f).sp, fontWeight = weight, textAlign = align,
