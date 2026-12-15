@@ -364,13 +364,19 @@ private fun SyncedLyrics(
                         line.text, line.timeMs, minOf(nextAt - 120, line.timeMs + sung), live!!,
                         fontSize, if (refonteL) Wt.ExtraBold else Wt.Black, centered,
                     )
-                } else Text(
-                    line.text.ifBlank { "♪" }, color = color, fontSize = fontSize.sp, lineHeight = (fontSize * 1.15f).sp, fontWeight = if (refonteL) Wt.ExtraBold else Wt.Black,
-                    // léger halo sur la ligne chantée
-                    style = if (alive && d == 0) androidx.compose.material3.LocalTextStyle.current.copy(shadow = androidx.compose.ui.graphics.Shadow(Color.White.copy(alpha = 0.8f), blurRadius = 44f)) else androidx.compose.material3.LocalTextStyle.current,
-                    textAlign = if (centered) androidx.compose.ui.text.style.TextAlign.Center else null,
-                    modifier = if (centered) Modifier.fillMaxWidth() else Modifier,
-                )
+                } else Box {
+                    // halo sur la ligne chantée : une copie floutée derrière
+                    if (alive && d == 0 && line.text.isNotBlank()) LyricGlow(
+                        line.text, fontSize, if (refonteL) Wt.ExtraBold else Wt.Black,
+                        if (centered) androidx.compose.ui.text.style.TextAlign.Center else null,
+                        if (centered) Modifier.fillMaxWidth() else Modifier,
+                    )
+                    Text(
+                        line.text.ifBlank { "♪" }, color = color, fontSize = fontSize.sp, lineHeight = (fontSize * 1.15f).sp, fontWeight = if (refonteL) Wt.ExtraBold else Wt.Black,
+                        textAlign = if (centered) androidx.compose.ui.text.style.TextAlign.Center else null,
+                        modifier = if (centered) Modifier.fillMaxWidth() else Modifier,
+                    )
+                }
                 translated?.getOrNull(i)?.takeIf { it.isNotBlank() }?.let { tl ->
                     Spacer(Modifier.height(4.dp))
                     Text(tl, color = color.copy(alpha = color.alpha * 0.75f), fontSize = 20.sp, lineHeight = 23.sp, fontWeight = FontWeight.SemiBold)
@@ -481,11 +487,9 @@ private fun KaraokeText(
     val align = if (centered) androidx.compose.ui.text.style.TextAlign.Center else null
     val base = if (centered) Modifier.fillMaxWidth() else Modifier
     Box {
-        // le halo est sur la ligne de dessous : au-dessus, la découpe du karaoké le couperait net
-        Text(
-            text, color = Color.White.copy(alpha = 0.36f), fontSize = fontSize.sp, lineHeight = (fontSize * 1.15f).sp, fontWeight = weight, textAlign = align, modifier = base,
-            style = if (com.theo.remote.Features.flags.collectAsState().value.lyricsAlive) androidx.compose.material3.LocalTextStyle.current.copy(shadow = androidx.compose.ui.graphics.Shadow(Color.White.copy(alpha = 0.8f), blurRadius = 44f)) else androidx.compose.material3.LocalTextStyle.current,
-        )
+        // le halo : une copie floutée de la ligne, derrière (l'ombre du texte faisait un rectangle gris sur certains téléphones)
+        if (com.theo.remote.Features.flags.collectAsState().value.lyricsAlive) LyricGlow(text, fontSize, weight, align, base)
+        Text(text, color = Color.White.copy(alpha = 0.36f), fontSize = fontSize.sp, lineHeight = (fontSize * 1.15f).sp, fontWeight = weight, textAlign = align, modifier = base)
         Text(
             text, color = Color.White, fontSize = fontSize.sp, lineHeight = (fontSize * 1.15f).sp, fontWeight = weight, textAlign = align,
             onTextLayout = { layout = it },
@@ -530,3 +534,12 @@ private fun KaraokeText(
     }
 }
 
+
+/** Le halo d'une ligne : la même ligne en blanc, très floutée, posée derrière. */
+@Composable
+private fun LyricGlow(text: String, fontSize: Int, weight: FontWeight, align: androidx.compose.ui.text.style.TextAlign?, base: Modifier) {
+    Text(
+        text, color = Color.White.copy(alpha = 0.75f), fontSize = fontSize.sp, lineHeight = (fontSize * 1.15f).sp, fontWeight = weight, textAlign = align,
+        modifier = base.blur(14.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded),
+    )
+}
