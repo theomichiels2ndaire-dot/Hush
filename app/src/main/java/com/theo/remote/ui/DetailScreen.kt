@@ -170,7 +170,7 @@ fun ArtistScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
                             Text(
                                 name, color = Txt, fontSize = if (flags.refonte) 44.sp else 52.sp, lineHeight = if (flags.refonte) 48.sp else 54.sp, fontWeight = if (flags.refonte) Wt.ExtraBold else Wt.Black, letterSpacing = (-1.2).sp,
                                 maxLines = 2, overflow = TextOverflow.Ellipsis,
-                                style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.45f), blurRadius = 20f)),
+                                style = androidx.compose.material3.LocalTextStyle.current.copy(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.45f), blurRadius = 20f)),
                             )
                         }
                         Spacer(Modifier.width(12.dp))

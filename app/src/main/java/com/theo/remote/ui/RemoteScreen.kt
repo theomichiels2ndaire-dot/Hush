@@ -748,7 +748,7 @@ private fun MiniPlayer(s: Player.State, backdrop: Backdrop, compact: Boolean = f
                 val readable = com.theo.remote.Features.flags.collectAsState().value.miniContrast && subColor == Txt2
                 Text(
                     subtitle, color = if (readable) Txt.copy(alpha = 0.82f) else subColor, fontSize = 12.sp, fontWeight = if (readable) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    style = if (readable) androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.55f), blurRadius = 8f)) else androidx.compose.ui.text.TextStyle.Default,
+                    style = if (readable) androidx.compose.material3.LocalTextStyle.current.copy(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.55f), blurRadius = 8f)) else androidx.compose.material3.LocalTextStyle.current,
                     // mauvaise version : un tap relance la bonne
                     modifier = if (s.launch?.status == Player.LaunchStatus.OtherVersion) Modifier.bounceClick { Player.retryVersion() } else Modifier,
                 )
