@@ -103,6 +103,7 @@ object SettingsCatalog {
         Theme("Paroles et recherche", "", listOf(
             O("Paroles dans le lecteur", "Le bouton paroles les affiche à la place de la pochette, sans ouvrir une autre page", { it.inlineLyrics }, { f, v -> f.copy(inlineLyrics = v) }),
             O("Paroles karaoké", "La ligne chantée se remplit de gauche à droite au rythme du son", { it.karaoke }, { f, v -> f.copy(karaoke = v) }),
+            O("Paroles vivantes", "Façon Apple Music : des points qui respirent pendant les passages sans paroles, les lignes qui suivent en vague, un léger halo sur la ligne chantée", { it.lyricsAlive }, { f, v -> f.copy(lyricsAlive = v) }),
             O("Écran allumé pendant les paroles", "Tant que les paroles sont ouvertes, l'écran ne se met pas en veille", { it.lyricsAwake }, { f, v -> f.copy(lyricsAwake = v) }),
             O("Paroles traduites", "Bouton traduire dans l'écran des paroles", { it.translate }, { f, v -> f.copy(translate = v) }),
             O("Paroles favorites", "Appui long sur une ligne des paroles pour la garder", { it.quotes }, { f, v -> f.copy(quotes = v) }),

@@ -298,6 +298,8 @@ private fun SyncedLyrics(
     centered: Boolean = false, live: (() -> Long)? = null,
 ) {
     val karaoke = com.theo.remote.Features.flags.collectAsState().value.karaoke && live != null
+    val alive = com.theo.remote.Features.flags.collectAsState().value.lyricsAlive
+    val gapPx = with(androidx.compose.ui.platform.LocalDensity.current) { (fontSize * 1.9f).dp.toPx() }
     // petite avance pour que la ligne s'allume pile quand elle est chantée
     val raw = lines.indexOfLast { it.timeMs <= pos + 250 }
     // anti-yoyo : une petite correction de position vers l'arrière ne fait pas remonter la ligne
@@ -343,10 +345,19 @@ private fun SyncedLyrics(
             val scale by animateFloatAsState(if (d == 0) (if (refonteL) 1.07f else 1.04f) else (if (refonteL) 0.92f else 0.94f), spring(dampingRatio = 0.65f, stiffness = 260f), label = "lineScale")
             val blurPx by animateFloatAsState(if (d == 0 || current < 0) 0f else (dist.coerceAtMost(4) * 0.9f), tween(450), label = "lineBlur")
             val blur = blurPx.dp
+            // en vague : quand la ligne change, celles d'en dessous suivent avec un petit retard chacune
+            val lag = remember { androidx.compose.animation.core.Animatable(0f) }
+            LaunchedEffect(current) {
+                if (!alive || current <= 0 || d !in 1..7) return@LaunchedEffect
+                lag.snapTo(gapPx * (0.10f + 0.05f * d))
+                kotlinx.coroutines.delay(30L * d)
+                lag.animateTo(0f, spring(dampingRatio = 0.85f, stiffness = 140f))
+            }
             Column(
                 Modifier
                     .fillMaxWidth()
                     .graphicsLayer {
+                        translationY = lag.value
                         scaleX = scale
                         scaleY = scale
                         transformOrigin = androidx.compose.ui.graphics.TransformOrigin(if (centered) 0.5f else 0f, 0.5f)
@@ -355,7 +366,17 @@ private fun SyncedLyrics(
                     .clip(RoundedCornerShape(8.dp))
                     .bounceClick(pressedScale = 0.96f, onLongClick = onSave?.let { f -> { if (line.text.isNotBlank()) f(line) } }) { Player.seekTo((line.timeMs - (com.theo.remote.Player.state.value.track?.let { com.theo.remote.LyricOffsets.get(it.title, it.artist) } ?: 0)).coerceAtLeast(0).toLong()) },
             ) {
-                if (karaoke && d == 0 && line.text.isNotBlank()) {
+                // avant la 1re ligne, si l'intro est longue : des points qui respirent
+                if (alive && i == 0 && current < 0 && line.timeMs > 4000) {
+                    BreathingDots(pos.toFloat() / line.timeMs, centered)
+                    Spacer(Modifier.height((fontSize * 0.6f).dp))
+                }
+                if (alive && line.text.isBlank()) {
+                    // passage sans paroles : des points qui se remplissent jusqu'à la ligne suivante
+                    val nextAt = lines.getOrNull(i + 1)?.timeMs ?: (line.timeMs + 4000)
+                    val f = if (d == 0) ((pos - line.timeMs).toFloat() / (nextAt - line.timeMs).coerceAtLeast(1)) else if (d < 0) 1f else 0f
+                    BreathingDots(f, centered, dim = d != 0)
+                } else if (karaoke && d == 0 && line.text.isNotBlank()) {
                     // karaoké : la ligne se remplit de gauche à droite pendant qu'elle est chantée
                     val nextAt = lines.getOrNull(i + 1)?.timeMs ?: (line.timeMs + 5000)
                     val sung = (line.text.length * 115L + 900L).coerceAtLeast(1500L)
@@ -365,6 +386,8 @@ private fun SyncedLyrics(
                     )
                 } else Text(
                     line.text.ifBlank { "♪" }, color = color, fontSize = fontSize.sp, lineHeight = (fontSize * 1.15f).sp, fontWeight = if (refonteL) Wt.ExtraBold else Wt.Black,
+                    // léger halo sur la ligne chantée
+                    style = if (alive && d == 0) androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.White.copy(alpha = 0.35f), blurRadius = 28f)) else androidx.compose.ui.text.TextStyle.Default,
                     textAlign = if (centered) androidx.compose.ui.text.style.TextAlign.Center else null,
                     modifier = if (centered) Modifier.fillMaxWidth() else Modifier,
                 )
@@ -481,6 +504,7 @@ private fun KaraokeText(
         Text(text, color = Color.White.copy(alpha = 0.36f), fontSize = fontSize.sp, lineHeight = (fontSize * 1.15f).sp, fontWeight = weight, textAlign = align, modifier = base)
         Text(
             text, color = Color.White, fontSize = fontSize.sp, lineHeight = (fontSize * 1.15f).sp, fontWeight = weight, textAlign = align,
+            style = if (com.theo.remote.Features.flags.collectAsState().value.lyricsAlive) androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.White.copy(alpha = 0.35f), blurRadius = 28f)) else androidx.compose.ui.text.TextStyle.Default,
             onTextLayout = { layout = it },
             modifier = base
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -520,5 +544,35 @@ private fun KaraokeText(
                     }
                 },
         )
+    }
+}
+
+/**
+ * Trois points pour un passage sans paroles (façon Apple Music) : ils s'allument un par un
+ * au fil du passage, et le groupe respire doucement.
+ */
+@Composable
+private fun BreathingDots(progress: Float, centered: Boolean, dim: Boolean = false) {
+    val inf = androidx.compose.animation.core.rememberInfiniteTransition(label = "dots")
+    val breath by inf.animateFloat(
+        0.92f, 1.08f,
+        androidx.compose.animation.core.infiniteRepeatable(tween(1400, easing = androidx.compose.animation.core.FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse),
+        label = "breath",
+    )
+    val p = progress.coerceIn(0f, 1f)
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 6.dp).graphicsLayer {
+            val k = if (dim) 1f else breath
+            scaleX = k; scaleY = k
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(if (centered) 0.5f else 0f, 0.5f)
+        },
+        horizontalArrangement = if (centered) Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally) else Arrangement.spacedBy(10.dp),
+    ) {
+        repeat(3) { k ->
+            // chaque point se remplit sur son tiers du passage
+            val fill = ((p * 3f) - k).coerceIn(0f, 1f)
+            val a by animateFloatAsState(if (dim) 0.25f else 0.3f + 0.7f * fill, tween(250), label = "dot")
+            Box(Modifier.size(12.dp).clip(PillShape).background(Color.White.copy(alpha = a)))
+        }
     }
 }
