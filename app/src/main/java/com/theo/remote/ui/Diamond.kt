@@ -34,6 +34,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -280,7 +282,14 @@ fun Modifier.diamondFrame(
  * [glint] = sur une pochette (un éclat la balaie) ; [band] = épaisseur du cristal imposée.
  */
 fun Modifier.gem(radius: Dp, row: Boolean = false, glint: Boolean = false, band: Dp? = null): Modifier = composed {
-    if (com.theo.remote.Features.flags.collectAsState().value.diamondReal) return@composed this.gemReal(radius, row, glint, band)
+    if (com.theo.remote.Features.flags.collectAsState().value.diamondReal) {
+        // réaliste : la pochette taillée dans le cristal ; une ligne de liste ou la plaque : un fin liseré de cristal
+        return@composed when {
+            row || band != null -> this.gemLine(radius)
+            android.os.Build.VERSION.SDK_INT >= 33 -> this.gemCrystal(radius)
+            else -> this.gemReal(radius, row, glint, band)
+        }
+    }
     val clock = rememberDiaClock()
     this.drawWithCache {
         val w = size.width; val h = size.height; val m = min(w, h)
@@ -538,6 +547,141 @@ private fun Modifier.gemReal(radius: Dp, row: Boolean, glint: Boolean, band: Dp?
             val a = sin(f * PI.toFloat()).pow(3)
             val pick = stones[(hash(cyc * 31 + 3) * stones.size).toInt().coerceIn(0, stones.size - 1)]
             flare(pick.c, max(5.dp.toPx(), bw * 2f) * (0.5f + 0.5f * a), a * 0.85f, rot = 0.15f, hue = pick.seed)
+        }
+    }
+}
+
+/**
+ * La pochette taillée dans un cristal : un biseau épais et transparent tout autour, en trois facettes,
+ * qui réfracte l'image (on voit la pochette déformée et décomposée en couleurs à travers), des arêtes
+ * qui accrochent la lumière, et un éclat là où la lumière frappe. La lumière suit l'inclinaison du téléphone.
+ */
+private const val CRYSTAL_SHADER = """
+uniform shader content;
+uniform float2 size;
+uniform float radius;
+uniform float bevel;
+uniform float2 light;
+uniform float aberr;
+
+float sdBox(float2 p, float2 b, float r) {
+    float2 q = abs(p) - b + r;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+
+half4 main(float2 xy) {
+    float4 src = float4(content.eval(xy));
+    float2 c = size * 0.5;
+    float2 p = xy - c;
+    float d = -sdBox(p, c, radius);
+    if (d >= bevel) {
+        return half4(src);
+    }
+    // direction du bord le plus proche (vers l'extérieur)
+    float e = 1.0;
+    float gx = sdBox(p + float2(e, 0.0), c, radius) - sdBox(p - float2(e, 0.0), c, radius);
+    float gy = sdBox(p + float2(0.0, e), c, radius) - sdBox(p - float2(0.0, e), c, radius);
+    float2 n = normalize(float2(gx, gy) + float2(0.0001, 0.0001));
+    // trois facettes : de plus en plus inclinées vers le bord
+    float t = clamp(d / bevel, 0.0, 0.999);
+    float facet = floor(t * 3.0);
+    float slope = 1.0 - (facet + 0.5) / 3.0;
+    // réfraction : l'image vue à travers la facette vient de plus loin vers le centre, et se décompose
+    float disp = bevel * (0.5 + 1.6 * slope);
+    float2 base = xy - n * disp;
+    float2 off = n * aberr * (0.6 + slope);
+    float4 cg = float4(content.eval(base));
+    float4 cr = float4(content.eval(base - off));
+    float4 cb = float4(content.eval(base + off));
+    float3 col = float3(cr.r, cg.g, cb.b);
+    // la facette vue en 3D, éclairée
+    float3 N = normalize(float3(n * slope * 1.4, 1.0 - slope * 0.45));
+    float3 L = normalize(float3(light, 0.75));
+    float diff = dot(N, L);
+    float3 R = reflect(-L, N);
+    float spec = pow(max(R.z, 0.0), 48.0);
+    col = col * (0.72 + 0.42 * diff) + float3(spec * 1.3);
+    // arêtes entre les facettes, qui accrochent la lumière
+    float f = fract(t * 3.0);
+    float edge = 1.0 - smoothstep(0.0, 0.07, min(f, 1.0 - f));
+    col += float3(edge * (0.18 + 0.5 * max(diff, 0.0)));
+    // le fil tout au bord, très clair
+    col += float3((1.0 - smoothstep(0.0, 1.6, d)) * 0.55);
+    // la limite entre le biseau et la pochette : une ligne sombre puis claire (la profondeur de la pierre)
+    float inner = bevel - d;
+    col *= 1.0 - (1.0 - smoothstep(0.0, 1.4, inner)) * 0.35;
+    return half4(half3(clamp(col, 0.0, 1.0)) * half(src.a), half(src.a));
+}
+"""
+
+private fun Modifier.gemCrystal(radius: Dp): Modifier = composed {
+    val clock = rememberDiaClock()
+    rememberTilt()
+    val shader = remember { runCatching { android.graphics.RuntimeShader(CRYSTAL_SHADER) }.getOrNull() }
+    if (shader == null) return@composed this.gemReal(radius, row = false, glint = true, band = null)
+    this
+        // par-dessus le cristal : l'éclat là où la lumière frappe le biseau, et parfois une étincelle
+        .drawWithContent {
+            drawContent()
+            val t = clock.value
+            val w = size.width; val h = size.height; val m = min(w, h)
+            val bevel = max(5.dp.toPx(), m * 0.075f)
+            val lx = -0.55f + DiaTilt.x.floatValue * 1.4f
+            val ly = -0.8f + (DiaTilt.y.floatValue - 0.75f) * 1.4f
+            val len = kotlin.math.sqrt(lx * lx + ly * ly).coerceAtLeast(0.01f)
+            // le point du biseau face à la lumière
+            val px = (w / 2f + lx / len * (w / 2f - bevel * 0.5f)).coerceIn(bevel * 0.5f, w - bevel * 0.5f)
+            val py = (h / 2f + ly / len * (h / 2f - bevel * 0.5f)).coerceIn(bevel * 0.5f, h - bevel * 0.5f)
+            val pulse = 0.75f + 0.25f * sin(t * 2.3f)
+            flare(Offset(px, py), max(9.dp.toPx(), bevel * 2.2f) * pulse, 0.95f, rot = 0.15f, hue = t * 0.05f)
+            val tt = t / 2.8f
+            val cyc = tt.toInt(); val fr = tt - cyc
+            val a = sin(fr * PI.toFloat()).pow(3)
+            val q = perimeterPoint(w - bevel, h - bevel, hash(cyc * 17 + 5) * 2 * (w + h))
+            flare(Offset(q.x + bevel / 2f, q.y + bevel / 2f), max(6.dp.toPx(), bevel * 1.4f) * (0.5f + 0.5f * a), a * 0.85f, rot = 0.15f, hue = hash(cyc))
+        }
+        .graphicsLayer {
+            val w = size.width; val h = size.height; val m = min(w, h)
+            if (w <= 0f || h <= 0f) return@graphicsLayer
+            val bevel = max(5.dp.toPx(), m * 0.075f)
+            val lx = -0.55f + DiaTilt.x.floatValue * 1.4f
+            val ly = -0.8f + (DiaTilt.y.floatValue - 0.75f) * 1.4f
+            shader.setFloatUniform("size", w, h)
+            shader.setFloatUniform("radius", min(radius.toPx(), m / 2f))
+            shader.setFloatUniform("bevel", bevel)
+            shader.setFloatUniform("light", lx, ly)
+            shader.setFloatUniform("aberr", max(1.5f, bevel * 0.12f))
+            renderEffect = android.graphics.RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
+        }
+}
+
+/** Une ligne de liste (ou la plaque) en diamant : un fin liseré de cristal irisé, et un éclat de temps en temps. */
+private fun Modifier.gemLine(radius: Dp): Modifier = composed {
+    val clock = rememberDiaClock()
+    rememberTilt()
+    this.drawWithCache {
+        val w = size.width; val h = size.height
+        val cr = CornerRadius(min(radius.toPx(), min(w, h) / 2f))
+        val unit = 1.dp.toPx()
+        val wash = Brush.linearGradient(listOf(Color(0xFFDDE8F5).copy(alpha = 0.07f), Color.White.copy(alpha = 0.02f), Color(0xFFDDE8F5).copy(alpha = 0.05f)), start = Offset.Zero, end = Offset(w, h))
+        onDrawWithContent {
+            val t = clock.value
+            drawRoundRect(wash, cornerRadius = cr)
+            drawContent()
+            // liseré : blanc, avec des feux qui glissent quand on incline
+            val sx = (DiaTilt.x.floatValue * 1.2f + t * 0.04f) * w
+            drawRoundRect(
+                Brush.linearGradient(
+                    listOf(Color.White.copy(alpha = 0.85f), spectral(0.55f, 0.5f).copy(alpha = 0.7f), Color.White.copy(alpha = 0.35f), spectral(0.92f, 0.5f).copy(alpha = 0.7f), Color.White.copy(alpha = 0.85f)),
+                    start = Offset(sx, 0f), end = Offset(sx + w * 0.8f, h), tileMode = TileMode.Mirror,
+                ),
+                topLeft = Offset(unit * 0.6f, unit * 0.6f), size = Size(w - unit * 1.2f, h - unit * 1.2f), cornerRadius = cr, style = Stroke(unit * 1.2f),
+            )
+            val tt = t / 3.1f
+            val cyc = tt.toInt(); val fr = tt - cyc
+            val a = sin(fr * PI.toFloat()).pow(3)
+            val q = perimeterPoint(w, h, hash(cyc * 23 + 1) * 2 * (w + h))
+            flare(q, 7.dp.toPx() * (0.5f + 0.5f * a), a * 0.8f, rot = 0.15f, hue = hash(cyc))
         }
     }
 }

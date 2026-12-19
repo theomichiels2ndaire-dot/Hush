@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
@@ -134,10 +135,17 @@ class ShotTest {
     @Test fun diamond() = shot("diamond") {
         Column(Modifier.padding(24.dp)) {
             androidx.compose.foundation.layout.Box(
-                Modifier.size(300.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp))
-                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF6E7F8D), Color(0xFF2A3038), Color(0xFFB8C2CC))))
-                    .let { with(com.theo.remote.ui.DiamondTestHooks) { it.gemFrame(22.dp) } },
-            )
+                with(com.theo.remote.ui.DiamondTestHooks) { Modifier.size(300.dp).gemFrame(22.dp) }
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp)),
+            ) {
+                // une fausse pochette bien contrastée, pour voir la réfraction
+                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                    drawRect(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF1E3A5F), Color(0xFFB04A2F), Color(0xFFE8C468))))
+                    for (i in 0 until 12) drawRect(Color.White.copy(alpha = 0.18f), topLeft = androidx.compose.ui.geometry.Offset(i * size.width / 12f, 0f), size = androidx.compose.ui.geometry.Size(size.width / 40f, size.height))
+                    drawCircle(Color(0xFF111111), size.minDimension * 0.22f, androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.55f))
+                    drawCircle(Color.White, size.minDimension * 0.06f, androidx.compose.ui.geometry.Offset(size.width * 0.3f, size.height * 0.3f))
+                }
+            }
             Spacer(Modifier.size(24.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 com.theo.remote.ui.DiamondIcon(48.dp, lit = true)
