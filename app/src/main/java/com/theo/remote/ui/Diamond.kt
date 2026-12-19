@@ -558,15 +558,22 @@ private fun Modifier.gemReal(radius: Dp, row: Boolean, glint: Boolean, band: Dp?
  */
 private const val CRYSTAL_SHADER = """
 uniform shader content;
+uniform shader tex;
 uniform float2 size;
 uniform float radius;
 uniform float bevel;
 uniform float2 light;
 uniform float aberr;
+uniform float2 par;
+uniform float texk;
 
 float sdBox(float2 p, float2 b, float r) {
     float2 q = abs(p) - b + r;
     return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+
+float3 hue(float h) {
+    return clamp(abs(fract(h + float3(0.0, 0.6667, 0.3333)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
 }
 
 half4 main(float2 xy) {
@@ -577,39 +584,37 @@ half4 main(float2 xy) {
     if (d >= bevel) {
         return half4(src);
     }
-    // direction du bord le plus proche (vers l'extérieur)
     float e = 1.0;
     float gx = sdBox(p + float2(e, 0.0), c, radius) - sdBox(p - float2(e, 0.0), c, radius);
     float gy = sdBox(p + float2(0.0, e), c, radius) - sdBox(p - float2(0.0, e), c, radius);
     float2 n = normalize(float2(gx, gy) + float2(0.0001, 0.0001));
-    // trois facettes : de plus en plus inclinées vers le bord
     float t = clamp(d / bevel, 0.0, 0.999);
-    float facet = floor(t * 3.0);
-    float slope = 1.0 - (facet + 0.5) / 3.0;
-    // réfraction : l'image vue à travers la facette vient de plus loin vers le centre, et se décompose
-    float disp = bevel * (0.5 + 1.6 * slope);
-    float2 base = xy - n * disp;
-    float2 off = n * aberr * (0.6 + slope);
+    float slope = 1.0 - t * 0.7;
+    // la texture du diamant : des facettes triangulaires, chacune avec sa propre inclinaison
+    float4 nm = float4(tex.eval(xy * texk + par));
+    float2 tn = nm.rg * 2.0 - 1.0;
+    float edgeT = nm.a;
+    float3 N = normalize(float3(n * slope * 0.9 + tn * 1.1, 0.75));
+    float3 L = normalize(float3(light, 0.8));
+    float diff = max(dot(N, L), 0.0);
+    float3 R = reflect(-L, N);
+    float rz = max(R.z, 0.0);
+    // ce qu'on voit à travers la facette : la pochette déplacée et décomposée en couleurs
+    float2 base = xy - n * bevel * (0.6 + 1.2 * slope) + tn * bevel * 0.35;
+    float2 off = (n + tn) * aberr;
     float4 cg = float4(content.eval(base));
     float4 cr = float4(content.eval(base - off));
     float4 cb = float4(content.eval(base + off));
-    float3 col = float3(cr.r, cg.g, cb.b);
-    // la facette vue en 3D, éclairée
-    float3 N = normalize(float3(n * slope * 1.4, 1.0 - slope * 0.45));
-    float3 L = normalize(float3(light, 0.75));
-    float diff = dot(N, L);
-    float3 R = reflect(-L, N);
-    float spec = pow(max(R.z, 0.0), 48.0);
-    col = col * (0.72 + 0.42 * diff) + float3(spec * 1.3);
-    // arêtes entre les facettes, qui accrochent la lumière
-    float f = fract(t * 3.0);
-    float edge = 1.0 - smoothstep(0.0, 0.07, min(f, 1.0 - f));
-    col += float3(edge * (0.18 + 0.5 * max(diff, 0.0)));
-    // le fil tout au bord, très clair
-    col += float3((1.0 - smoothstep(0.0, 1.6, d)) * 0.55);
-    // la limite entre le biseau et la pochette : une ligne sombre puis claire (la profondeur de la pierre)
+    float3 refr = float3(cr.r, cg.g, cb.b);
+    // un diamant est surtout sombre et contrasté, avec des éclats blancs et des feux de couleur
+    float3 col = refr * (0.28 + 0.55 * diff);
+    col += float3(pow(rz, 60.0) * 1.8);
+    col += hue(nm.b + rz * 0.4) * pow(rz, 9.0) * 0.55;
+    col += float3((1.0 - edgeT) * (0.12 + 0.55 * diff));
+    // le fil tout au bord, et la limite avec la pochette
+    col += float3((1.0 - smoothstep(0.0, 1.6, d)) * 0.6);
     float inner = bevel - d;
-    col *= 1.0 - (1.0 - smoothstep(0.0, 1.4, inner)) * 0.35;
+    col = mix(col, col * 0.55, 1.0 - smoothstep(0.0, 1.5, inner));
     return half4(half3(clamp(col, 0.0, 1.0)) * half(src.a), half(src.a));
 }
 """
@@ -617,7 +622,17 @@ half4 main(float2 xy) {
 private fun Modifier.gemCrystal(radius: Dp): Modifier = composed {
     val clock = rememberDiaClock()
     rememberTilt()
-    val shader = remember { runCatching { android.graphics.RuntimeShader(CRYSTAL_SHADER) }.getOrNull() }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val shader = remember {
+        runCatching {
+            // la texture des facettes (une image de normales, qui se répète)
+            val o = android.graphics.BitmapFactory.Options().apply { inScaled = false }
+            val bmp = android.graphics.BitmapFactory.decodeResource(ctx.resources, com.theo.remote.R.drawable.diamond_facets, o)
+            android.graphics.RuntimeShader(CRYSTAL_SHADER).apply {
+                setInputShader("tex", android.graphics.BitmapShader(bmp, android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT))
+            }
+        }.getOrNull()
+    }
     if (shader == null) return@composed this.gemReal(radius, row = false, glint = true, band = null)
     this
         // par-dessus le cristal : l'éclat là où la lumière frappe le biseau, et parfois une étincelle
@@ -650,7 +665,10 @@ private fun Modifier.gemCrystal(radius: Dp): Modifier = composed {
             shader.setFloatUniform("radius", min(radius.toPx(), m / 2f))
             shader.setFloatUniform("bevel", bevel)
             shader.setFloatUniform("light", lx, ly)
-            shader.setFloatUniform("aberr", max(1.5f, bevel * 0.12f))
+            shader.setFloatUniform("aberr", max(1.5f, bevel * 0.10f))
+            // les facettes glissent un peu quand on incline (profondeur)
+            shader.setFloatUniform("par", DiaTilt.x.floatValue * 60f, (DiaTilt.y.floatValue - 0.75f) * 60f)
+            shader.setFloatUniform("texk", (900f / max(m, 1f)).coerceIn(0.6f, 2.5f) * 0.75f)
             renderEffect = android.graphics.RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
         }
 }
