@@ -404,9 +404,10 @@ fun Modifier.gem(radius: Dp, row: Boolean = false, glint: Boolean = false, band:
 }
 
 /**
- * Le diamant réaliste : une bordure de petites pierres serties (pavé), blanches et argentées,
- * qui s'allument quand la lumière passe dessus et lancent des feux arc-en-ciel. La lumière suit
- * l'inclinaison du téléphone. Pas de halo coloré ni de néon : juste la pierre.
+ * Le diamant réaliste : une monture en platine sertie d'une rangée de petits brillants (pavé).
+ * Chaque pierre a ses facettes, qui s'éclairent selon l'endroit d'où vient la lumière ; la lumière
+ * suit l'inclinaison du téléphone, et la pierre la mieux placée lance un éclat. Les feux arc-en-ciel
+ * restent discrets, comme sur une vraie pierre.
  */
 private fun Modifier.gemReal(radius: Dp, row: Boolean, glint: Boolean, band: Dp?): Modifier = composed {
     val clock = rememberDiaClock()
@@ -416,48 +417,59 @@ private fun Modifier.gemReal(radius: Dp, row: Boolean, glint: Boolean, band: Dp?
         val r = min(radius.toPx(), m / 2f)
         val bw = band?.toPx() ?: when {
             row -> 3.dp.toPx()
-            glint -> max(3.5.dp.toPx(), m * 0.034f)
-            else -> max(2.5.dp.toPx(), m * 0.03f)
+            glint -> max(6.dp.toPx(), m * 0.046f)
+            else -> max(3.5.dp.toPx(), m * 0.04f)
         }
-        val flen = max(5.dp.toPx(), bw * 1.15f)
         val ir = max(2f, r - bw)
         val cr = CornerRadius(r)
-        val cx = w / 2f; val cy = h / 2f
-        val outerP = android.graphics.Path().apply { addRoundRect(0f, 0f, w, h, r, r, android.graphics.Path.Direction.CW) }
-        val innerP = android.graphics.Path().apply { addRoundRect(bw, bw, w - bw, h - bw, ir, ir, android.graphics.Path.Direction.CW) }
-        val mo = android.graphics.PathMeasure(outerP, true)
-        val mi = android.graphics.PathMeasure(innerP, true)
-        val n = max(14, (mo.length / flen).toInt())
-        val tmp = FloatArray(2)
-        val o = Array(n + 1) { i -> mo.getPosTan(mo.length * (i % n) / n, tmp, null); Offset(tmp[0], tmp[1]) }
-        val inn = Array(n + 1) { i -> mi.getPosTan(mi.length * (((i % n) + 0.5f) / n % 1f), tmp, null); Offset(tmp[0], tmp[1]) }
-        class Facet(val path: Path, val angle: Float, val base: Color, val seed: Float, val c: Offset)
-        val facets = ArrayList<Facet>(n * 2)
-        for (i in 0 until n) {
-            listOf(Triple(o[i], o[i + 1], inn[i]), Triple(inn[i], o[i + 1], inn[(i + 1) % n])).forEachIndexed { j, (p1, p2, p3) ->
-                val fx = (p1.x + p2.x + p3.x) / 3f; val fy = (p1.y + p2.y + p3.y) / 3f
-                val hv = hash(i * 2 + j + 11)
-                // une pierre, c'est surtout du contraste : du presque noir à côté du blanc
-                val base = when {
-                    hv < 0.28f -> Color(0xFF0E1117)
-                    hv < 0.55f -> Color(0xFF353B46)
-                    hv < 0.82f -> Color(0xFF8A93A1)
-                    else -> Color(0xFFD9DFE7)
-                }
-                facets += Facet(
-                    Path().apply { moveTo(p1.x, p1.y); lineTo(p2.x, p2.y); lineTo(p3.x, p3.y); close() },
-                    kotlin.math.atan2(fy - cy, fx - cx), base, hash(i * 7 + j * 3 + 5), Offset(fx, fy),
-                )
-            }
+        val unit = 1.dp.toPx()
+        // la monture : l'anneau entre le bord et la pochette
+        val ring = Path().apply {
+            fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+            addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, w, h, cr))
+            addRoundRect(androidx.compose.ui.geometry.RoundRect(bw, bw, w - bw, h - bw, CornerRadius(ir)))
         }
-        val zig = Path().apply {
-            moveTo(o[0].x, o[0].y)
-            for (i in 0 until n) { lineTo(inn[i].x, inn[i].y); lineTo(o[i + 1].x, o[i + 1].y) }
+        val metal = Brush.linearGradient(
+            listOf(Color(0xFFEEF1F5), Color(0xFF8C95A1), Color(0xFFF7F8FA), Color(0xFF6F7884), Color(0xFFE3E8EE)),
+            start = Offset.Zero, end = Offset(w, h),
+        )
+        // les pierres, le long du milieu de la monture
+        val mid = android.graphics.Path().apply { addRoundRect(bw / 2f, bw / 2f, w - bw / 2f, h - bw / 2f, max(1f, r - bw / 2f), max(1f, r - bw / 2f), android.graphics.Path.Direction.CW) }
+        val pm = android.graphics.PathMeasure(mid, true)
+        val sr = bw * 0.40f
+        val count = max(8, (pm.length / (sr * 2.25f)).toInt())
+        val tmp = FloatArray(2)
+        val detailed = sr >= 2.2.dp.toPx()
+        class Stone(val c: Offset, val seed: Float, val rot: Float, val facets: List<Path>, val table: Path?)
+        val stones = List(count) { i ->
+            pm.getPosTan(pm.length * i / count, tmp, null)
+            val c = Offset(tmp[0], tmp[1])
+            val seed = hash(i * 13 + 7)
+            val rot = seed * (PI.toFloat() / 4f)
+            val facets = if (!detailed) emptyList() else List(8) { k ->
+                val a0 = rot + k * (PI.toFloat() / 4f); val a1 = a0 + PI.toFloat() / 4f
+                Path().apply {
+                    moveTo(c.x, c.y)
+                    lineTo(c.x + cos(a0) * sr, c.y + sin(a0) * sr)
+                    lineTo(c.x + cos(a1) * sr, c.y + sin(a1) * sr)
+                    close()
+                }
+            }
+            val table = if (!detailed) null else Path().apply {
+                for (k in 0 until 8) {
+                    val a = rot + PI.toFloat() / 8f + k * (PI.toFloat() / 4f)
+                    val x = c.x + cos(a) * sr * 0.46f; val y = c.y + sin(a) * sr * 0.46f
+                    if (k == 0) moveTo(x, y) else lineTo(x, y)
+                }
+                close()
+            }
+            Stone(c, seed, rot, facets, table)
         }
         val clip = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, w, h, cr)) }
-        val wash = Brush.linearGradient(listOf(Color(0xFFDDE8F5).copy(alpha = 0.07f), Color.White.copy(alpha = 0.02f), Color(0xFFDDE8F5).copy(alpha = 0.05f)), start = Offset.Zero, end = Offset(w, h))
-        val unit = 1.dp.toPx()
+        val wash = Brush.linearGradient(listOf(Color(0xFFDDE8F5).copy(alpha = 0.06f), Color.White.copy(alpha = 0.02f), Color(0xFFDDE8F5).copy(alpha = 0.05f)), start = Offset.Zero, end = Offset(w, h))
+        val dark = Color(0xFF151A22)
         val big = m > 110.dp.toPx()
+        val cx = w / 2f; val cy = h / 2f
 
         onDrawWithContent {
             val t = clock.value
@@ -465,56 +477,67 @@ private fun Modifier.gemReal(radius: Dp, row: Boolean, glint: Boolean, band: Dp?
             if (row) drawRoundRect(wash, cornerRadius = cr)
             drawContent()
 
-            // le reflet de la vitre de la pierre sur la pochette : il suit l'inclinaison
+            // le reflet de la vitre sur la pochette : il suit l'inclinaison
             if (glint) clipPath(clip) {
                 val p = 0.5f + DiaTilt.x.floatValue * 0.9f + (DiaTilt.y.floatValue - 0.75f) * 0.7f + sin(t * 0.35f) * 0.08f
                 val x = p * (w + h)
                 drawRect(
                     Brush.linearGradient(
-                        0f to Color.Transparent, 0.40f to Color.Transparent,
-                        0.455f to spectral(0.55f, 0.3f).copy(alpha = 0.06f), 0.49f to Color.White.copy(alpha = 0.16f),
-                        0.51f to Color.White.copy(alpha = 0.16f), 0.545f to spectral(0.95f, 0.3f).copy(alpha = 0.06f),
-                        0.60f to Color.Transparent, 1f to Color.Transparent,
+                        0f to Color.Transparent, 0.42f to Color.Transparent,
+                        0.49f to Color.White.copy(alpha = 0.13f), 0.51f to Color.White.copy(alpha = 0.13f),
+                        0.58f to Color.Transparent, 1f to Color.Transparent,
                         start = Offset(x - h, 0f), end = Offset(x, h),
                     ),
                 )
             }
 
-            // un trait sombre entre la pochette et la pierre (la profondeur du serti)
-            drawRoundRect(Color.Black.copy(alpha = 0.55f), topLeft = Offset(bw, bw), size = Size(w - 2 * bw, h - 2 * bw), cornerRadius = CornerRadius(ir), style = Stroke(unit * 1.6f))
+            // la monture en platine, avec une ombre fine contre la pochette
+            drawPath(ring, metal)
+            drawRoundRect(Color.Black.copy(alpha = 0.5f), topLeft = Offset(bw, bw), size = Size(w - 2 * bw, h - 2 * bw), cornerRadius = CornerRadius(ir), style = Stroke(unit * 1.4f))
 
-            // les pierres : la lumière qui vient de l'inclinaison les fait flasher en blanc, avec des feux autour
-            var best = -1f; var bestC = Offset.Zero
-            facets.forEach { f ->
-                var d = (f.angle - la) % (2f * PI.toFloat())
-                if (d > PI) d -= 2f * PI.toFloat()
-                if (d < -PI) d += 2f * PI.toFloat()
-                val k = cos(d).coerceAtLeast(0f)
-                val flash = k.pow(18)
-                val twinkle = (sin(t * 4.3f + f.seed * 40f) * 0.5f + 0.5f).pow(12) * 0.55f
-                drawPath(f.path, androidx.compose.ui.graphics.lerp(f.base, Color.White, (flash + twinkle).coerceAtMost(1f)))
-                val fire = (k.pow(5) - flash).coerceAtLeast(0f)
-                if (fire > 0.02f) drawPath(f.path, spectral(f.seed + f.angle * 0.35f + la * 0.15f, 0.6f).copy(alpha = fire * 0.75f))
-                if (flash > best) { best = flash; bestC = f.c }
+            // les brillants
+            var best = 0f; var bestC = Offset.Zero
+            stones.forEach { st ->
+                // une pierre flashe quand la lumière arrive pile dans son axe (chacune un peu différemment)
+                val face = kotlin.math.atan2(st.c.y - cy, st.c.x - cx) + (st.seed - 0.5f) * 1.6f
+                val k = cos(face - la).coerceAtLeast(0f)
+                val flash = k.pow(16)
+                val twinkle = (sin(t * 3.7f + st.seed * 50f) * 0.5f + 0.5f).pow(14) * 0.6f
+                val glow = (flash + twinkle).coerceAtMost(1f)
+                // fond de la pierre : sombre au fond, clair sur le bord (c'est ce qui donne la profondeur)
+                drawCircle(Brush.radialGradient(listOf(dark, Color(0xFF59616D), Color(0xFFDFE4EA)), center = st.c, radius = sr), sr, st.c)
+                if (st.facets.isNotEmpty()) {
+                    st.facets.forEachIndexed { i, f ->
+                        val fa = st.rot + (i + 0.5f) * (PI.toFloat() / 4f)
+                        val lit = (cos(fa - la * 1.7f - st.seed * 6f) * 0.5f + 0.5f)
+                        val b = (if (i % 2 == 0) 0.25f else 0.55f) * lit + glow * 0.9f
+                        drawPath(f, androidx.compose.ui.graphics.lerp(dark, Color.White, b.coerceIn(0f, 1f)))
+                        // un feu de couleur, rare et discret, sur les facettes à moitié éclairées
+                        val fire = ((lit - 0.55f) * 2.2f).coerceIn(0f, 1f) * (1f - glow) * k.pow(3)
+                        if (fire > 0.05f) drawPath(f, spectral(st.seed * 3f + i * 0.125f, 0.75f).copy(alpha = fire * 0.55f))
+                    }
+                    st.table?.let { drawPath(it, androidx.compose.ui.graphics.lerp(Color(0xFF2A313C), Color.White, (0.35f + glow * 0.65f).coerceIn(0f, 1f))) }
+                    drawCircle(Color.Black.copy(alpha = 0.45f), sr, st.c, style = Stroke(max(0.6f, unit * 0.5f)))
+                } else {
+                    // pierres minuscules (lignes de liste) : juste l'éclat
+                    drawCircle(Color.White.copy(alpha = (0.25f + glow * 0.75f).coerceIn(0f, 1f)), sr * 0.55f, st.c)
+                }
+                if (flash > best) { best = flash; bestC = st.c }
             }
-            drawPath(zig, Color.White.copy(alpha = 0.16f), style = Stroke(max(0.5f, unit * 0.5f)))
-            // arête polie dehors, arête fine dedans
+
+            // arête polie dehors
             drawRoundRect(
-                Brush.linearGradient(listOf(Color.White.copy(alpha = 0.95f), Color(0xFF9AA3B0).copy(alpha = 0.7f), Color.White.copy(alpha = 0.9f)), start = Offset.Zero, end = Offset(w, h)),
+                Brush.linearGradient(listOf(Color.White.copy(alpha = 0.9f), Color(0xFF9AA3B0).copy(alpha = 0.6f), Color.White.copy(alpha = 0.85f)), start = Offset.Zero, end = Offset(w, h)),
                 topLeft = Offset(unit * 0.5f, unit * 0.5f), size = Size(w - unit, h - unit), cornerRadius = cr, style = Stroke(unit),
             )
-            drawRoundRect(Color.White.copy(alpha = 0.45f), topLeft = Offset(bw, bw), size = Size(w - 2 * bw, h - 2 * bw), cornerRadius = CornerRadius(ir), style = Stroke(unit * 0.7f))
 
-            // l'éclat : là où la lumière tape le plus fort, et de temps en temps ailleurs
-            if (best > 0.25f) flare(bestC, max(6.dp.toPx(), bw * (if (big) 3.4f else 2.4f)) * (0.6f + 0.4f * best), best, rot = 0.15f, hue = t * 0.05f)
-            val count = when { glint && big -> 2; glint -> 1; row -> 1; else -> 1 }
-            for (i in 0 until count) {
-                val tt = t / 2.3f + i * 0.61f
-                val cyc = tt.toInt(); val f = tt - cyc
-                val a = sin(f * PI.toFloat()).pow(3)
-                val pick = facets[(hash(cyc * 31 + i * 7) * facets.size).toInt().coerceIn(0, facets.size - 1)]
-                flare(pick.c, max(5.dp.toPx(), bw * 2f) * (0.5f + 0.5f * a), a * 0.9f, rot = 0.15f, hue = pick.seed)
-            }
+            // l'éclat de la pierre la mieux placée, et parfois d'une autre
+            if (best > 0.3f) flare(bestC, max(7.dp.toPx(), bw * (if (big) 3.2f else 2.4f)) * (0.55f + 0.45f * best), best, rot = 0.15f, hue = t * 0.05f)
+            val tt = t / 2.6f
+            val cyc = tt.toInt(); val f = tt - cyc
+            val a = sin(f * PI.toFloat()).pow(3)
+            val pick = stones[(hash(cyc * 31 + 3) * stones.size).toInt().coerceIn(0, stones.size - 1)]
+            flare(pick.c, max(5.dp.toPx(), bw * 2f) * (0.5f + 0.5f * a), a * 0.85f, rot = 0.15f, hue = pick.seed)
         }
     }
 }
