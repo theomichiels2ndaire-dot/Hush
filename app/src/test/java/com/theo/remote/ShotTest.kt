@@ -81,6 +81,8 @@ class ShotTest {
     private fun shot(name: String, content: @androidx.compose.runtime.Composable () -> Unit) {
         // le rendu logiciel des tests ne sait pas copier l'écran pour le flou : mode économie
         runCatching { Features.set(Features.flags.value.copy(eco = true)) }
+        // les animations sans fin (diamant…) : l'horloge n'avance que quand on le demande
+        rule.mainClock.autoAdvance = false
         rule.setContent {
             MaterialTheme(typography = typographyWith(com.theo.remote.ui.fontFamilyOf(Features.flags.value.font))) {
                 androidx.compose.foundation.layout.Box(Modifier.size(411.dp, 891.dp).background(com.theo.remote.ui.Ink)) { content() }
