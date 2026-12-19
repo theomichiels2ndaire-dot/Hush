@@ -505,19 +505,19 @@ private fun Modifier.gemReal(radius: Dp, row: Boolean, glint: Boolean, band: Dp?
                 val twinkle = (sin(t * 3.7f + st.seed * 50f) * 0.5f + 0.5f).pow(14) * 0.6f
                 val glow = (flash + twinkle).coerceAtMost(1f)
                 // fond de la pierre : sombre au fond, clair sur le bord (c'est ce qui donne la profondeur)
-                drawCircle(Brush.radialGradient(listOf(dark, Color(0xFF59616D), Color(0xFFDFE4EA)), center = st.c, radius = sr), sr, st.c)
+                drawCircle(Brush.radialGradient(listOf(Color(0xFF3A414C), Color(0xFF9AA2AD), Color(0xFFF1F4F7)), center = st.c, radius = sr), sr, st.c)
                 if (st.facets.isNotEmpty()) {
                     st.facets.forEachIndexed { i, f ->
                         val fa = st.rot + (i + 0.5f) * (PI.toFloat() / 4f)
                         val lit = (cos(fa - la * 1.7f - st.seed * 6f) * 0.5f + 0.5f)
-                        val b = (if (i % 2 == 0) 0.25f else 0.55f) * lit + glow * 0.9f
+                        val b = (if (i % 2 == 0) 0.32f else 0.62f) + (if (i % 2 == 0) 0.25f else 0.3f) * lit + glow * 0.9f
                         drawPath(f, androidx.compose.ui.graphics.lerp(dark, Color.White, b.coerceIn(0f, 1f)))
                         // un feu de couleur, rare et discret, sur les facettes à moitié éclairées
                         val fire = ((lit - 0.55f) * 2.2f).coerceIn(0f, 1f) * (1f - glow) * k.pow(3)
-                        if (fire > 0.05f) drawPath(f, spectral(st.seed * 3f + i * 0.125f, 0.75f).copy(alpha = fire * 0.55f))
+                        if (fire > 0.05f) drawPath(f, spectral(st.seed * 3f + i * 0.125f, 0.9f).copy(alpha = fire * 0.4f))
                     }
-                    st.table?.let { drawPath(it, androidx.compose.ui.graphics.lerp(Color(0xFF2A313C), Color.White, (0.35f + glow * 0.65f).coerceIn(0f, 1f))) }
-                    drawCircle(Color.Black.copy(alpha = 0.45f), sr, st.c, style = Stroke(max(0.6f, unit * 0.5f)))
+                    st.table?.let { drawPath(it, androidx.compose.ui.graphics.lerp(Color(0xFF4A525E), Color.White, (0.5f + glow * 0.5f).coerceIn(0f, 1f))) }
+                    drawCircle(Color.Black.copy(alpha = 0.35f), sr, st.c, style = Stroke(max(0.6f, unit * 0.5f)))
                 } else {
                     // pierres minuscules (lignes de liste) : juste l'éclat
                     drawCircle(Color.White.copy(alpha = (0.25f + glow * 0.75f).coerceIn(0f, 1f)), sr * 0.55f, st.c)
