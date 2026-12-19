@@ -457,9 +457,9 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
         ) {
             // refonte : aléatoire à gauche, en boucle à droite
             if (refonte) ShuffleButton(s.shuffle)
-            BigButton(if (refonte) HI.Prev else Icons.Rounded.FastRewind, "Précédent", if (refonte) 46.dp else 52.dp, seekDir = -1) { Player.previous() }
+            BigButton(if (refonte) HI.Prev else Icons.Rounded.FastRewind, "Précédent", if (refonte) 46.dp else 52.dp) { Player.previous() }
             PlayPauseButton(s.isPlaying, if (refonte) 68.dp else 76.dp)
-            BigButton(if (refonte) HI.Next else Icons.Rounded.FastForward, "Suivant", if (refonte) 46.dp else 52.dp, seekDir = 1) { Player.next() }
+            BigButton(if (refonte) HI.Next else Icons.Rounded.FastForward, "Suivant", if (refonte) 46.dp else 52.dp) { Player.next() }
             if (refonte) RepeatButton()
         }
 
@@ -599,13 +599,10 @@ fun GlassCircle(icon: ImageVector, label: String, backdrop: Backdrop? = null, on
 }
 
 @Composable
-fun BigButton(icon: ImageVector, label: String, size: Dp, seekDir: Int = 0, onClick: () -> Unit) {
+fun BigButton(icon: ImageVector, label: String, size: Dp, onClick: () -> Unit) {
     val haptic = rememberHaptic()
-    val hold = rememberSeekHold()
     Box(
-        Modifier.size(size + 20.dp).clip(RoundPill)
-            .then(if (seekDir != 0) Modifier.seekHold(hold, seekDir, haptic) else Modifier)
-            .bounceClick { if (hold.consumeClick()) return@bounceClick; haptic(); onClick() },
+        Modifier.size(size + 20.dp).clip(RoundPill).bounceClick { haptic(); onClick() },
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = label, tint = Txt, modifier = Modifier.size(size))

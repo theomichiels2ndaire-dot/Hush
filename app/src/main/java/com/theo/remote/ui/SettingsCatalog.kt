@@ -89,7 +89,6 @@ object SettingsCatalog {
             O("Progression dans le mini-lecteur", "Une ligne fine en bas du mini-lecteur avance avec le son", { it.miniProgress }, { f, v -> f.copy(miniProgress = v) }),
             O("Appui long sur le mini-lecteur", "Ouvre le menu du son en cours : liker, ajouter à une playlist, voir l'artiste…", { it.miniLongPress }, { f, v -> f.copy(miniLongPress = v) }),
             O("Paroles en faisant glisser la barre", "Pendant que tu déplaces la barre du son, la ligne des paroles à cet endroit s'affiche au-dessus", { it.scrubLyrics }, { f, v -> f.copy(scrubLyrics = v) }),
-            O("Rester appuyé pour avancer", "Rester appuyé sur Suivant ou Précédent avance ou recule dans le son, au lieu de changer de son", { it.holdSeek }, { f, v -> f.copy(holdSeek = v) }),
             O("Mini-lecteur bien lisible", "Le nom de l'artiste ressort sur toutes les pochettes, même claires ou colorées", { it.miniContrast }, { f, v -> f.copy(miniContrast = v) }),
             O("Titres longs qui défilent", "Dans le mini-lecteur, un titre trop long défile doucement au lieu d'être coupé", { it.miniMarquee }, { f, v -> f.copy(miniMarquee = v) }),
             O("Double-tap pour liker", "Touche deux fois la pochette du lecteur : un gros cœur et le son passe en favori", { it.doubleTapLike }, { f, v -> f.copy(doubleTapLike = v) }),
