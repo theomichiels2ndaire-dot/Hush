@@ -607,7 +607,7 @@ half4 main(float2 xy) {
     float4 cb = float4(content.eval(base + off));
     float3 refr = float3(cr.r, cg.g, cb.b);
     // un diamant est surtout sombre et contrasté, avec des éclats blancs et des feux de couleur
-    float3 col = refr * (0.28 + 0.55 * diff);
+    float3 col = refr * (0.42 + 0.6 * diff);
     col += float3(pow(rz, 60.0) * 1.8);
     col += hue(nm.b + rz * 0.4) * pow(rz, 9.0) * 0.55;
     col += float3((1.0 - edgeT) * (0.12 + 0.55 * diff));
@@ -629,7 +629,11 @@ private fun Modifier.gemCrystal(radius: Dp): Modifier = composed {
             val o = android.graphics.BitmapFactory.Options().apply { inScaled = false }
             val bmp = android.graphics.BitmapFactory.decodeResource(ctx.resources, com.theo.remote.R.drawable.diamond_facets, o)
             android.graphics.RuntimeShader(CRYSTAL_SHADER).apply {
-                setInputShader("tex", android.graphics.BitmapShader(bmp, android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT))
+                setInputShader(
+                    "tex",
+                    android.graphics.BitmapShader(bmp, android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT)
+                        .apply { filterMode = android.graphics.BitmapShader.FILTER_MODE_LINEAR },
+                )
             }
         }.getOrNull()
     }
