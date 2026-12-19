@@ -674,7 +674,12 @@ private fun MiniPlayer(s: Player.State, backdrop: Backdrop, compact: Boolean = f
                     }
                 }
             }
-            .bounceClick(pressedScale = 0.98f, onClick = onOpen),
+            .bounceClick(
+                pressedScale = 0.98f,
+                // appui long : le menu du son en cours (option)
+                onLongClick = if (com.theo.remote.Features.flags.collectAsState().value.miniLongPress) ({ s.track?.let { t -> TrackMenu.open(TrackMenu.Target(t.title, t.artist, t.art, album = t.album)) } }) else null,
+                onClick = onOpen,
+            ),
     ) {
         // flou de ce qui passe dessous, déformé sur les coins
         BackdropBlur(backdrop, shape, cornerRadius = if (givre) 20.dp else 16.dp, modifier = Modifier.matchParentSize())

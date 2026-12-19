@@ -87,6 +87,9 @@ object SettingsCatalog {
         Theme("Lecteur", "L'écran du son en cours", listOf(
             O("Pochettes en pile", "Dans le lecteur, la pochette suivante dépasse derrière comme une carte, et arrive quand tu fais glisser", { it.coverStack }, { f, v -> f.copy(coverStack = v) }),
             O("Progression dans le mini-lecteur", "Une ligne fine en bas du mini-lecteur avance avec le son", { it.miniProgress }, { f, v -> f.copy(miniProgress = v) }),
+            O("Appui long sur le mini-lecteur", "Ouvre le menu du son en cours : liker, ajouter à une playlist, voir l'artiste…", { it.miniLongPress }, { f, v -> f.copy(miniLongPress = v) }),
+            O("Paroles en faisant glisser la barre", "Pendant que tu déplaces la barre du son, la ligne des paroles à cet endroit s'affiche au-dessus", { it.scrubLyrics }, { f, v -> f.copy(scrubLyrics = v) }),
+            O("Rester appuyé pour avancer", "Rester appuyé sur Suivant ou Précédent avance ou recule dans le son, au lieu de changer de son", { it.holdSeek }, { f, v -> f.copy(holdSeek = v) }),
             O("Mini-lecteur bien lisible", "Le nom de l'artiste ressort sur toutes les pochettes, même claires ou colorées", { it.miniContrast }, { f, v -> f.copy(miniContrast = v) }),
             O("Titres longs qui défilent", "Dans le mini-lecteur, un titre trop long défile doucement au lieu d'être coupé", { it.miniMarquee }, { f, v -> f.copy(miniMarquee = v) }),
             O("Double-tap pour liker", "Touche deux fois la pochette du lecteur : un gros cœur et le son passe en favori", { it.doubleTapLike }, { f, v -> f.copy(doubleTapLike = v) }),
@@ -119,6 +122,7 @@ object SettingsCatalog {
             O("Défilement rapide", "Sur les grosses playlists, une poignée à droite pour descendre direct, avec une bulle (mois d'ajout, lettre ou numéro)", { it.fastScroll }, { f, v -> f.copy(fastScroll = v) }),
             O("Lecture toujours en haut", "Quand tu descends dans une playlist, son nom reste en haut avec un petit bouton lecture / pause", { it.stickyPlay }, { f, v -> f.copy(stickyPlay = v) }),
             O("Double-tap sur un son pour liker", "Deux touches sur un son d'une playlist ou de la recherche l'ajoutent à tes Titres likés (un seul tap attend alors un court instant)", { it.doubleTapRow }, { f, v -> f.copy(doubleTapRow = v) }),
+            O("Glisser vers la droite : playlist", "Glisser un son vers la droite ouvre le choix de la playlist où l'ajouter (vers la gauche : la file)", { it.swipePlaylist }, { f, v -> f.copy(swipePlaylist = v) }),
             O("Date d'ajout des sons", "Triée par date d'ajout, chaque son affiche quand tu l'as ajouté (il y a 3 j…)", { it.addedDate }, { f, v -> f.copy(addedDate = v) }),
             O("Sélection multiple", "Appui long sur un son d'une playlist : tu coches plusieurs sons, puis À suivre, Ajouter à… ou Retirer d'un coup (le menu du son est dans « Plus »)", { it.multiSelect }, { f, v -> f.copy(multiSelect = v) }),
             O("Chercher et trier dans une playlist", "Recherche + tri par titre, artiste, album ou durée", { it.playlistSort }, { f, v -> f.copy(playlistSort = v) }),

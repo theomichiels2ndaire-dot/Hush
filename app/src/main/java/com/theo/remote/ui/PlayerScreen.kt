@@ -457,9 +457,9 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
         ) {
             // refonte : aléatoire à gauche, en boucle à droite
             if (refonte) ShuffleButton(s.shuffle)
-            BigButton(if (refonte) HI.Prev else Icons.Rounded.FastRewind, "Précédent", if (refonte) 46.dp else 52.dp) { Player.previous() }
+            BigButton(if (refonte) HI.Prev else Icons.Rounded.FastRewind, "Précédent", if (refonte) 46.dp else 52.dp, seekDir = -1) { Player.previous() }
             PlayPauseButton(s.isPlaying, if (refonte) 68.dp else 76.dp)
-            BigButton(if (refonte) HI.Next else Icons.Rounded.FastForward, "Suivant", if (refonte) 46.dp else 52.dp) { Player.next() }
+            BigButton(if (refonte) HI.Next else Icons.Rounded.FastForward, "Suivant", if (refonte) 46.dp else 52.dp, seekDir = 1) { Player.next() }
             if (refonte) RepeatButton()
         }
 
@@ -599,10 +599,13 @@ fun GlassCircle(icon: ImageVector, label: String, backdrop: Backdrop? = null, on
 }
 
 @Composable
-fun BigButton(icon: ImageVector, label: String, size: Dp, onClick: () -> Unit) {
+fun BigButton(icon: ImageVector, label: String, size: Dp, seekDir: Int = 0, onClick: () -> Unit) {
     val haptic = rememberHaptic()
+    val hold = rememberSeekHold()
     Box(
-        Modifier.size(size + 20.dp).clip(RoundPill).bounceClick { haptic(); onClick() },
+        Modifier.size(size + 20.dp).clip(RoundPill)
+            .then(if (seekDir != 0) Modifier.seekHold(hold, seekDir, haptic) else Modifier)
+            .bounceClick { if (hold.consumeClick()) return@bounceClick; haptic(); onClick() },
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = label, tint = Txt, modifier = Modifier.size(size))
@@ -1283,8 +1286,17 @@ private fun PlayerProgress(s: Player.State, duration: Long) {
                     DeviceButton()
                 }
             }
-            Text("-" + fmt(duration - shownPos), color = timeColor, fontSize = timeSize, fontFamily = timeFont, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterEnd))
+            // toucher : temps restant ↔ durée totale
+            val total = com.theo.remote.Features.flags.collectAsState().value.showTotalTime
+            Text(
+                if (total) fmt(duration) else "-" + fmt(duration - shownPos), color = timeColor, fontSize = timeSize, fontFamily = timeFont, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.align(Alignment.CenterEnd).clip(RoundedCornerShape(6.dp))
+                    .bounceClick(pressedScale = 0.92f) { com.theo.remote.Features.set(com.theo.remote.Features.flags.value.copy(showTotalTime = !total)) }
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+            )
         }
+        // en faisant glisser la barre : la ligne des paroles à cet endroit
+        if (com.theo.remote.Features.flags.collectAsState().value.scrubLyrics) ScrubLyric(t, if (seeking) shownPos else null)
 
     }
 }
@@ -1580,4 +1592,31 @@ fun PlayerGlassOverlays(glass: Backdrop) {
 /** Liens entre le lecteur, la file et les paroles (un seul écran en 2.0). */
 object PlayerUi {
     val openQueue = kotlinx.coroutines.flow.MutableStateFlow(false)
+}
+
+/** Pendant qu'on fait glisser la barre : la ligne des paroles à cet endroit, dans une petite bulle. */
+@Composable
+private fun ScrubLyric(t: Player.Track?, at: Long?) {
+    var lines by remember(t?.title, t?.artist) { mutableStateOf<List<com.theo.remote.Lyrics.Line>?>(null) }
+    // les paroles ne se chargent qu'au premier glissement (souvent déjà en mémoire)
+    LaunchedEffect(t?.title, t?.artist, at != null) {
+        if (at == null || t == null || lines != null) return@LaunchedEffect
+        lines = runCatching { com.theo.remote.Lyrics.fetch(t.title, t.artist, t.album, t.durationMs).synced }.getOrNull().orEmpty()
+    }
+    val off = t?.let { com.theo.remote.LyricOffsets.get(it.title, it.artist) } ?: 0
+    val text = at?.let { p -> lines?.lastOrNull { it.timeMs <= p + off }?.text?.takeIf { it.isNotBlank() } }
+    androidx.compose.animation.AnimatedVisibility(
+        visible = text != null,
+        enter = fadeIn(tween(120)), exit = fadeOut(tween(200)),
+    ) {
+        var last by remember { mutableStateOf("") }
+        if (text != null) last = text
+        Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
+            Text(
+                last, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 14.dp, vertical = 8.dp),
+            )
+        }
+    }
 }

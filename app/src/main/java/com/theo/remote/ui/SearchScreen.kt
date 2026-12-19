@@ -616,7 +616,21 @@ fun SwipeToQueue(r: MusicApi.Result, modifier: Modifier = Modifier, enabled: Boo
     val haptic = rememberHaptic(strong = true)
     val threshold = width * 0.25f
     val reveal = (-offset.value / threshold).coerceIn(0f, 1f)
+    // vers la droite : ajouter à une playlist (option)
+    val right = com.theo.remote.Features.flags.collectAsState().value.swipePlaylist
+    val revealR = (offset.value / threshold).coerceIn(0f, 1f)
     Box(modifier.fillMaxWidth().onSizeChanged { width = it.width.coerceAtLeast(1) }) {
+        if (offset.value > 1f) {
+            Row(
+                Modifier.matchParentSize().clip(RoundedCornerShape(12.dp)).background(Color(0xFF7D7AFF).copy(alpha = 0.15f + 0.65f * revealR)).padding(start = 18.dp),
+                horizontalArrangement = Arrangement.Start,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(if (armed) HI.Check else HI.PlaylistAdd, contentDescription = null, tint = Txt, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Playlist", color = Txt, fontSize = 15.sp, fontWeight = Wt.ExtraBold)
+            }
+        }
         if (offset.value < -1f) {
             Row(
                 Modifier.matchParentSize().clip(RoundedCornerShape(12.dp)).background(Ok.copy(alpha = 0.15f + 0.65f * reveal)).padding(end = 18.dp),
@@ -634,21 +648,22 @@ fun SwipeToQueue(r: MusicApi.Result, modifier: Modifier = Modifier, enabled: Boo
         Box(
             Modifier
                 .graphicsLayer { translationX = offset.value }
-                .pointerInput(r.id) {
+                .pointerInput(r.id, right) {
                     detectHorizontalDragGestures(
                         onDragEnd = {
                             scope.launch {
                                 if (-offset.value > threshold) Player.addToQueue(r)
+                                else if (offset.value > threshold) com.theo.remote.ui.PlaylistEdit.pick(listOf(r))
                                 armed = false
                                 offset.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 500f))
                             }
                         },
                         onDragCancel = { armed = false; scope.launch { offset.animateTo(0f) } },
                     ) { ch, d ->
-                        val nv = (offset.value + d).coerceIn(-width * 0.45f, 0f)
+                        val nv = (offset.value + d).coerceIn(-width * 0.45f, if (right) width * 0.45f else 0f)
                         if (nv != offset.value) ch.consume()
                         scope.launch { offset.snapTo(nv) }
-                        val a = -nv > threshold
+                        val a = kotlin.math.abs(nv) > threshold
                         if (a != armed) { armed = a; if (a) haptic() }
                     }
                 },

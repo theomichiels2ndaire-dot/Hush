@@ -247,13 +247,13 @@ internal fun GlassMixPlayer(s: Player.State, onClose: () -> Unit, onLyrics: () -
                 // commandes en gouttes
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    Drop(62.dp, "Précédent", onClick = { Player.previous() }) {
+                    Drop(62.dp, "Précédent", onClick = { Player.previous() }, seekDir = -1) {
                         Icon(HI.Prev, contentDescription = null, tint = Txt, modifier = Modifier.size(32.dp))
                     }
                     Spacer(Modifier.width(24.dp))
                     MilkPlay(s.isPlaying, colors)
                     Spacer(Modifier.width(24.dp))
-                    Drop(62.dp, "Suivant", onClick = { Player.next() }) {
+                    Drop(62.dp, "Suivant", onClick = { Player.next() }, seekDir = 1) {
                         Icon(HI.Next, contentDescription = null, tint = Txt, modifier = Modifier.size(32.dp))
                     }
                 }
@@ -292,13 +292,15 @@ private fun rimBrush(top: Float, bottom: Float) = Brush.linearGradient(
 
 /** Une goutte de verre bombée (reflet en haut à gauche, liseré lumineux). */
 @Composable
-private fun Drop(size: Dp, label: String, onClick: () -> Unit, content: @Composable BoxScope.() -> Unit) {
+private fun Drop(size: Dp, label: String, onClick: () -> Unit, seekDir: Int = 0, content: @Composable BoxScope.() -> Unit) {
     val haptic = rememberHaptic()
     val shape = RoundPill
     val bd = LocalPlayerGlass.current
+    val hold = rememberSeekHold()
     Box(
         Modifier.size(size).studioShadow(size * 0.22f, shape).clip(shape)
-            .bounceClick(pressedScale = 0.88f) { haptic(); onClick() }
+            .then(if (seekDir != 0) Modifier.seekHold(hold, seekDir, haptic) else Modifier)
+            .bounceClick(pressedScale = 0.88f) { if (hold.consumeClick()) return@bounceClick; haptic(); onClick() }
             .androidSemantics(label),
         contentAlignment = Alignment.Center,
     ) {
