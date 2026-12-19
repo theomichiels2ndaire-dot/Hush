@@ -126,4 +126,21 @@ class ShotTest {
         java.io.File("build/shots").mkdirs()
         java.io.FileOutputStream("build/shots/widget_liquide.png").use { out.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
+
+    /** Le diamant réaliste : une pochette sertie, l'icône et un titre. */
+    @Test fun diamond() = shot("diamond") {
+        Column(Modifier.padding(24.dp)) {
+            androidx.compose.foundation.layout.Box(
+                Modifier.size(300.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp))
+                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF6E7F8D), Color(0xFF2A3038), Color(0xFFB8C2CC))))
+                    .let { with(com.theo.remote.ui.DiamondTestHooks) { it.gemFrame(22.dp) } },
+            )
+            Spacer(Modifier.size(24.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                com.theo.remote.ui.DiamondIcon(48.dp, lit = true)
+                Spacer(Modifier.size(16.dp))
+                Text("CARTIER SANTOS", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = com.theo.remote.ui.DiamondTestHooks.text())
+            }
+        }
+    }
 }

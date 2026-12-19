@@ -818,3 +818,9 @@ private fun DiamondMomentView(sh: com.theo.remote.DiamondMoment.Shot) {
 private fun Modifier.pointerTapToDismiss(onTap: () -> Unit) = this.pointerInput(Unit) {
     detectTapGestures { onTap() }
 }
+
+/** Pour les captures d'écran des tests. */
+internal object DiamondTestHooks {
+    fun Modifier.gemFrame(r: Dp): Modifier = this.gem(r, glint = true)
+    fun text(): Modifier = Modifier.gemText()
+}
