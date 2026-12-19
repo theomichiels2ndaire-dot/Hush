@@ -141,6 +141,7 @@ object SettingsCatalog {
             O("Bouton Annuler", "5 s pour revenir en arrière après avoir retiré un son, vidé la file ou changé l'ordre", { it.undoBar }, { f, v -> f.copy(undoBar = v) }),
         )),
         Theme("MASTERCLASS et notes", "Tes étoiles, tes diamants et tes mémos", listOf(
+            O("Diamant réaliste", "Un vrai diamant : facettes blanches et argentées, feux arc-en-ciel, éclats qui bougent quand tu inclines le téléphone. Coupé : le cristal rose et violet", { it.diamondReal }, { f, v -> f.copy(diamondReal = v) }),
             O("Mes notes", "Note tes albums et tes sons sur 5 avec une phrase d'avis, façon Letterboxd", { it.ratings }, { f, v -> f.copy(ratings = v) }),
             O("Tes notes partout", "Tes étoiles à côté des sons dans les playlists, albums, recherche et file", { it.ratingsEverywhere }, { f, v -> f.copy(ratingsEverywhere = v) }),
             O("Sons à noter", "À la fin d'un son écouté souvent mais pas noté, une petite bulle te propose de le noter", { it.ratePrompt }, { f, v -> f.copy(ratePrompt = v) }),

@@ -386,6 +386,9 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
             val mini = CoverAnchor.mini
             Box(
                 Modifier
+                    // refonte : la pochette prend la place qui reste et rétrécit si besoin (plaque MASTERCLASS,
+                    // petit écran…) au lieu d'écraser les boutons du bas
+                    .then(if (refonte) Modifier.weight(1f).fillMaxWidth() else Modifier)
                     .onGloballyPositioned { if (coverRect == null) coverRect = it.boundsInWindow() }
                     .graphicsLayer {
                         val f = fly.value
@@ -417,13 +420,14 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
                             onDragEnd = { if (upDrag < -with(upDensity) { 60.dp.toPx() }) showQueue = true; upDrag = 0f },
                             onDragCancel = { upDrag = 0f },
                         ) { ch, dy -> if (dy < 0 || upDrag < 0) { upDrag += dy; ch.consume() } }
-                    }.graphicsLayer { translationY = (upDrag * 0.35f).coerceAtMost(0f) },
+                    }.graphicsLayer { translationY = (upDrag * 0.35f).coerceAtMost(0f) }
+                        .then(if (refonte) Modifier.align(Alignment.Center) else Modifier),
                 ) {
                     SwipeableCover(s) { if (com.theo.remote.Features.flags.value.fullCover) bigCover = true }
                 }
             }
 
-            if (refonte) Spacer(Modifier.height(30.dp))
+            if (refonte) Spacer(Modifier.height(24.dp))
             else androidx.compose.foundation.layout.BoxWithConstraints(
                 Modifier.weight(1f).fillMaxWidth().clipToBounds(),
                 contentAlignment = Alignment.Center,
@@ -471,7 +475,8 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
 
         // paroles + file
         // paroles ouvertes : elles prennent toute la place (pas de grand vide sous les boutons)
-        if (refonte && !(inlineLyrics && lyricsOpen)) Spacer(Modifier.weight(1f)) else Spacer(Modifier.height(20.dp))
+        // (refonte : la place libre est autour de la pochette, en haut ; les boutons restent groupés en bas)
+        Spacer(Modifier.height(20.dp))
         val rowBd = LocalPlayerGlass.current
         val capsule = RoundPill
         val handDir = if (com.theo.remote.Features.flags.collectAsState().value.leftHanded) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr
@@ -951,8 +956,8 @@ private fun SwipeableCover(s: Player.State, onTap: () -> Unit = {}) {
 
     Box(
         Modifier
-            .fillMaxWidth()
-            .aspectRatio(1f)
+            // carrée : toute la largeur, ou moins si la hauteur manque
+            .aspectRatio(1f, matchHeightConstraintsFirst = true)
             .onSizeChanged { width = it.width.coerceAtLeast(1) }
             .pointerInput(Unit) {
                 detectTapGestures(

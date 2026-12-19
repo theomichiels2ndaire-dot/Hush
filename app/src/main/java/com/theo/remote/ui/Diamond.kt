@@ -125,12 +125,86 @@ private fun perimeterPoint(w: Float, h: Float, d: Float): Offset {
     return Offset(0f, h - x)
 }
 
+// ---------------------------------------------------------------- diamant réaliste
+
+/** Diamant réaliste (option) : blanc, argent et feux arc-en-ciel au lieu du cristal rose. */
+private val realOn: Boolean get() = com.theo.remote.Features.flags.value.diamondReal
+
+/**
+ * L'inclinaison du téléphone : les reflets du diamant bougent quand on le tourne dans la main,
+ * comme une vraie pierre. Le capteur ne tourne que tant qu'un diamant est à l'écran.
+ */
+internal object DiaTilt : android.hardware.SensorEventListener {
+    val x = mutableFloatStateOf(0f)
+    val y = mutableFloatStateOf(0.75f)
+    private var users = 0
+    private var sm: android.hardware.SensorManager? = null
+    fun acquire(ctx: android.content.Context) {
+        if (users++ > 0) return
+        sm = ctx.getSystemService(android.hardware.SensorManager::class.java)
+        val s = sm?.getDefaultSensor(android.hardware.Sensor.TYPE_GRAVITY) ?: sm?.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER)
+        if (s != null) runCatching { sm?.registerListener(this, s, android.hardware.SensorManager.SENSOR_DELAY_GAME) }
+    }
+    fun release() {
+        if (--users > 0) return
+        users = 0
+        runCatching { sm?.unregisterListener(this) }
+    }
+    override fun onSensorChanged(e: android.hardware.SensorEvent) {
+        // lissé, pour que les reflets glissent au lieu de trembler
+        val nx = (e.values[0] / 9.81f).coerceIn(-1f, 1f)
+        val ny = (e.values[1] / 9.81f).coerceIn(-1f, 1f)
+        x.floatValue += (nx - x.floatValue) * 0.12f
+        y.floatValue += (ny - y.floatValue) * 0.12f
+    }
+    override fun onAccuracyChanged(s: android.hardware.Sensor?, a: Int) {}
+}
+
+@Composable
+private fun rememberTilt(): DiaTilt {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        DiaTilt.acquire(ctx)
+        onDispose { DiaTilt.release() }
+    }
+    return DiaTilt
+}
+
+/** D'où vient la lumière (en radians) : l'inclinaison du téléphone, plus une très lente dérive. */
+private fun lightAngle(t: Float): Float =
+    -2.2f + DiaTilt.x.floatValue * 2.6f + (DiaTilt.y.floatValue - 0.75f) * 1.8f + t * 0.12f
+
+/** Une couleur de l'arc-en-ciel (les « feux » d'un diamant), douce. */
+private fun spectral(h: Float, sat: Float = 0.5f): Color = Color.hsv((((h % 1f) + 1f) % 1f) * 360f, sat, 1f)
+
+/** L'éclat d'un vrai diamant : quatre rayons fins et longs, quatre plus courts en biais, un cœur blanc, un halo irisé. */
+private fun DrawScope.flare(c: Offset, len: Float, a: Float, rot: Float, hue: Float) {
+    if (a <= 0.01f || len <= 0f) return
+    drawCircle(
+        Brush.radialGradient(listOf(spectral(hue, 0.35f).copy(alpha = a * 0.35f), Color.Transparent), center = c, radius = len * 0.42f),
+        radius = len * 0.42f, center = c,
+    )
+    for (k in 0 until 4) {
+        val ang = rot + k * (PI.toFloat() / 2f)
+        val e = Offset(c.x + cos(ang) * len, c.y + sin(ang) * len)
+        drawLine(Brush.linearGradient(listOf(Color.White.copy(alpha = a), Color.Transparent), start = c, end = e), c, e, strokeWidth = max(1f, len * 0.055f), cap = StrokeCap.Round)
+    }
+    for (k in 0 until 4) {
+        val ang = rot + PI.toFloat() / 4f + k * (PI.toFloat() / 2f)
+        val e = Offset(c.x + cos(ang) * len * 0.42f, c.y + sin(ang) * len * 0.42f)
+        drawLine(Brush.linearGradient(listOf(Color.White.copy(alpha = a * 0.7f), Color.Transparent), start = c, end = e), c, e, strokeWidth = max(0.8f, len * 0.035f), cap = StrokeCap.Round)
+    }
+    drawCircle(Color.White.copy(alpha = a), len * 0.075f, c)
+}
+
 // ---------------------------------------------------------------- l'icône
 
 /** Le diamant : éteint (contour) ou allumé (facettes qui captent la lumière, feux, éclat). */
 @Composable
 fun DiamondIcon(size: Dp, lit: Boolean) {
     val clock = rememberDiaClock()
+    val real = com.theo.remote.Features.flags.collectAsState().value.diamondReal
+    if (real && lit) rememberTilt()
     Canvas(Modifier.size(size)) {
         val w = this.size.width; val h = this.size.height
         fun o(x: Float, y: Float) = Offset(w * x, h * y)
@@ -150,6 +224,20 @@ fun DiamondIcon(size: Dp, lit: Boolean) {
             tri(tl, g0, g1) to 0.78f, tri(tl, g1, tm) to 0.95f, tri(tm, g1, g2) to 1f, tri(tm, g2, tr) to 0.9f, tri(tr, g2, g3) to 0.72f,
             tri(g0, g1, bot) to 0.62f, tri(g1, g2, bot) to 0.85f, tri(g2, g3, bot) to 0.55f,
         )
+        if (real) {
+            // vrai diamant : du blanc, de l'argent et du presque noir, et des feux arc-en-ciel qui bougent avec la lumière
+            val la = lightAngle(t)
+            drawPath(outline, Brush.linearGradient(listOf(Color(0xFFF2F6FB), Color(0xFFB9C3D0), Color(0xFFFFFFFF), Color(0xFF8D98A8)), start = o(0f, 0f), end = o(1f, 1f)))
+            facets.forEachIndexed { i, (p, base) ->
+                val d = sin(la * 1.3f + i * 1.7f) * 0.5f + 0.5f
+                val shade = (1f - base) * 0.85f * (1f - d)
+                drawPath(p, Color(0xFF141A24).copy(alpha = shade.coerceIn(0f, 0.8f)))
+                val flash = d.pow(8)
+                drawPath(p, Color.White.copy(alpha = flash * 0.85f))
+                val fire = (d.pow(3) - flash).coerceAtLeast(0f)
+                drawPath(p, spectral(i * 0.13f + la * 0.2f, 0.55f).copy(alpha = fire * 0.6f))
+            }
+        } else {
         val sx = -w + ((t / 2.4f) % 1f) * w * 3f
         val fire = Brush.linearGradient(Fire, start = Offset(sx, 0f), end = Offset(sx + w, h), tileMode = TileMode.Mirror)
         drawPath(outline, fire)
@@ -158,6 +246,7 @@ fun DiamondIcon(size: Dp, lit: Boolean) {
             drawPath(p, Color(0xFF3B1450).copy(alpha = (1f - base) * 0.55f))
             drawPath(p, Color.White.copy(alpha = wave * 0.55f))
         }
+        }
         // arêtes fines
         val edge = Color.White.copy(alpha = 0.7f); val sw = w * 0.03f
         drawLine(edge, g0, g3, sw)
@@ -165,7 +254,8 @@ fun DiamondIcon(size: Dp, lit: Boolean) {
         drawPath(outline, Color.White.copy(alpha = 0.9f), style = Stroke(sw, join = StrokeJoin.Round))
         // un éclat sur l'arête haute, de temps en temps
         val a = ((sin(t * 2.1f) - 0.55f) / 0.45f).coerceIn(0f, 1f)
-        sparkle(o(0.72f, 0.2f), w * 0.26f * (0.6f + a * 0.4f), a, rot = t * 0.6f)
+        if (real) flare(o(0.72f, 0.2f), w * 0.34f * (0.6f + a * 0.4f), a, rot = 0.2f, hue = t * 0.1f)
+        else sparkle(o(0.72f, 0.2f), w * 0.26f * (0.6f + a * 0.4f), a, rot = t * 0.6f)
     }
 }
 
@@ -190,6 +280,7 @@ fun Modifier.diamondFrame(
  * [glint] = sur une pochette (un éclat la balaie) ; [band] = épaisseur du cristal imposée.
  */
 fun Modifier.gem(radius: Dp, row: Boolean = false, glint: Boolean = false, band: Dp? = null): Modifier = composed {
+    if (com.theo.remote.Features.flags.collectAsState().value.diamondReal) return@composed this.gemReal(radius, row, glint, band)
     val clock = rememberDiaClock()
     this.drawWithCache {
         val w = size.width; val h = size.height; val m = min(w, h)
@@ -312,10 +403,144 @@ fun Modifier.gem(radius: Dp, row: Boolean = false, glint: Boolean = false, band:
     }
 }
 
+/**
+ * Le diamant réaliste : une bordure de petites pierres serties (pavé), blanches et argentées,
+ * qui s'allument quand la lumière passe dessus et lancent des feux arc-en-ciel. La lumière suit
+ * l'inclinaison du téléphone. Pas de halo coloré ni de néon : juste la pierre.
+ */
+private fun Modifier.gemReal(radius: Dp, row: Boolean, glint: Boolean, band: Dp?): Modifier = composed {
+    val clock = rememberDiaClock()
+    rememberTilt()
+    this.drawWithCache {
+        val w = size.width; val h = size.height; val m = min(w, h)
+        val r = min(radius.toPx(), m / 2f)
+        val bw = band?.toPx() ?: when {
+            row -> 3.dp.toPx()
+            glint -> max(3.5.dp.toPx(), m * 0.034f)
+            else -> max(2.5.dp.toPx(), m * 0.03f)
+        }
+        val flen = max(5.dp.toPx(), bw * 1.15f)
+        val ir = max(2f, r - bw)
+        val cr = CornerRadius(r)
+        val cx = w / 2f; val cy = h / 2f
+        val outerP = android.graphics.Path().apply { addRoundRect(0f, 0f, w, h, r, r, android.graphics.Path.Direction.CW) }
+        val innerP = android.graphics.Path().apply { addRoundRect(bw, bw, w - bw, h - bw, ir, ir, android.graphics.Path.Direction.CW) }
+        val mo = android.graphics.PathMeasure(outerP, true)
+        val mi = android.graphics.PathMeasure(innerP, true)
+        val n = max(14, (mo.length / flen).toInt())
+        val tmp = FloatArray(2)
+        val o = Array(n + 1) { i -> mo.getPosTan(mo.length * (i % n) / n, tmp, null); Offset(tmp[0], tmp[1]) }
+        val inn = Array(n + 1) { i -> mi.getPosTan(mi.length * (((i % n) + 0.5f) / n % 1f), tmp, null); Offset(tmp[0], tmp[1]) }
+        class Facet(val path: Path, val angle: Float, val base: Color, val seed: Float, val c: Offset)
+        val facets = ArrayList<Facet>(n * 2)
+        for (i in 0 until n) {
+            listOf(Triple(o[i], o[i + 1], inn[i]), Triple(inn[i], o[i + 1], inn[(i + 1) % n])).forEachIndexed { j, (p1, p2, p3) ->
+                val fx = (p1.x + p2.x + p3.x) / 3f; val fy = (p1.y + p2.y + p3.y) / 3f
+                val hv = hash(i * 2 + j + 11)
+                // une pierre, c'est surtout du contraste : du presque noir à côté du blanc
+                val base = when {
+                    hv < 0.28f -> Color(0xFF0E1117)
+                    hv < 0.55f -> Color(0xFF353B46)
+                    hv < 0.82f -> Color(0xFF8A93A1)
+                    else -> Color(0xFFD9DFE7)
+                }
+                facets += Facet(
+                    Path().apply { moveTo(p1.x, p1.y); lineTo(p2.x, p2.y); lineTo(p3.x, p3.y); close() },
+                    kotlin.math.atan2(fy - cy, fx - cx), base, hash(i * 7 + j * 3 + 5), Offset(fx, fy),
+                )
+            }
+        }
+        val zig = Path().apply {
+            moveTo(o[0].x, o[0].y)
+            for (i in 0 until n) { lineTo(inn[i].x, inn[i].y); lineTo(o[i + 1].x, o[i + 1].y) }
+        }
+        val clip = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, w, h, cr)) }
+        val wash = Brush.linearGradient(listOf(Color(0xFFDDE8F5).copy(alpha = 0.07f), Color.White.copy(alpha = 0.02f), Color(0xFFDDE8F5).copy(alpha = 0.05f)), start = Offset.Zero, end = Offset(w, h))
+        val unit = 1.dp.toPx()
+        val big = m > 110.dp.toPx()
+
+        onDrawWithContent {
+            val t = clock.value
+            val la = lightAngle(t)
+            if (row) drawRoundRect(wash, cornerRadius = cr)
+            drawContent()
+
+            // le reflet de la vitre de la pierre sur la pochette : il suit l'inclinaison
+            if (glint) clipPath(clip) {
+                val p = 0.5f + DiaTilt.x.floatValue * 0.9f + (DiaTilt.y.floatValue - 0.75f) * 0.7f + sin(t * 0.35f) * 0.08f
+                val x = p * (w + h)
+                drawRect(
+                    Brush.linearGradient(
+                        0f to Color.Transparent, 0.40f to Color.Transparent,
+                        0.455f to spectral(0.55f, 0.3f).copy(alpha = 0.06f), 0.49f to Color.White.copy(alpha = 0.16f),
+                        0.51f to Color.White.copy(alpha = 0.16f), 0.545f to spectral(0.95f, 0.3f).copy(alpha = 0.06f),
+                        0.60f to Color.Transparent, 1f to Color.Transparent,
+                        start = Offset(x - h, 0f), end = Offset(x, h),
+                    ),
+                )
+            }
+
+            // un trait sombre entre la pochette et la pierre (la profondeur du serti)
+            drawRoundRect(Color.Black.copy(alpha = 0.55f), topLeft = Offset(bw, bw), size = Size(w - 2 * bw, h - 2 * bw), cornerRadius = CornerRadius(ir), style = Stroke(unit * 1.6f))
+
+            // les pierres : la lumière qui vient de l'inclinaison les fait flasher en blanc, avec des feux autour
+            var best = -1f; var bestC = Offset.Zero
+            facets.forEach { f ->
+                var d = (f.angle - la) % (2f * PI.toFloat())
+                if (d > PI) d -= 2f * PI.toFloat()
+                if (d < -PI) d += 2f * PI.toFloat()
+                val k = cos(d).coerceAtLeast(0f)
+                val flash = k.pow(18)
+                val twinkle = (sin(t * 4.3f + f.seed * 40f) * 0.5f + 0.5f).pow(12) * 0.55f
+                drawPath(f.path, androidx.compose.ui.graphics.lerp(f.base, Color.White, (flash + twinkle).coerceAtMost(1f)))
+                val fire = (k.pow(5) - flash).coerceAtLeast(0f)
+                if (fire > 0.02f) drawPath(f.path, spectral(f.seed + f.angle * 0.35f + la * 0.15f, 0.6f).copy(alpha = fire * 0.75f))
+                if (flash > best) { best = flash; bestC = f.c }
+            }
+            drawPath(zig, Color.White.copy(alpha = 0.16f), style = Stroke(max(0.5f, unit * 0.5f)))
+            // arête polie dehors, arête fine dedans
+            drawRoundRect(
+                Brush.linearGradient(listOf(Color.White.copy(alpha = 0.95f), Color(0xFF9AA3B0).copy(alpha = 0.7f), Color.White.copy(alpha = 0.9f)), start = Offset.Zero, end = Offset(w, h)),
+                topLeft = Offset(unit * 0.5f, unit * 0.5f), size = Size(w - unit, h - unit), cornerRadius = cr, style = Stroke(unit),
+            )
+            drawRoundRect(Color.White.copy(alpha = 0.45f), topLeft = Offset(bw, bw), size = Size(w - 2 * bw, h - 2 * bw), cornerRadius = CornerRadius(ir), style = Stroke(unit * 0.7f))
+
+            // l'éclat : là où la lumière tape le plus fort, et de temps en temps ailleurs
+            if (best > 0.25f) flare(bestC, max(6.dp.toPx(), bw * (if (big) 3.4f else 2.4f)) * (0.6f + 0.4f * best), best, rot = 0.15f, hue = t * 0.05f)
+            val count = when { glint && big -> 2; glint -> 1; row -> 1; else -> 1 }
+            for (i in 0 until count) {
+                val tt = t / 2.3f + i * 0.61f
+                val cyc = tt.toInt(); val f = tt - cyc
+                val a = sin(f * PI.toFloat()).pow(3)
+                val pick = facets[(hash(cyc * 31 + i * 7) * facets.size).toInt().coerceIn(0, facets.size - 1)]
+                flare(pick.c, max(5.dp.toPx(), bw * 2f) * (0.5f + 0.5f * a), a * 0.9f, rot = 0.15f, hue = pick.seed)
+            }
+        }
+    }
+}
+
 /** La plaque « MASTERCLASS » (comme sur une carte rare), à poser sous le titre d'un son en diamant. */
 @Composable
 fun MasterclassPlate(title: String?, artist: String?, modifier: Modifier = Modifier) {
     if (!isDiamond(title, artist)) return
+    if (com.theo.remote.Features.flags.collectAsState().value.diamondReal) {
+        // réaliste : une petite plaque sobre, sertie d'une fine ligne de pierres
+        androidx.compose.foundation.layout.Row(
+            modifier.clip(RoundedCornerShape(10.dp))
+                .background(Color(0xFF0F1116).copy(alpha = 0.85f))
+                .gem(10.dp, row = true, band = 1.8.dp)
+                .padding(horizontal = 12.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DiamondIcon(13.dp, lit = true)
+            androidx.compose.foundation.layout.Spacer(Modifier.size(7.dp))
+            androidx.compose.material3.Text(
+                "MASTERCLASS", color = Color.White, fontSize = 11.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                letterSpacing = 3.sp, modifier = Modifier.gemText(),
+            )
+        }
+        return
+    }
     androidx.compose.foundation.layout.Row(
         modifier.clip(RoundedCornerShape(14.dp))
             .background(Brush.horizontalGradient(listOf(Color(0xFF2A0F3A), Color(0xFF1A0A2A), Color(0xFF241046))))
@@ -340,6 +565,39 @@ fun Modifier.diamondText(title: String?, artist: String?): Modifier = composed {
 /** Le texte prend les feux du diamant (sans condition). */
 fun Modifier.gemText(): Modifier = composed {
     val clock = rememberDiaClock()
+    if (com.theo.remote.Features.flags.collectAsState().value.diamondReal) {
+        rememberTilt()
+        return@composed this
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithCache {
+                val w = size.width; val h = size.height
+                onDrawWithContent {
+                    drawContent()
+                    val t = clock.value
+                    // argent poli : du blanc, du gris clair, une pointe de bleu glacier
+                    val sx = (DiaTilt.x.floatValue * 0.8f + t * 0.05f) * w
+                    drawRect(
+                        Brush.linearGradient(
+                            listOf(Color.White, Color(0xFFDCE3EC), Color(0xFFF7F9FC), Color(0xFFC5D0DD), Color.White),
+                            start = Offset(sx, 0f), end = Offset(sx + max(w, 1f) * 0.7f, h), tileMode = TileMode.Mirror,
+                        ),
+                        blendMode = BlendMode.SrcIn,
+                    )
+                    // un reflet fin avec ses feux, qui suit l'inclinaison
+                    val p = 0.5f + DiaTilt.x.floatValue * 1.1f + (DiaTilt.y.floatValue - 0.75f) * 0.6f + sin(t * 0.4f) * 0.1f
+                    val x = p * (w + h * 2f) - h
+                    drawRect(
+                        Brush.linearGradient(
+                            0f to Color.Transparent, 0.38f to Color.Transparent,
+                            0.44f to spectral(0.55f, 0.45f).copy(alpha = 0.7f), 0.5f to Color.White,
+                            0.56f to spectral(0.92f, 0.45f).copy(alpha = 0.7f), 0.62f to Color.Transparent, 1f to Color.Transparent,
+                            start = Offset(x - h, 0f), end = Offset(x + h, h),
+                        ),
+                        blendMode = BlendMode.SrcAtop,
+                    )
+                }
+            }
+    }
     this
         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
         .drawWithCache {
@@ -372,7 +630,10 @@ fun Modifier.gemText(): Modifier = composed {
 fun DiamondArt(radius: Dp, modifier: Modifier) {
     BoxWithConstraints(
         modifier.clip(RoundedCornerShape(radius))
-            .background(Brush.linearGradient(listOf(Color(0xFF1B0A2A), Color(0xFF3A1458), Color(0xFF241046))))
+            .background(
+                if (com.theo.remote.Features.flags.collectAsState().value.diamondReal) Brush.linearGradient(listOf(Color(0xFF0B0D12), Color(0xFF1C222D), Color(0xFF0E1118)))
+                else Brush.linearGradient(listOf(Color(0xFF1B0A2A), Color(0xFF3A1458), Color(0xFF241046))),
+            )
             .gem(radius, glint = true),
         contentAlignment = Alignment.Center,
     ) {
