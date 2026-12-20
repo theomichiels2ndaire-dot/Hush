@@ -277,6 +277,11 @@ object Features {
             runCatching { copyF(p, context.applicationContext.getSharedPreferences("hush_before5", Context.MODE_PRIVATE), clear = true) }
             runCatching { setProfile(Profile.Quotidien) }
         }
+        // 7.x : widget « Studio » (façon Apple Music), une seule fois
+        if (!p.getBoolean("migWidgetStudio", false)) {
+            p.edit().putBoolean("migWidgetStudio", true).putBoolean("migWidgetLiquide", true).apply()
+            runCatching { set(_flags.value.copy(widgetStyle = "studio")) }
+        }
         // 7.x : widget « Liquide » façon Orbite (pochette floutée, boutons en verre liquide), une seule fois
         if (!p.getBoolean("migWidgetLiquide", false)) {
             p.edit().putBoolean("migWidgetLiquide", true).putBoolean("migRefonte7", true).apply()

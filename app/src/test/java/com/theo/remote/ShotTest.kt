@@ -154,4 +154,58 @@ class ShotTest {
             }
         }
     }
+
+    /** Aperçu du widget « Studio » (4×2 et 4×1) : le vrai fond dessiné par l'appli, avec le texte et les boutons par-dessus. */
+    @Test fun widgetStudio() {
+        val art = android.graphics.Bitmap.createBitmap(400, 400, android.graphics.Bitmap.Config.ARGB_8888)
+        val ac = android.graphics.Canvas(art)
+        val pp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        pp.shader = android.graphics.LinearGradient(0f, 0f, 400f, 400f, intArrayOf(0xFF7A1E2C.toInt(), 0xFFD9573B.toInt(), 0xFF2B0F3A.toInt()), null, android.graphics.Shader.TileMode.CLAMP)
+        ac.drawRect(0f, 0f, 400f, 400f, pp)
+        pp.shader = null; pp.color = 0xFF111111.toInt(); ac.drawCircle(200f, 230f, 110f, pp)
+        pp.color = 0xFFFFD27A.toInt(); ac.drawCircle(280f, 110f, 40f, pp)
+        val d = 2.75f
+        val out = android.graphics.Bitmap.createBitmap((380 * d).toInt(), (330 * d).toInt(), android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(out)
+        c.drawColor(0xFF6B7F99.toInt())
+        fun widget(x: Float, y: Float, wDp: Float, hDp: Float) {
+            val bg = StudioWidgetArt.render(art, wDp, hDp, d)
+            val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG)
+            val r = android.graphics.RectF(x * d, y * d, (x + wDp) * d, (y + hDp) * d)
+            val save = c.save()
+            val path = android.graphics.Path().apply { addRoundRect(r, StudioWidgetArt.RADIUS * d, StudioWidgetArt.RADIUS * d, android.graphics.Path.Direction.CW) }
+            c.clipPath(path)
+            c.drawBitmap(bg, null, r, p)
+            val tall = StudioWidgetArt.tall(hDp)
+            val cs = StudioWidgetArt.cover(hDp)
+            val tx = (x + StudioWidgetArt.PAD + cs + StudioWidgetArt.GAP) * d
+            val ty = (y + StudioWidgetArt.PAD + (if (tall) cs / 2f - 12f else 2f)) * d
+            p.color = 0xFFFFFFFF.toInt(); p.textSize = (if (tall) 17f else 16f) * d; p.isFakeBoldText = true
+            c.drawText("...DE BATARD", tx, ty + 16f * d, p)
+            p.isFakeBoldText = false; p.color = 0xADFFFFFF.toInt(); p.textSize = (if (tall) 14f else 13f) * d
+            c.drawText("Laylow, Wit.", tx, ty + 35f * d, p)
+            val h = if (tall) 50f else 42f
+            val cy = (y + hDp - StudioWidgetArt.PAD - h / 2f) * d
+            p.color = 0xFFFFFFFF.toInt()
+            if (tall) {
+                val seg = (wDp - 2 * StudioWidgetArt.PAD) / 5f
+                c.drawCircle((x + StudioWidgetArt.PAD + seg * 2.5f) * d, cy, h / 2f * d, p)
+                p.textSize = 22f * d
+                c.drawText("⏮", (x + StudioWidgetArt.PAD + seg * 1.5f - 9f) * d, cy + 8f * d, p)
+                c.drawText("⏭", (x + StudioWidgetArt.PAD + seg * 3.5f - 9f) * d, cy + 8f * d, p)
+                c.drawText("♥", (x + StudioWidgetArt.PAD + seg * 0.5f - 8f) * d, cy + 8f * d, p)
+            } else {
+                val x0 = tx / d
+                c.drawCircle((x0 + h + 6f + h / 2f) * d, cy, h / 2f * d, p)
+                p.textSize = 20f * d
+                c.drawText("⏮", (x0 + h / 2f - 9f) * d, cy + 7f * d, p)
+                c.drawText("⏭", (x0 + h * 2.5f + 12f - 9f) * d, cy + 7f * d, p)
+            }
+            c.restoreToCount(save)
+        }
+        widget(14f, 20f, 352f, 172f)
+        widget(14f, 210f, 352f, 104f)
+        java.io.File("build/shots").mkdirs()
+        java.io.FileOutputStream("build/shots/widget_studio.png").use { out.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
 }

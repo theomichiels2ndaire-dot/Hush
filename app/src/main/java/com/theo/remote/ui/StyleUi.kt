@@ -255,7 +255,7 @@ fun StylePanel() {
         StyleLabel("Widget")
         Text("Le widget de l'écran d'accueil.", color = Txt3, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf("liquide" to "Liquide", "givre" to "Givré", "noir" to "Noir", "clair" to "Clair").forEach { (id, name) ->
+            listOf("studio" to "Studio", "liquide" to "Liquide", "givre" to "Givré", "noir" to "Noir", "clair" to "Clair").forEach { (id, name) ->
                 val on = f.widgetStyle == id
                 Column(
                     Modifier.weight(1f).clip(PillShape).background(if (on) Txt else Color.White.copy(alpha = 0.07f))
