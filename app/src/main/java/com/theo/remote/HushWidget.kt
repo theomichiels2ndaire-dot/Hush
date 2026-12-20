@@ -179,84 +179,80 @@ class HushWidget : GlanceAppWidget() {
     /**
      * Style « Studio » (façon Apple Music) : fond aux couleurs de la pochette, pochette nette avec son ombre
      * (tout ça dessiné dans le fond), titre en gras, et des commandes simples avec un bouton lecture blanc.
+     * Trois mises en page selon la hauteur : grande (commandes centrées en bas), moyenne (commandes sous le titre),
+     * basse (tout sur une ligne).
      */
     @Composable
     private fun Studio(title: String?, artist: String?, playing: Boolean, liked: Boolean, bg: Bitmap, accent: Int) {
         val size = LocalSize.current
         val hDp = size.height.value
-        val tall = StudioWidgetArt.tall(hDp)
-        val wide = size.width >= 250.dp
+        val wDp = size.width.value
         val cs = StudioWidgetArt.cover(hDp).dp
         val pad = StudioWidgetArt.PAD.dp
-        val white = Color.White
-        val sub = Color.White.copy(alpha = 0.68f)
+        val gap = StudioWidgetArt.GAP.dp
+        val heartColor = if (liked) Color(StudioWidgetArt.brighten(accent)) else Color.White.copy(alpha = 0.55f)
         Box(GlanceModifier.fillMaxSize().cornerRadius(StudioWidgetArt.RADIUS.dp).clickable(actionStartActivity<MainActivity>())) {
             Image(ImageProvider(bg), null, GlanceModifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-            if (tall) {
-                Column(GlanceModifier.fillMaxSize().padding(pad)) {
+            when {
+                StudioWidgetArt.tall(hDp) -> Column(GlanceModifier.fillMaxSize().padding(pad)) {
                     Row(GlanceModifier.fillMaxWidth().height(cs), verticalAlignment = Alignment.CenterVertically) {
-                        Spacer(GlanceModifier.width(cs + StudioWidgetArt.GAP.dp))
-                        StudioText(title, artist, white, sub, 17.sp, GlanceModifier.defaultWeight())
+                        Spacer(GlanceModifier.width(cs + gap))
+                        StudioText(title, artist, 17.sp, GlanceModifier.defaultWeight())
+                        if (wDp >= 250f) IconTap(R.drawable.ic_w_heart, actionRunCallback<LikeAction>(), heartColor, 40.dp, GlanceModifier.width(40.dp), 22.dp)
                     }
                     Spacer(GlanceModifier.defaultWeight())
-                    StudioControls(wide, playing, liked, accent, 50.dp, spread = true)
-                }
-            } else {
-                Row(GlanceModifier.fillMaxSize().padding(pad)) {
-                    Spacer(GlanceModifier.width(cs + StudioWidgetArt.GAP.dp))
-                    Column(GlanceModifier.defaultWeight().fillMaxSize()) {
-                        StudioText(title, artist, white, sub, if (wide) 16.sp else 14.sp, GlanceModifier.fillMaxWidth())
-                        Spacer(GlanceModifier.defaultWeight())
-                        StudioControls(wide, playing, liked, accent, if (wide) 42.dp else 36.dp, spread = false)
+                    Row(GlanceModifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalAlignment = Alignment.CenterVertically) {
+                        StudioControls(playing, 52.dp, 26.dp)
                     }
                 }
-            }
-        }
-    }
-
-    @Composable
-    private fun StudioText(title: String?, artist: String?, white: Color, sub: Color, size: androidx.compose.ui.unit.TextUnit, modifier: GlanceModifier) {
-        Column(modifier) {
-            Text(title ?: "Hush", maxLines = 1, style = TextStyle(color = ColorProvider(white), fontSize = size, fontWeight = FontWeight.Bold))
-            Spacer(GlanceModifier.height(2.dp))
-            Text(artist ?: "Rien en lecture", maxLines = 1, style = TextStyle(color = ColorProvider(sub), fontSize = (size.value - 3f).sp, fontWeight = FontWeight.Medium))
-        }
-    }
-
-    /** Précédent, lecture (rond blanc), suivant ; le cœur à droite quand il y a la place. */
-    @Composable
-    private fun StudioControls(heart: Boolean, playing: Boolean, liked: Boolean, accent: Int, h: androidx.compose.ui.unit.Dp, spread: Boolean) {
-        val icon = h * 0.5f
-        Row(GlanceModifier.fillMaxWidth().height(h), verticalAlignment = Alignment.CenterVertically) {
-            val prev = @Composable { m: GlanceModifier -> IconTap(R.drawable.ic_w_prev, actionRunCallback<PrevAction>(), Color.White, h, m, icon) }
-            val next = @Composable { m: GlanceModifier -> IconTap(R.drawable.ic_w_next, actionRunCallback<NextAction>(), Color.White, h, m, icon) }
-            val play = @Composable {
-                Box(
-                    GlanceModifier.size(h).cornerRadius(h / 2).background(Color.White).clickable(actionRunCallback<PlayPauseAction>()),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Image(
-                        ImageProvider(if (playing) R.drawable.ic_w_pause else R.drawable.ic_w_play), if (playing) "Pause" else "Lecture",
-                        GlanceModifier.size(h * 0.48f), colorFilter = ColorFilter.tint(ColorProvider(Color(0xFF111114))),
-                    )
+                hDp >= 118f -> Row(GlanceModifier.fillMaxSize().padding(pad)) {
+                    Spacer(GlanceModifier.width(cs + gap))
+                    Column(GlanceModifier.defaultWeight().fillMaxSize()) {
+                        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            StudioText(title, artist, 16.sp, GlanceModifier.defaultWeight())
+                            if (wDp >= 250f) IconTap(R.drawable.ic_w_heart, actionRunCallback<LikeAction>(), heartColor, 34.dp, GlanceModifier.width(34.dp), 20.dp)
+                        }
+                        Spacer(GlanceModifier.defaultWeight())
+                        StudioControls(playing, 40.dp, 8.dp)
+                    }
+                }
+                else -> Row(GlanceModifier.fillMaxSize().padding(pad), verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(GlanceModifier.width(cs + gap))
+                    StudioText(title, artist, 15.sp, GlanceModifier.defaultWeight())
+                    Spacer(GlanceModifier.width(6.dp))
+                    StudioControls(playing, 40.dp, 2.dp)
                 }
             }
-            if (spread) {
-                // grand widget : les commandes réparties sur toute la largeur
-                if (heart) IconTap(R.drawable.ic_w_heart, actionRunCallback<LikeAction>(), if (liked) Color(accent) else Color.White.copy(alpha = 0.6f), h, GlanceModifier.defaultWeight(), icon * 0.9f)
-                prev(GlanceModifier.defaultWeight())
-                Box(GlanceModifier.defaultWeight(), contentAlignment = Alignment.Center) { play() }
-                next(GlanceModifier.defaultWeight())
-                if (heart) Spacer(GlanceModifier.defaultWeight())
-            } else {
-                prev(GlanceModifier.width(h))
-                Spacer(GlanceModifier.width(6.dp))
-                play()
-                Spacer(GlanceModifier.width(6.dp))
-                next(GlanceModifier.width(h))
-                Spacer(GlanceModifier.defaultWeight())
-                if (heart) IconTap(R.drawable.ic_w_heart, actionRunCallback<LikeAction>(), if (liked) Color(accent) else Color.White.copy(alpha = 0.6f), h, GlanceModifier.width(h), icon * 0.9f)
+        }
+    }
+
+    @Composable
+    private fun StudioText(title: String?, artist: String?, size: androidx.compose.ui.unit.TextUnit, modifier: GlanceModifier) {
+        Column(modifier) {
+            Text(title ?: "Hush", maxLines = 1, style = TextStyle(color = ColorProvider(Color.White), fontSize = size, fontWeight = FontWeight.Bold))
+            Spacer(GlanceModifier.height(2.dp))
+            Text(artist ?: "Rien en lecture", maxLines = 1, style = TextStyle(color = ColorProvider(Color.White.copy(alpha = 0.68f)), fontSize = (size.value - 3f).sp, fontWeight = FontWeight.Medium))
+        }
+    }
+
+    /** Précédent, lecture (rond blanc, icône sombre), suivant. */
+    @Composable
+    private fun StudioControls(playing: Boolean, h: androidx.compose.ui.unit.Dp, space: androidx.compose.ui.unit.Dp) {
+        val side = h * 0.85f
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconTap(R.drawable.ic_w_prev, actionRunCallback<PrevAction>(), Color.White, side, GlanceModifier.width(side), side * 0.55f)
+            Spacer(GlanceModifier.width(space))
+            Box(
+                GlanceModifier.size(h).cornerRadius(h / 2).background(Color.White).clickable(actionRunCallback<PlayPauseAction>()),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    ImageProvider(if (playing) R.drawable.ic_w_pause else R.drawable.ic_w_play), if (playing) "Pause" else "Lecture",
+                    GlanceModifier.size(h * 0.46f), colorFilter = ColorFilter.tint(ColorProvider(Color(0xFF111114))),
+                )
             }
+            Spacer(GlanceModifier.width(space))
+            IconTap(R.drawable.ic_w_next, actionRunCallback<NextAction>(), Color.White, side, GlanceModifier.width(side), side * 0.55f)
         }
     }
 

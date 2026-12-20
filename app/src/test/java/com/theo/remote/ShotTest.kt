@@ -165,7 +165,7 @@ class ShotTest {
         pp.shader = null; pp.color = 0xFF111111.toInt(); ac.drawCircle(200f, 230f, 110f, pp)
         pp.color = 0xFFFFD27A.toInt(); ac.drawCircle(280f, 110f, 40f, pp)
         val d = 2.75f
-        val out = android.graphics.Bitmap.createBitmap((380 * d).toInt(), (330 * d).toInt(), android.graphics.Bitmap.Config.ARGB_8888)
+        val out = android.graphics.Bitmap.createBitmap((380 * d).toInt(), (460 * d).toInt(), android.graphics.Bitmap.Config.ARGB_8888)
         val c = android.graphics.Canvas(out)
         c.drawColor(0xFF6B7F99.toInt())
         fun widget(x: Float, y: Float, wDp: Float, hDp: Float) {
@@ -173,38 +173,68 @@ class ShotTest {
             val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG)
             val r = android.graphics.RectF(x * d, y * d, (x + wDp) * d, (y + hDp) * d)
             val save = c.save()
-            val path = android.graphics.Path().apply { addRoundRect(r, StudioWidgetArt.RADIUS * d, StudioWidgetArt.RADIUS * d, android.graphics.Path.Direction.CW) }
-            c.clipPath(path)
+            c.clipPath(android.graphics.Path().apply { addRoundRect(r, StudioWidgetArt.RADIUS * d, StudioWidgetArt.RADIUS * d, android.graphics.Path.Direction.CW) })
             c.drawBitmap(bg, null, r, p)
-            val tall = StudioWidgetArt.tall(hDp)
+            val pad = StudioWidgetArt.PAD
             val cs = StudioWidgetArt.cover(hDp)
-            val tx = (x + StudioWidgetArt.PAD + cs + StudioWidgetArt.GAP) * d
-            val ty = (y + StudioWidgetArt.PAD + (if (tall) cs / 2f - 12f else 2f)) * d
-            p.color = 0xFFFFFFFF.toInt(); p.textSize = (if (tall) 17f else 16f) * d; p.isFakeBoldText = true
-            c.drawText("...DE BATARD", tx, ty + 16f * d, p)
-            p.isFakeBoldText = false; p.color = 0xADFFFFFF.toInt(); p.textSize = (if (tall) 14f else 13f) * d
-            c.drawText("Laylow, Wit.", tx, ty + 35f * d, p)
-            val h = if (tall) 50f else 42f
-            val cy = (y + hDp - StudioWidgetArt.PAD - h / 2f) * d
-            p.color = 0xFFFFFFFF.toInt()
-            if (tall) {
-                val seg = (wDp - 2 * StudioWidgetArt.PAD) / 5f
-                c.drawCircle((x + StudioWidgetArt.PAD + seg * 2.5f) * d, cy, h / 2f * d, p)
-                p.textSize = 22f * d
-                c.drawText("⏮", (x + StudioWidgetArt.PAD + seg * 1.5f - 9f) * d, cy + 8f * d, p)
-                c.drawText("⏭", (x + StudioWidgetArt.PAD + seg * 3.5f - 9f) * d, cy + 8f * d, p)
-                c.drawText("♥", (x + StudioWidgetArt.PAD + seg * 0.5f - 8f) * d, cy + 8f * d, p)
-            } else {
-                val x0 = tx / d
-                c.drawCircle((x0 + h + 6f + h / 2f) * d, cy, h / 2f * d, p)
-                p.textSize = 20f * d
-                c.drawText("⏮", (x0 + h / 2f - 9f) * d, cy + 7f * d, p)
-                c.drawText("⏭", (x0 + h * 2.5f + 12f - 9f) * d, cy + 7f * d, p)
+            val tx = x + pad + cs + StudioWidgetArt.GAP
+            val tall = StudioWidgetArt.tall(hDp)
+            val medium = !tall && hDp >= 118f
+            val fs = if (tall) 17f else if (medium) 16f else 15f
+            // le haut du bloc titre (en dp)
+            val textTop = when { tall -> y + pad + cs / 2f - 20f; medium -> y + pad; else -> y + hDp / 2f - 19f }
+            p.color = 0xFFFFFFFF.toInt(); p.textSize = fs * d; p.isFakeBoldText = true
+            c.drawText("...DE BATARD", tx * d, (textTop + fs) * d, p)
+            p.isFakeBoldText = false; p.color = 0xADFFFFFF.toInt(); p.textSize = (fs - 3f) * d
+            c.drawText("Laylow, Wit.", tx * d, (textTop + fs + 21f) * d, p)
+            fun heart(cx: Float, cy: Float, sz: Float) {
+                p.color = 0x8CFFFFFF.toInt(); p.textSize = sz * d
+                c.drawText("♥", (cx - sz * 0.38f) * d, (cy + sz * 0.36f) * d, p)
+            }
+            fun controls(left: Float, cy: Float, h: Float, space: Float) {
+                val side = h * 0.85f
+                p.color = 0xFFFFFFFF.toInt()
+                val ic = side * 0.55f
+                // précédent : barre + deux triangles
+                fun tri(x0: Float, w: Float, right: Boolean) {
+                    val path = android.graphics.Path()
+                    if (right) { path.moveTo(x0 * d, (cy - ic / 2.6f) * d); path.lineTo((x0 + w) * d, cy * d); path.lineTo(x0 * d, (cy + ic / 2.6f) * d) }
+                    else { path.moveTo((x0 + w) * d, (cy - ic / 2.6f) * d); path.lineTo(x0 * d, cy * d); path.lineTo((x0 + w) * d, (cy + ic / 2.6f) * d) }
+                    path.close(); c.drawPath(path, p)
+                }
+                val pc = left + side / 2f
+                c.drawRect((pc - ic / 2f) * d, (cy - ic / 2.6f) * d, (pc - ic / 2f + ic * 0.14f) * d, (cy + ic / 2.6f) * d, p)
+                tri(pc - ic / 2f + ic * 0.14f, ic * 0.43f, false); tri(pc - ic / 2f + ic * 0.57f, ic * 0.43f, false)
+                val playC = left + side + space + h / 2f
+                c.drawCircle(playC * d, cy * d, h / 2f * d, p)
+                p.color = 0xFF111114.toInt()
+                c.drawRect((playC - h * 0.13f) * d, (cy - h * 0.17f) * d, (playC - h * 0.05f) * d, (cy + h * 0.17f) * d, p)
+                c.drawRect((playC + h * 0.05f) * d, (cy - h * 0.17f) * d, (playC + h * 0.13f) * d, (cy + h * 0.17f) * d, p)
+                p.color = 0xFFFFFFFF.toInt()
+                val nc = left + side + space * 2 + h + side / 2f
+                tri(nc - ic / 2f, ic * 0.43f, true); tri(nc - ic / 2f + ic * 0.43f, ic * 0.43f, true)
+                c.drawRect((nc + ic / 2f - ic * 0.14f) * d, (cy - ic / 2.6f) * d, (nc + ic / 2f) * d, (cy + ic / 2.6f) * d, p)
+            }
+            when {
+                tall -> {
+                    heart(x + wDp - pad - 20f, y + pad + cs / 2f, 22f)
+                    val h = 52f; val total = h * 0.85f * 2 + 26f * 2 + h
+                    controls(x + wDp / 2f - total / 2f, y + hDp - pad - h / 2f, h, 26f)
+                }
+                medium -> {
+                    heart(x + wDp - pad - 17f, y + pad + 17f, 20f)
+                    controls(tx, y + hDp - pad - 20f, 40f, 8f)
+                }
+                else -> {
+                    val total = 40f * 0.85f * 2 + 4f + 40f
+                    controls(x + wDp - pad - total, y + hDp / 2f, 40f, 2f)
+                }
             }
             c.restoreToCount(save)
         }
-        widget(14f, 20f, 352f, 172f)
-        widget(14f, 210f, 352f, 104f)
+        widget(14f, 16f, 352f, 172f)
+        widget(14f, 204f, 352f, 128f)
+        widget(14f, 348f, 352f, 96f)
         java.io.File("build/shots").mkdirs()
         java.io.FileOutputStream("build/shots/widget_studio.png").use { out.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }

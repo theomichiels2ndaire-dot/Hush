@@ -22,7 +22,7 @@ internal object StudioWidgetArt {
     const val RADIUS = 26f
     fun tall(hDp: Float) = hDp >= 150f
     /** Taille de la pochette selon la hauteur du widget. */
-    fun cover(hDp: Float) = if (tall(hDp)) 78f else hDp - 2 * PAD
+    fun cover(hDp: Float) = if (tall(hDp)) (hDp - 2 * PAD - 64f).coerceIn(64f, 100f) else hDp - 2 * PAD
 
     /** Les deux couleurs du fond, tirées de la pochette (sombres pour que le blanc ressorte). */
     fun colors(art: Bitmap?): Pair<Int, Int> {
@@ -106,7 +106,7 @@ internal object StudioWidgetArt {
         return out
     }
 
-    private fun brighten(c: Int): Int {
+    fun brighten(c: Int): Int {
         val hsv = FloatArray(3)
         android.graphics.Color.colorToHSV(c, hsv)
         hsv[2] = 0.9f
