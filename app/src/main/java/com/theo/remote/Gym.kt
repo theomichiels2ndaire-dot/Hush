@@ -305,7 +305,7 @@ object GymMode {
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setCategory(Notification.CATEGORY_STOPWATCH)
+            .setCategory(if (android.os.Build.VERSION.SDK_INT >= 31) Notification.CATEGORY_STOPWATCH else Notification.CATEGORY_PROGRESS)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
         if (s.resting) {
             b.setContentTitle("Repos · série ${s.sets + 1} ensuite")

@@ -10,7 +10,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -24,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
@@ -231,12 +229,12 @@ private fun RestRing(g: GymMode.State, now: Long, size: Dp, onDone: () -> Unit) 
 }
 
 @Composable
-private fun GymChip(label: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun GymChip(label: String, on: Boolean, modifier: Modifier = Modifier, pad: Dp = 18.dp, onClick: () -> Unit) {
     Box(
         modifier.height(44.dp).clip(PillShape)
             .then(if (on) Modifier.background(Txt) else Modifier.glass(PillShape, fill = 0.12f, edge = 0.14f))
             .bounceClick(pressedScale = 0.93f, onClick = onClick)
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = pad),
         contentAlignment = Alignment.Center,
     ) { Text(label, color = if (on) Ink else Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
 }
@@ -244,12 +242,8 @@ private fun GymChip(label: String, on: Boolean, modifier: Modifier = Modifier, o
 /** Entre deux séries : la durée du repos. */
 @Composable
 private fun RestChips(current: Int) {
-    Row(
-        Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        REST_CHOICES.forEach { sec -> GymChip(restLabel(sec), current == sec) { GymMode.setRestDefault(sec) } }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        REST_CHOICES.forEach { sec -> GymChip(restLabel(sec), current == sec, Modifier.weight(1f), pad = 0.dp) { GymMode.setRestDefault(sec) } }
     }
 }
 
