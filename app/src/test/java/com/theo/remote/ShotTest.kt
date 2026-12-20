@@ -107,6 +107,11 @@ class ShotTest {
         com.theo.remote.ui.SoundPanel()
     }
 
+    @Test fun dockHome() = shot("dock_home") {
+        com.theo.remote.ui.setLook("dock")
+        com.theo.remote.ui.RemoteApp()
+    }
+
     @Test fun home() = shot("home") { com.theo.remote.ui.HomeScreen(demo, {}, {}) }
     @Test fun library() = shot("library") { com.theo.remote.ui.LibraryScreen(demo) {} }
     @Test fun search() = shot("search") { com.theo.remote.ui.SearchScreen(demo) }

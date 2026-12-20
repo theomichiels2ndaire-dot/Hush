@@ -616,7 +616,8 @@ fun rememberLivePosition(s: Player.State, intervalMs: Long = 250): Long {
 private fun MiniPlayer(s: Player.State, backdrop: Backdrop, compact: Boolean = false, onOpen: () -> Unit) {
     val t = s.track ?: return
     val givre = com.theo.remote.Features.flags.collectAsState().value.miniStyle == "givre"
-    val shape = Rounded(if (givre) 20 else 16)
+    val contour = com.theo.remote.Features.flags.collectAsState().value.miniStyle == "contour"
+    val shape = if (contour) RoundPill else Rounded(if (givre) 20 else 16)
     val cover = rememberCoverColors(t.art)
     val tintA by animateColorAsState(cover.a, SongChange.spec(), label = "miniA")
     val tintB by animateColorAsState(cover.b, SongChange.spec(), label = "miniB")
@@ -644,7 +645,7 @@ private fun MiniPlayer(s: Player.State, backdrop: Backdrop, compact: Boolean = f
             .padding(start = if (compact) 8.dp else 12.dp, end = 12.dp)
             .fillMaxWidth()
             .height(miniH)
-            .studioShadow(18.dp, shape, ambientColor = if (givre) Color.Black else tintA, spotColor = if (givre) Color.Black else tintA)
+            .studioShadow(18.dp, shape, ambientColor = if (givre || contour) Color.Black else tintA, spotColor = if (givre || contour) Color.Black else tintA)
             .clip(shape)
             .onSizeChanged { miniW = it.width.coerceAtLeast(1) }
             .pointerInput(Unit) {
@@ -692,14 +693,16 @@ private fun MiniPlayer(s: Player.State, backdrop: Backdrop, compact: Boolean = f
             ),
     ) {
         // flou de ce qui passe dessous, déformé sur les coins
-        BackdropBlur(backdrop, shape, cornerRadius = if (givre) 20.dp else 16.dp, modifier = Modifier.matchParentSize())
+        if (!contour) BackdropBlur(backdrop, shape, cornerRadius = if (givre) 20.dp else 16.dp, modifier = Modifier.matchParentSize())
         // teinte aux couleurs de la pochette (comme « En ce moment »)
         Box(
             Modifier
                 .matchParentSize()
                 .then(
                     // verre dépoli (refonte) : le flou dessous, assombri, puis un voile clair
-                    if (com.theo.remote.Features.flags.collectAsState().value.miniStyle == "givre")
+                    // contour (look Dock) : gris foncé uni et fin liseré
+                    if (contour) Modifier.background(DockCard).border(1.dp, DockLine, shape)
+                    else if (com.theo.remote.Features.flags.collectAsState().value.miniStyle == "givre")
                         Modifier.background(Color.Black.copy(alpha = 0.30f)).background(Color.White.copy(alpha = 0.12f))
                     // mini-lecteur noir (Personnaliser)
                     else if (com.theo.remote.Features.flags.collectAsState().value.miniStyle == "noir")
@@ -722,7 +725,7 @@ private fun MiniPlayer(s: Player.State, backdrop: Backdrop, compact: Boolean = f
         )
         if (com.theo.remote.Features.flags.collectAsState().value.miniProgress) MiniProgress(s, t.durationMs, Modifier.align(Alignment.BottomCenter))
         Row(
-            Modifier.fillMaxSize().padding(horizontal = 8.dp),
+            Modifier.fillMaxSize().padding(start = if (contour) 10.dp else 8.dp, end = if (contour) 12.dp else 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // seuls la pochette et le titre suivent le doigt ; les boutons restent en place
@@ -745,7 +748,7 @@ private fun MiniPlayer(s: Player.State, backdrop: Backdrop, compact: Boolean = f
                 verticalAlignment = Alignment.CenterVertically,
             ) {
             Cover(
-                bitmap = t.art, radius = 8.dp,
+                bitmap = t.art, radius = if (contour) 12.dp else 8.dp,
                 // on retient où est la pochette du mini-lecteur : le lecteur part d'ici en s'ouvrant
                 modifier = Modifier.size(48.dp).onGloballyPositioned { CoverAnchor.mini = it.boundsInWindow() }
                     .diamondFrame(t.title, t.artist, 8.dp, glint = true),
@@ -874,6 +877,7 @@ private fun BottomNav(tab: Tab, backdrop: Backdrop, onLong: (Tab) -> Unit = {}, 
     val navFlags by com.theo.remote.Features.flags.collectAsState()
     val fifth = navFlags.rewards && com.theo.remote.Rewards.isOn("tab:fifth")
     // barre « bulle » façon iOS : une loupe en verre qui déborde de la barre et glisse d'un onglet à l'autre
+    if (navFlags.navStyle == "dock") { DockNav(tabs, tab, onLong, onTab); return }
     if (navFlags.navStyle == "bulle") { BubbleNav(tabs, tab, backdrop, tint, onLong, onTab); return }
     val slots = tabs.size + if (fifth) 1 else 0
     Box(
@@ -975,6 +979,70 @@ private fun BottomNav(tab: Tab, backdrop: Backdrop, onLong: (Tab) -> Unit = {}, 
                 }
             }
             } // fin de la zone intérieure (marge de 6 dp)
+        }
+    }
+}
+
+/**
+ * Barre « Dock » : une capsule gris foncé au fin liseré avec les onglets (l'onglet ouvert dans un galet plus clair,
+ * icône verte), et la recherche à part dans un rond à droite.
+ */
+@Composable
+private fun DockNav(
+    tabs: List<Pair<Tab, Pair<androidx.compose.ui.graphics.vector.ImageVector, String>>>,
+    tab: Tab,
+    onLong: (Tab) -> Unit,
+    onTab: (Tab) -> Unit,
+) {
+    val haptic = rememberHaptic()
+    val main = tabs.filter { it.first != Tab.Search }
+    val search = tabs.firstOrNull { it.first == Tab.Search }
+    val labels = com.theo.remote.Features.flags.collectAsState().value.tabLabels
+    val barH = 64.dp
+    Row(
+        Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BoxWithConstraints(
+            Modifier.weight(1f).height(barH)
+                .studioShadow(16.dp, RoundPill, ambientColor = Color.Black, spotColor = Color.Black)
+                .clip(RoundPill).background(DockCard).border(1.dp, DockLine, RoundPill)
+                .padding(6.dp),
+        ) {
+            val itemW = maxWidth / main.size.coerceAtLeast(1)
+            val index = main.indexOfFirst { it.first == tab }
+            val x by animateDpAsState(itemW * index.coerceAtLeast(0), spring(dampingRatio = 0.85f, stiffness = 520f), label = "dockPill")
+            val pillA by animateFloatAsState(if (index >= 0) 1f else 0f, tween(180), label = "dockPillA")
+            Box(Modifier.offset(x = x).width(itemW).fillMaxHeight().graphicsLayer { alpha = pillA }.clip(RoundPill).background(DockCard2))
+            Row(Modifier.fillMaxSize()) {
+                main.forEach { (t, iconLabel) ->
+                    val active = t == tab
+                    val c by animateColorAsState(if (active) Ok else Txt, tween(200), label = "dockTint")
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight().clip(RoundPill)
+                            .bounceClick(pressedScale = 0.88f, onLongClick = { onLong(t) }) { if (!active) haptic(); onTab(t) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (labels) Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(iconLabel.first, contentDescription = null, tint = c, modifier = Modifier.size(24.dp))
+                            Text(iconLabel.second, color = c, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        } else Icon(iconLabel.first, contentDescription = iconLabel.second, tint = c, modifier = Modifier.size(27.dp))
+                    }
+                }
+            }
+        }
+        if (search != null) {
+            Spacer(Modifier.width(12.dp))
+            val active = tab == Tab.Search
+            val c by animateColorAsState(if (active) Ok else Txt, tween(200), label = "dockSearch")
+            Box(
+                Modifier.size(barH)
+                    .studioShadow(16.dp, androidx.compose.foundation.shape.CircleShape, ambientColor = Color.Black, spotColor = Color.Black)
+                    .clip(androidx.compose.foundation.shape.CircleShape).background(DockCard)
+                    .border(1.dp, DockLine, androidx.compose.foundation.shape.CircleShape)
+                    .bounceClick(pressedScale = 0.88f, onLongClick = { onLong(Tab.Search) }) { if (!active) haptic(); onTab(Tab.Search) },
+                contentAlignment = Alignment.Center,
+            ) { Icon(search.second.first, contentDescription = search.second.second, tint = c, modifier = Modifier.size(27.dp)) }
         }
     }
 }
@@ -1128,11 +1196,14 @@ fun PillButton(label: String, filled: Boolean = true, onClick: () -> Unit) {
     Box(
         Modifier
             .clip(shape)
-            .background(if (filled) (tint ?: Txt) else Color.White.copy(alpha = 0.08f))
+            .then(
+                if (dockOn) { if (filled) Modifier.background(Ok) else Modifier.background(Color.Black).border(1.dp, DockLine, shape) }
+                else Modifier.background(if (filled) (tint ?: Txt) else Color.White.copy(alpha = 0.08f))
+            )
             .bounceClick(onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 11.dp),
     ) {
-        Text(label, color = if (filled) Ink else Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = if (filled) (if (dockOn) Color.Black else Ink) else Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)
     }
 }
 

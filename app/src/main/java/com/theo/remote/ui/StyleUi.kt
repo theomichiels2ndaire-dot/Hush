@@ -94,6 +94,7 @@ fun typographyWith(f: FontFamily): Typography {
 data class Look(val id: String, val name: String, val desc: String)
 
 val Looks = listOf(
+    Look("dock", "Dock", "Noir, cartes à fin liseré, boutons en pilule, accent vert"),
     Look("verre", "Verre", "Verre dépoli et reflets, le look de Hush"),
     Look("net", "Net", "Surfaces grises unies, sans transparence"),
     Look("neon", "Néon", "Noir pur et liserés lumineux de ta couleur"),
@@ -106,6 +107,7 @@ fun setLook(id: String) {
     Features.set(
         when (id) {
             "net" -> f.copy(look = id, flatStyle = true, liquidGlass = false)
+            "dock" -> f.copy(look = id, flatStyle = false, liquidGlass = false, amoled = true, accent = "herbe", navStyle = "dock", miniStyle = "contour")
             "neon" -> f.copy(look = id, flatStyle = false, liquidGlass = false, amoled = true)
             "noir" -> f.copy(look = id)
             else -> f.copy(look = "verre", flatStyle = false, liquidGlass = true, amoled = false)
@@ -118,7 +120,7 @@ fun setLook(id: String) {
 private val AccentNames = mapOf(
     "violet" to "Lilas", "green" to "Menthe", "blue" to "Bleu", "pink" to "Rose", "orange" to "Orange",
     "cover" to "Pochette", "gold" to "Or", "neon" to "Néon", "ruby" to "Rubis",
-    "cyan" to "Cyan", "red" to "Corail", "lime" to "Citron", "sand" to "Sable", "white" to "Blanc",
+    "cyan" to "Cyan", "red" to "Corail", "lime" to "Citron", "sand" to "Sable", "white" to "Blanc", "herbe" to "Herbe",
 )
 
 private val IconNames = mapOf(
@@ -216,10 +218,10 @@ fun StylePanel() {
         StyleChips(listOf(90 to "Petit", 100 to "Normal", 110 to "Grand", 125 to "Très grand"), f.textScale) { Features.set(f.copy(textScale = it)) }
 
         StyleLabel("Mini-lecteur")
-        StyleChips(listOf("givre" to "Verre dépoli", "pochette" to "Couleur du son", "verre" to "Verre", "noir" to "Noir"), f.miniStyle) { Features.set(f.copy(miniStyle = it)) }
+        StyleChips(listOf("contour" to "Contour", "givre" to "Verre dépoli", "pochette" to "Couleur du son", "verre" to "Verre", "noir" to "Noir"), f.miniStyle) { Features.set(f.copy(miniStyle = it)) }
 
         StyleLabel("Barre d'onglets")
-        StyleChips(listOf("bulle" to "Bulle de verre", "classique" to "Classique"), f.navStyle) { Features.set(f.copy(navStyle = it)) }
+        StyleChips(listOf("dock" to "Dock", "bulle" to "Bulle de verre", "classique" to "Classique"), f.navStyle) { Features.set(f.copy(navStyle = it)) }
         StyleToggle("Noms sous les icônes", "Accueil, Recherche, Biblio… écrits sous chaque icône", f.tabLabels) { Features.set(f.copy(tabLabels = it)) }
         StyleToggle("3 onglets seulement", "Stats et Cartes passent en boutons dans la Biblio", f.threeTabs) { Features.set(f.copy(threeTabs = it)) }
 

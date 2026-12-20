@@ -194,7 +194,7 @@ fun ArtistScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
                             val followed by com.theo.remote.Follow.artists.collectAsState()
                             val isF = followed.any { it.equals(name, ignoreCase = true) }
                             Box(
-                                Modifier.size(52.dp).glass(PillShape, fill = if (isF) 0.24f else 0.12f)
+                                Modifier.size(52.dp).then(if (dockOn) Modifier.clip(CircleShapeDock).background(Color.Black).border(1.dp, DockLine, CircleShapeDock) else Modifier.glass(PillShape, fill = if (isF) 0.24f else 0.12f))
                                     .bounceClick { com.theo.remote.Follow.toggle(ctx, name) },
                                 contentAlignment = Alignment.Center,
                             ) { Icon(if (isF) HI.Check else HI.Add, contentDescription = if (isF) "Suivi" else "Suivre", tint = Txt, modifier = Modifier.size(22.dp)) }
@@ -419,11 +419,13 @@ fun ArtistScreen(d: Detail, s: Player.State, onBack: () -> Unit) {
 private fun ArtistButton(icon: ImageVector, label: String, bg: Color, fg: Color, modifier: Modifier, onClick: () -> Unit) {
     val haptic = rememberHaptic()
     val refonte = com.theo.remote.Features.flags.collectAsState().value.refonte
-    val fgC = if (refonte && bg != Surface2) Color(0xFF0A0A0C) else fg
+    val fgC = if ((refonte || dockOn) && bg != Surface2) Color(0xFF0A0A0C) else fg
     Row(
         // boutons en pilule ; le gris uni devient du verre (refonte : gris uni, coins doux)
         modifier.height(if (refonte) 50.dp else 52.dp).then(
-            if (refonte) Modifier.clip(RoundedCornerShape(14.dp)).background(if (bg == Surface2) R6.Field else bg)
+            // look Dock : pilule verte pleine, ou pilule noire au fin liseré
+            if (dockOn) { if (bg == Surface2) Modifier.clip(RoundPill).background(Color.Black).border(1.dp, DockLine, RoundPill) else Modifier.clip(RoundPill).background(Ok) }
+            else if (refonte) Modifier.clip(RoundedCornerShape(14.dp)).background(if (bg == Surface2) R6.Field else bg)
             else if (bg == Surface2) Modifier.glass(Rounded(16), fill = 0.14f)
             else Modifier.clip(Rounded(16)).background(bg),
         ).bounceClick(pressedScale = 0.95f) { haptic(); onClick() },
@@ -785,3 +787,5 @@ private fun ArtistGuide(name: String, p: MusicApi.ArtistPage, newcomer: Boolean,
         }
     }
 }
+
+private val CircleShapeDock = androidx.compose.foundation.shape.CircleShape

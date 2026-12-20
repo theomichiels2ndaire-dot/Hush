@@ -218,7 +218,7 @@ val Surface2 = Color(0xFF1C1C1C)
 
 /** Boutons : 10 dp d'arrondi en style Pochette (au lieu de pilules partout). */
 val BtnShape: androidx.compose.ui.graphics.Shape
-    get() = if (com.theo.remote.Features.flags.value.flatStyle) RoundedCornerShape(12.dp) else PillShape
+    get() = if (dockOn) RoundPill else if (com.theo.remote.Features.flags.value.flatStyle) RoundedCornerShape(12.dp) else PillShape
 
 // ---------------------------------------------------------------- navigation
 

@@ -85,6 +85,13 @@ val studioOn: Boolean get() = com.theo.remote.Features.flags.value.let { it.stud
 // Studio : gris neutres (sans teinte bleue), comme les textes secondaires d'Apple
 val Txt2: Color get() = if (studioOn) Color(0xFF9A9AA1) else Color(0xFFB0B6C3)
 val Txt3: Color get() = if (studioOn) Color(0xFF6C6C72) else Color(0xFF7D8494)
+/** Look « Dock » : fond noir, cartes gris foncé avec un fin liseré, boutons en pilule, accent vert. */
+val dockOn: Boolean get() = com.theo.remote.Features.flags.value.look == "dock"
+/** Surfaces du look Dock. */
+val DockCard = Color(0xFF1A1A1C)
+val DockCard2 = Color(0xFF242427)
+val DockLine = Color(0xFF34343A)
+
 /** Couleur d'accent (réglable : vert, violet, bleu, rose, orange ou celle de la pochette). */
 val Ok: Color get() = Color(com.theo.remote.Accent.current())
 val Warn = Color(0xFFFFC46B)
@@ -136,6 +143,11 @@ object RoundPill : Shape {
 }
 
 fun Modifier.glass(shape: Shape, fill: Float = 0.08f, edge: Float = 0.12f): Modifier =
+    // look Dock : gris foncé uni et fin liseré, comme des cartes posées sur le noir
+    if (dockOn)
+        this.clip(shape).background(if (fill >= 0.5f) Color.White.copy(alpha = fill) else if (fill > 0.1f) DockCard2 else DockCard)
+            .border(1.dp, DockLine, shape)
+    else
     // refonte : surfaces grises unies (comme des listes groupées), un peu plus claires quand c'est actif
     if (com.theo.remote.Features.flags.value.refonte && com.theo.remote.Features.flags.value.look != "neon")
         this.clip(shape).background(
