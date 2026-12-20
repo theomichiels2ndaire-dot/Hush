@@ -694,8 +694,8 @@ private fun MiniPlayer(s: Player.State, backdrop: Backdrop, compact: Boolean = f
     ) {
         // flou de ce qui passe dessous, déformé sur les coins
         val miniF = com.theo.remote.Features.flags.collectAsState().value
-        val contourLiquid = contour && miniF.liquidGlass && !miniF.eco && android.os.Build.VERSION.SDK_INT >= 33
-        if (contourLiquid) LiquidGlass(backdrop, shape, cornerRadius = miniH / 2, modifier = Modifier.matchParentSize(), blur = 6.dp, depth = 16.dp, refraction = 10.dp, chroma = 0.25f, spec = 1.1f)
+        val contourLiquid = contour && !miniF.eco
+        if (contourLiquid) DockFrost(backdrop, shape, miniH / 2)
         else if (!contour) BackdropBlur(backdrop, shape, cornerRadius = if (givre) 20.dp else 16.dp, modifier = Modifier.matchParentSize())
         // teinte aux couleurs de la pochette (comme « En ce moment »)
         Box(
@@ -704,7 +704,7 @@ private fun MiniPlayer(s: Player.State, backdrop: Backdrop, compact: Boolean = f
                 .then(
                     // verre dépoli (refonte) : le flou dessous, assombri, puis un voile clair
                     // contour (look Dock) : gris foncé uni et fin liseré
-                    if (contourLiquid) Modifier.background(Color.Black.copy(alpha = 0.22f)).border(1.dp, Color.White.copy(alpha = 0.10f), shape)
+                    if (contourLiquid) Modifier
                     else if (contour) Modifier.background(DockCard).border(1.dp, DockLine, shape)
                     else if (com.theo.remote.Features.flags.collectAsState().value.miniStyle == "givre")
                         Modifier.background(Color.Black.copy(alpha = 0.30f)).background(Color.White.copy(alpha = 0.12f))
@@ -987,6 +987,18 @@ private fun BottomNav(tab: Tab, backdrop: Backdrop, onLong: (Tab) -> Unit = {}, 
     }
 }
 
+/** Verre dépoli du Dock (même recette que l'appli Photos) : flou de 28 dp, voile gris très sombre, liseré clair en dégradé. */
+@Composable
+private fun DockFrost(backdrop: Backdrop, shape: androidx.compose.ui.graphics.Shape, corner: androidx.compose.ui.unit.Dp) {
+    Box(Modifier.fillMaxSize()) {
+        BackdropBlur(backdrop, shape, cornerRadius = corner, modifier = Modifier.matchParentSize(), blur = 28.dp)
+        Box(
+            Modifier.matchParentSize().clip(shape).background(Color(0x9E18181C))
+                .border(1.dp, Brush.verticalGradient(listOf(Color(0x47FFFFFF), Color(0x12FFFFFF))), shape),
+        )
+    }
+}
+
 /**
  * Barre « Dock » : une capsule gris foncé au fin liseré avec les onglets (l'onglet ouvert dans un galet plus clair,
  * icône verte), et la recherche à part dans un rond à droite.
@@ -1001,8 +1013,8 @@ private fun DockNav(
 ) {
     val haptic = rememberHaptic()
     val nf = com.theo.remote.Features.flags.collectAsState().value
-    // verre liquide : la capsule et le rond tordent ce qui passe dessous ; sinon gris foncé uni
-    val liquid = nf.liquidGlass && !nf.eco && android.os.Build.VERSION.SDK_INT >= 33
+    // verre dépoli comme la barre de l'appli Photos : gros flou, voile sombre, liseré clair en dégradé ; sinon gris foncé uni
+    val liquid = !nf.eco
     val main = tabs.filter { it.first != Tab.Search }
     val search = tabs.firstOrNull { it.first == Tab.Search }
     val labels = com.theo.remote.Features.flags.collectAsState().value.tabLabels
@@ -1017,19 +1029,19 @@ private fun DockNav(
                 .clip(RoundPill),
         ) {
             if (liquid) {
-                LiquidGlass(backdrop, RoundPill, cornerRadius = barH / 2, modifier = Modifier.matchParentSize(), blur = 6.dp, depth = 16.dp, refraction = 10.dp, chroma = 0.25f, spec = 1.1f)
-                Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.22f)).border(1.dp, Color.White.copy(alpha = 0.10f), RoundPill))
+                DockFrost(backdrop, RoundPill, barH / 2)
             } else Box(Modifier.matchParentSize().background(DockCard).border(1.dp, DockLine, RoundPill))
             val itemW = (maxWidth - 12.dp) / main.size.coerceAtLeast(1)
             Box(Modifier.fillMaxSize().padding(6.dp)) {
             val index = main.indexOfFirst { it.first == tab }
             val x by animateDpAsState(itemW * index.coerceAtLeast(0), spring(dampingRatio = 0.85f, stiffness = 520f), label = "dockPill")
             val pillA by animateFloatAsState(if (index >= 0) 1f else 0f, tween(180), label = "dockPillA")
-            Box(Modifier.offset(x = x).width(itemW).fillMaxHeight().graphicsLayer { alpha = pillA }.clip(RoundPill).background(if (liquid) Color.White.copy(alpha = 0.14f) else DockCard2))
+            Box(Modifier.offset(x = x).width(itemW).fillMaxHeight().graphicsLayer { alpha = pillA }.clip(RoundPill).background(if (liquid) Color(0x29FFFFFF) else DockCard2)
+                .then(if (liquid) Modifier.border(1.dp, Brush.verticalGradient(listOf(Color(0x55FFFFFF), Color(0x08FFFFFF))), RoundPill) else Modifier))
             Row(Modifier.fillMaxSize()) {
                 main.forEach { (t, iconLabel) ->
                     val active = t == tab
-                    val c by animateColorAsState(if (active) Ok else Txt, tween(200), label = "dockTint")
+                    val c by animateColorAsState(if (active) Ok else Color(0xFFC9C9D0), tween(200), label = "dockTint")
                     Box(
                         Modifier.weight(1f).fillMaxHeight().clip(RoundPill)
                             .bounceClick(pressedScale = 0.88f, onLongClick = { onLong(t) }) { if (!active) haptic(); onTab(t) },
@@ -1056,8 +1068,7 @@ private fun DockNav(
                 contentAlignment = Alignment.Center,
             ) {
                 if (liquid) {
-                    LiquidGlass(backdrop, androidx.compose.foundation.shape.CircleShape, cornerRadius = barH / 2, modifier = Modifier.matchParentSize(), blur = 6.dp, depth = 16.dp, refraction = 10.dp, chroma = 0.25f, spec = 1.1f)
-                    Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.22f)).border(1.dp, Color.White.copy(alpha = 0.10f), androidx.compose.foundation.shape.CircleShape))
+                    DockFrost(backdrop, androidx.compose.foundation.shape.CircleShape, barH / 2)
                 } else Box(Modifier.matchParentSize().background(DockCard).border(1.dp, DockLine, androidx.compose.foundation.shape.CircleShape))
                 Icon(search.second.first, contentDescription = search.second.second, tint = c, modifier = Modifier.size(27.dp))
             }
