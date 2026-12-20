@@ -1020,8 +1020,8 @@ private fun DockNav(
                 LiquidGlass(backdrop, RoundPill, cornerRadius = barH / 2, modifier = Modifier.matchParentSize(), blur = 6.dp, depth = 16.dp, refraction = 10.dp, chroma = 0.25f, spec = 1.1f)
                 Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.22f)).border(1.dp, Color.White.copy(alpha = 0.10f), RoundPill))
             } else Box(Modifier.matchParentSize().background(DockCard).border(1.dp, DockLine, RoundPill))
-            Box(Modifier.fillMaxSize().padding(6.dp)) {
             val itemW = (maxWidth - 12.dp) / main.size.coerceAtLeast(1)
+            Box(Modifier.fillMaxSize().padding(6.dp)) {
             val index = main.indexOfFirst { it.first == tab }
             val x by animateDpAsState(itemW * index.coerceAtLeast(0), spring(dampingRatio = 0.85f, stiffness = 520f), label = "dockPill")
             val pillA by animateFloatAsState(if (index >= 0) 1f else 0f, tween(180), label = "dockPillA")
