@@ -101,9 +101,15 @@ class HushService : Service() {
     private fun watchNotification() {
         scope.launch {
             kotlinx.coroutines.flow.combine(Player.state, Features.flags) { st, f ->
-                listOf(f.richNotif, f.mediaCard, f.statusPill, st.track?.title, st.track?.artist, st.isPlaying, st.appLiked, st.shuffle, st.track?.art?.let { System.identityHashCode(it) })
+                listOf(f.richNotif, f.mediaCard, f.statusPill, f.bgNotif, st.hasPermission, st.track?.title, st.track?.artist, st.isPlaying, st.appLiked, st.shuffle, st.track?.art?.let { System.identityHashCode(it) })
             }.distinctUntilChanged().collect {
-                runCatching { getSystemService(NotificationManager::class.java).notify(ID, buildNotification()) }
+                runCatching {
+                    if (quietMode()) {
+                        // rien ne joue : pas de notif « Hush est actif » (l'accès aux notifications garde Hush en vie)
+                        stopForeground(STOP_FOREGROUND_REMOVE)
+                        getSystemService(NotificationManager::class.java).cancel(ID)
+                    } else getSystemService(NotificationManager::class.java).notify(ID, buildNotification())
+                }
             }
         }
         // carte lecteur : position, durée, pochette, cœur et aléatoire tenus à jour
@@ -112,6 +118,14 @@ class HushService : Service() {
                 runCatching { syncSession(st, f.richNotif && f.mediaCard) }
             }
         }
+    }
+
+    /** Seule la notif « Hush est actif » serait affichée, et on peut s'en passer. */
+    private fun quietMode(): Boolean {
+        val f = Features.flags.value
+        val st = Player.state.value
+        val rich = f.richNotif && st.track != null
+        return !rich && !f.bgNotif && st.hasPermission
     }
 
     private var session: android.media.session.MediaSession? = null

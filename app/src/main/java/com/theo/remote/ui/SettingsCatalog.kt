@@ -241,6 +241,7 @@ object SettingsCatalog {
         )),
         Theme("Widgets et notifications", "", listOf(
             O("Notification enrichie", "Son en cours avec cœur, précédent, lecture, suivant", { it.richNotif }, { f, v -> f.copy(richNotif = v) }),
+            O("Notif « Hush est actif »", "Quand rien ne joue, une notif garde Hush en vie. Sans elle, Hush reste actif grâce à l'accès aux notifications", { it.bgNotif }, { f, v -> f.copy(bgNotif = v) }),
             O("Style lecteur média", "La notif devient une vraie carte lecteur : grande pochette, barre de lecture, cœur et aléatoire", { it.mediaCard }, { f, v -> f.copy(mediaCard = v) }),
             O("Masquer le lecteur Spotify", "Garde seulement la notification de Hush (Spotify continue de jouer)", { it.hideSpotifyNotif }, { f, v -> f.copy(hideSpotifyNotif = v) }),
             O("Pastille en haut à gauche", "Le titre du son dans une pastille dans la barre d'état. Sur Samsung elle vient de la carte lecteur : la couper enlève aussi la grande carte (les boutons restent)", { it.statusPill }, { f, v -> f.copy(statusPill = v) }),

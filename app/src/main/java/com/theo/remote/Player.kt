@@ -1024,7 +1024,9 @@ object Player {
      */
     fun wakeInBackground(context: Context): Boolean {
         val ctx = context.applicationContext
-        if (browser?.isConnected == true) return true
+        // déjà branché ET Spotify nous a donné sa session : rien à faire ;
+        // branché mais sans session (Spotify a été tué entre-temps) : on refait une connexion propre
+        if (browser?.isConnected == true && spotifyCtl != null) return true
         val svc = ctx.packageManager.queryIntentServices(
             Intent(android.service.media.MediaBrowserService.SERVICE_INTERFACE).setPackage(MUSIC_PACKAGE), 0,
         ).firstOrNull()?.serviceInfo ?: return false.also { log("Spotify : pas de service média trouvé") }
@@ -1034,7 +1036,8 @@ object Player {
                 val token = browser?.sessionToken ?: return
                 browserController = MediaController(ctx, token)
                 log("Spotify réveillé en arrière-plan")
-                if (controller == null) attach(emptyList())
+                // on se branche sur Spotify dès qu'il répond (même si une autre appli avait la main)
+                if (controller == null || spotifyCtl == null) attach(lastSessions)
             }
             override fun onConnectionFailed() { log("Spotify a refusé la connexion directe") }
             override fun onConnectionSuspended() { browserController = null }
