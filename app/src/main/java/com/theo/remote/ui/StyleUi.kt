@@ -107,7 +107,7 @@ fun setLook(id: String) {
     Features.set(
         when (id) {
             "net" -> f.copy(look = id, flatStyle = true, liquidGlass = false)
-            "dock" -> f.copy(look = id, flatStyle = false, liquidGlass = false, amoled = true, accent = "herbe", navStyle = "dock", miniStyle = "contour")
+            "dock" -> f.copy(look = id, flatStyle = false, liquidGlass = true, amoled = true, accent = "herbe", navStyle = "dock", miniStyle = "contour")
             "neon" -> f.copy(look = id, flatStyle = false, liquidGlass = false, amoled = true)
             "noir" -> f.copy(look = id)
             else -> f.copy(look = "verre", flatStyle = false, liquidGlass = true, amoled = false)

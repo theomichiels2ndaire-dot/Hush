@@ -292,10 +292,15 @@ object Features {
             runCatching { copyF(p, context.applicationContext.getSharedPreferences("hush_before5", Context.MODE_PRIVATE), clear = true) }
             runCatching { setProfile(Profile.Quotidien) }
         }
+        // 7.77 : le look Dock garde le verre liquide (barre, rond de recherche, mini-lecteur)
+        if (!p.getBoolean("migDockLiquid", false)) {
+            p.edit().putBoolean("migDockLiquid", true).apply()
+            runCatching { set(_flags.value.copy(liquidGlass = true)) }
+        }
         // 7.7x : look Dock (barre d'onglets + recherche à part, boutons en pilule, accent vert), une seule fois
         if (!p.getBoolean("migDock", false)) {
             p.edit().putBoolean("migDock", true).apply()
-            runCatching { set(_flags.value.copy(look = "dock", flatStyle = false, liquidGlass = false, amoled = true, accent = "herbe", navStyle = "dock", miniStyle = "contour")) }
+            runCatching { set(_flags.value.copy(look = "dock", flatStyle = false, liquidGlass = true, amoled = true, accent = "herbe", navStyle = "dock", miniStyle = "contour")) }
         }
         // 7.x : widget « Studio » (façon Apple Music), une seule fois
         if (!p.getBoolean("migWidgetStudio", false)) {
