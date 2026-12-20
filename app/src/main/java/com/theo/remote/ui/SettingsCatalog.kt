@@ -77,9 +77,11 @@ object SettingsCatalog {
             O("DJ Hush", "Une radio sans fin dans la Bibliothèque : tes favoris, des sons oubliés et des découvertes", { it.djHush }, { f, v -> f.copy(djHush = v) }),
             O("Écoute sans distraction", "Sur la page d'un album : plein écran, pas de saut, notifs coupées, ta note à la fin", { it.focusAlbum }, { f, v -> f.copy(focusAlbum = v) }),
             O("Alerte sons coupés", "Une petite notif quand un son passe au suivant avant la fin, avec qui l'a passé", { it.earlyCutAlert }, { f, v -> f.copy(earlyCutAlert = v) }),
-            O("Profils par appareil", "Ta voiture ou ton casque se connecte : volume, basses et mode voiture réglés pour lui (voir Appareils, en bas)", { it.deviceProfiles }, { f, v -> f.copy(deviceProfiles = v) }),
+            O("Profils par appareil", "Ta voiture ou ton casque se connecte : volume, basses, égaliseur et mode voiture réglés pour lui (voir Appareils, en bas)", { it.deviceProfiles }, { f, v -> f.copy(deviceProfiles = v) }),
         )),
-        Theme("Son", "Basses, 8D et ambiances", listOf(
+        Theme("Son", "Égaliseur, correction des écouteurs, basses, 8D et ambiances", listOf(
+            O("Égaliseur", "10 bandes et des préréglages (Rap, Voix, Voiture…), dans Outils → Son", { it.equalizer }, { f, v -> f.copy(equalizer = v) }),
+            O("Correction des écouteurs", "Hush corrige le son de tes écouteurs pour qu'ils sonnent juste (profils AutoEQ mesurés en labo), seulement quand ils sont branchés", { it.headphoneFix }, { f, v -> f.copy(headphoneFix = v) }),
             O("Booster de basses", "Bouton dans le lecteur : touche pour monter d'un cran, maintiens et glisse pour choisir le niveau", { it.bass }, { f, v -> f.copy(bass = v) }),
             O("Son 8D", "Le son tourne autour de ta tête (avec écouteurs)", { it.spatial }, { f, v -> f.copy(spatial = v) }),
             O("Sons d'ambiance", "Pluie, vagues, bruits doux par-dessus ta musique", { it.ambient }, { f, v -> f.copy(ambient = v) }),
@@ -209,6 +211,14 @@ object SettingsCatalog {
             O("Volume selon la vitesse", "Mode voiture ouvert : le volume monte un peu quand tu roules vite et redescend à l'arrêt (utilise la position)", { it.speedVolume }, { f, v -> f.copy(speedVolume = v) }),
             O("Commandes vocales", "Bouton micro en mode voiture et sur l'écran verrouillé : mets du Jok'Air, passe, plus de ça…", { it.voiceControl }, { f, v -> f.copy(voiceControl = v) }),
             O("Mains libres en voiture", "Mode voiture ouvert : Hush écoute en continu et réagit quand tu dis Hush… (utilise le micro et un peu plus de batterie)", { it.handsFree }, { f, v -> f.copy(handsFree = v) }),
+        )),
+        Theme("Muscu", "Le mode salle", listOf(
+            O("Mode muscu", "Dans Outils : gros boutons, minuteur de repos entre les séries, compteur de séries", { it.gymMode }, { f, v -> f.copy(gymMode = v) }),
+            O("Voix de fin de repos", "Une voix te dit quand reprendre (et « dix secondes » juste avant), la musique baisse le temps de la phrase", { it.gymVoice }, { f, v -> f.copy(gymVoice = v) }),
+            O("Vibration de fin de repos", "Le téléphone vibre quand le repos est fini", { it.gymBuzz }, { f, v -> f.copy(gymBuzz = v) }),
+            O("Zapper les sons calmes", "Pendant la séance, les sons tagués chill, triste ou lent sur Last.fm passent tout seuls (reviens en arrière pour en garder un)", { it.gymSkipCalm }, { f, v -> f.copy(gymSkipCalm = v) }),
+            O("Musique plus basse pendant le repos", "Le volume baisse un peu pendant le repos et remonte quand tu reprends", { it.gymDuck }, { f, v -> f.copy(gymDuck = v) }),
+            O("Écran allumé en mode muscu", "L'écran ne se met pas en veille tant que le mode muscu est ouvert", { it.gymScreenOn }, { f, v -> f.copy(gymScreenOn = v) }),
         )),
         Theme("Fichiers du téléphone", "", listOf(
             O("Fichiers locaux", "Lire les sons de ton téléphone dans Hush et les ranger en playlists", { it.localFiles }, { f, v -> f.copy(localFiles = v) }),

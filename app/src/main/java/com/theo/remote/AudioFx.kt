@@ -17,7 +17,7 @@ import kotlin.math.cos
 import kotlin.math.log10
 
 /**
- * Basses et son 8D, appliqués sur le son de Spotify.
+ * Basses, égaliseur (avec la correction des écouteurs, voir [Eq]) et son 8D, appliqués sur le son de Spotify.
  * On se branche sur la session audio de Spotify quand il l'annonce, sinon sur la sortie générale du téléphone.
  */
 object AudioFx {
@@ -50,6 +50,7 @@ object AudioFx {
         _bass.value = p.getInt("fxBass", 0).coerceIn(0, BASS_MAX)
         _spatial.value = p.getBoolean("fxSpatial", false)
         spotifySession = p.getInt("fxSession", 0).takeIf { it != 0 }
+        Eq.init(context)
     }
 
     /** Écoute les annonces de session audio (Spotify en envoie quand il lance la lecture). */
@@ -96,11 +97,11 @@ object AudioFx {
     /** Des effets sont-ils demandés ? */
     private fun wanted(): Boolean {
         val f = Features.flags.value
-        return (f.bass && _bass.value > 0) || (f.spatial && _spatial.value)
+        return (f.bass && _bass.value > 0) || (f.spatial && _spatial.value) || Eq.wanted()
     }
 
     /** Pour le rapport. */
-    fun describe(): String = "basses ${_bass.value}/$BASS_MAX · 8D ${_spatial.value} · ${_status.value} · session ${spotifySession ?: "?"}"
+    fun describe(): String = "basses ${_bass.value}/$BASS_MAX · 8D ${_spatial.value} · ${Eq.describe()} · ${_status.value} · session ${spotifySession ?: "?"}"
 
     fun unregister(context: Context) {
         receiver?.let { runCatching { context.unregisterReceiver(it) } }
@@ -124,6 +125,7 @@ object AudioFx {
 
     private fun release() {
         main.removeCallbacks(rotate)
+        bandCount = 0
         runCatching { dp?.release() }; dp = null
         runCatching { virt?.release() }; virt = null
         _status.value = Status.Off
@@ -135,7 +137,7 @@ object AudioFx {
         val f = Features.flags.value
         val bass = if (f.bass) _bass.value else 0
         val spatial = f.spatial && _spatial.value
-        if (bass == 0 && !spatial) return
+        if (bass == 0 && !spatial && !Eq.wanted()) return
         if (Build.VERSION.SDK_INT < 28) { _status.value = Status.Blocked; return }
         val sessions = listOfNotNull(spotifySession, 0).distinct()
         for (session in sessions) {
@@ -151,26 +153,70 @@ object AudioFx {
         _status.value = Status.Blocked
     }
 
-    private fun build(session: Int, bass: Int, spatial: Boolean) {
-        val cfg = DynamicsProcessing.Config.Builder(
-            DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
-            2,
-            true, 4, // égaliseur avant : 4 bandes
-            false, 0,
-            false, 0,
-            true, // limiteur, pour ne pas saturer
-        ).build()
-        val d = DynamicsProcessing(0, session, cfg)
+    /** Basses (le bouton ≋) à la fréquence f : pleines sous 60 Hz, puis de moins en moins jusqu'à 1 kHz. */
+    internal fun bassAt(g: Float, f: Float): Float =
+        Eq.interp(listOf(20f to g, 60f to g, 150f to g * 0.6f, 400f to g * 0.15f, 1000f to 0f), f)
+
+    /** Baisse générale (dB) pour garder de la marge quand on monte des fréquences ; le limiteur fait le reste. */
+    @Volatile private var headroom = 0f
+    private var bandCount = 0
+
+    /** Gains des bandes : basses + égaliseur + correction des écouteurs. */
+    private fun bandGains(n: Int, bass: Int): Pair<FloatArray, FloatArray> {
+        val edges = Eq.bandEdges(n)
         val g = BASS_DB[bass]
-        val eq = DynamicsProcessing.Eq(true, true, 4)
-        val cut = floatArrayOf(60f, 150f, 400f, 20000f)
-        val gain = floatArrayOf(g, g * 0.6f, g * 0.15f, 0f)
-        for (i in 0 until 4) {
-            eq.getBand(i).apply { isEnabled = true; cutoffFrequency = cut[i]; this.gain = gain[i] }
+        val gains = FloatArray(n) { i ->
+            val c = Eq.bandCenter(edges, i)
+            (bassAt(g, c) + Eq.totalAt(c)).coerceIn(-24f, 24f)
         }
-        d.setPreEqAllChannelsTo(eq)
-        // on baisse un peu l'ensemble quand on monte les basses (marge anti-saturation)
-        d.setInputGainAllChannelsTo(-g * 0.35f)
+        edges[n - 1] = 24000f // la dernière bande va jusqu'en haut
+        return edges to gains
+    }
+
+    private fun eqOf(n: Int, bass: Int): DynamicsProcessing.Eq {
+        val (edges, gains) = bandGains(n, bass)
+        val eq = DynamicsProcessing.Eq(true, true, n)
+        for (i in 0 until n) {
+            eq.getBand(i).apply { isEnabled = true; cutoffFrequency = edges[i]; this.gain = gains[i] }
+        }
+        headroom = -0.4f * (gains.maxOrNull() ?: 0f).coerceAtLeast(0f)
+        return eq
+    }
+
+    /** L'égaliseur a bougé : on met à jour les bandes sans recréer l'effet (pas de coupure pendant que tu glisses). */
+    fun refreshEq() {
+        val d = dp
+        if (d == null || !wanted() || bandCount == 0) { apply(); return }
+        val bass = if (Features.flags.value.bass) _bass.value else 0
+        val ok = runCatching {
+            d.setPreEqAllChannelsTo(eqOf(bandCount, bass))
+            if (!(Features.flags.value.spatial && _spatial.value)) d.setInputGainAllChannelsTo(headroom)
+        }.isSuccess
+        if (!ok) apply()
+    }
+
+    private fun build(session: Int, bass: Int, spatial: Boolean) {
+        // 32 bandes pour suivre finement la courbe des écouteurs ; moins si le téléphone refuse
+        var made: DynamicsProcessing? = null
+        for (n in intArrayOf(32, 16, 10)) {
+            made = runCatching {
+                val cfg = DynamicsProcessing.Config.Builder(
+                    DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
+                    2,
+                    true, n, // égaliseur avant
+                    false, 0,
+                    false, 0,
+                    true, // limiteur, pour ne pas saturer
+                ).build()
+                val dd = DynamicsProcessing(0, session, cfg)
+                try { dd.setPreEqAllChannelsTo(eqOf(n, bass)) } catch (e: Exception) { runCatching { dd.release() }; throw e }
+                bandCount = n
+                dd
+            }.getOrNull()
+            if (made != null) break
+        }
+        val d = made ?: error("égaliseur refusé")
+        d.setInputGainAllChannelsTo(headroom)
         d.setEnabled(true)
         dp = d
         if (spatial) {
@@ -188,7 +234,7 @@ object AudioFx {
             val c = cos(angle)
             val l = 0.25 + 0.75 * (1 + c) / 2
             val r = 0.25 + 0.75 * (1 - c) / 2
-            val base = -BASS_DB[if (Features.flags.value.bass) _bass.value else 0] * 0.35f
+            val base = headroom
             runCatching {
                 d.setInputGainbyChannel(0, base + (20 * log10(l)).toFloat())
                 d.setInputGainbyChannel(1, base + (20 * log10(r)).toFloat())

@@ -29,6 +29,8 @@ object AutoResume {
         val name: String, val kind: String, val resume: Boolean = true, val car: Boolean = false, val playlist: String? = null,
         /** profil de l'appareil (null = on ne touche pas) : volume en %, niveau de basses 0–3, son 8D */
         val volume: Int? = null, val bass: Int? = null, val spatial: Boolean? = null,
+        /** préréglage de l'égaliseur pour cet appareil (id de [Eq.PRESETS] ou « custom ») */
+        val eq: String? = null,
     )
 
     private val _devices = MutableStateFlow<List<Device>>(emptyList())
@@ -86,6 +88,9 @@ object AutoResume {
         _devices.value = _devices.value.filterNot { it.name == d.name }
         save()
     }
+
+    /** Le nom qu'Hush donne à cet appareil (le même partout : profils, correction des écouteurs). */
+    internal fun nameOf(d: AudioDeviceInfo): String? = describe(d)?.first
 
     private fun describe(d: AudioDeviceInfo): Pair<String, String>? {
         val kind = when (d.type) {
@@ -150,7 +155,7 @@ object AutoResume {
     /** Volume, basses et son 8D réglés pour cet appareil, une fois le son basculé dessus. */
     private fun applyProfile(d: Device) {
         if (!Features.flags.value.deviceProfiles) return
-        if (d.volume == null && d.bass == null && d.spatial == null) return
+        if (d.volume == null && d.bass == null && d.spatial == null && d.eq == null) return
         main.postDelayed({
             d.volume?.let { v ->
                 runCatching {
@@ -160,6 +165,7 @@ object AutoResume {
             }
             if (Features.flags.value.bass) d.bass?.let { AudioFx.setBass(it) }
             if (Features.flags.value.spatial) d.spatial?.let { AudioFx.setSpatial(it) }
+            if (Features.flags.value.equalizer) d.eq?.let { Eq.setPreset(it) }
             Player.showToast("Profil ${d.name} appliqué")
         }, 1500)
     }
@@ -194,7 +200,7 @@ object AutoResume {
 
     private fun save() {
         val arr = JSONArray()
-        _devices.value.forEach { arr.put(JSONObject().put("n", it.name).put("k", it.kind).put("r", it.resume).put("c", it.car).put("p", it.playlist ?: "").put("v", it.volume ?: -1).put("b", it.bass ?: -1).put("s", when (it.spatial) { null -> -1; true -> 1; false -> 0 })) }
+        _devices.value.forEach { arr.put(JSONObject().put("n", it.name).put("k", it.kind).put("r", it.resume).put("c", it.car).put("p", it.playlist ?: "").put("v", it.volume ?: -1).put("b", it.bass ?: -1).put("s", when (it.spatial) { null -> -1; true -> 1; false -> 0 }).put("e", it.eq ?: "")) }
         prefs?.edit()?.putString("audioDevices", arr.toString())?.apply()
     }
 
@@ -206,6 +212,7 @@ object AutoResume {
                 o.getString("n"), o.optString("k"), o.optBoolean("r", true), o.optBoolean("c", false), o.optString("p").ifBlank { null },
                 o.optInt("v", -1).takeIf { it >= 0 }, o.optInt("b", -1).takeIf { it >= 0 },
                 when (o.optInt("s", -1)) { 1 -> true; 0 -> false; else -> null },
+                o.optString("e").ifBlank { null },
             )
         }
     }.getOrDefault(emptyList())

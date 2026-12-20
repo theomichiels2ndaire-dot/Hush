@@ -93,6 +93,20 @@ class ShotTest {
         rule.onRoot().captureRoboImage("build/shots/$name.png")
     }
 
+    @Test fun gym() = shot("gym") {
+        GymMode.testShow(GymMode.State(active = true, startedAt = android.os.SystemClock.elapsedRealtime() - 1_380_000, sets = 4))
+        com.theo.remote.ui.GymScreen(demo)
+    }
+    @Test fun gymRest() = shot("gym_rest") {
+        val now = android.os.SystemClock.elapsedRealtime()
+        GymMode.testShow(GymMode.State(active = true, startedAt = now - 1_500_000, sets = 5, restEnd = now + 52_000, restTotal = 90_000))
+        com.theo.remote.ui.GymScreen(demo)
+    }
+    @Test fun sound() = shot("sound") {
+        Eq.setPreset("rap")
+        com.theo.remote.ui.SoundPanel()
+    }
+
     @Test fun home() = shot("home") { com.theo.remote.ui.HomeScreen(demo, {}, {}) }
     @Test fun library() = shot("library") { com.theo.remote.ui.LibraryScreen(demo) {} }
     @Test fun search() = shot("search") { com.theo.remote.ui.SearchScreen(demo) }

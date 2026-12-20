@@ -133,6 +133,11 @@ class MainActivity : ComponentActivity() {
             com.theo.remote.ui.CarMode.open()
             intent.removeExtra(AutoResume.EXTRA_CAR)
         }
+        // ouvert depuis la notif du mode muscu
+        if (intent?.getBooleanExtra(GymMode.EXTRA_GYM, false) == true) {
+            GymMode.open(this)
+            intent.removeExtra(GymMode.EXTRA_GYM)
+        }
     }
 
     /** « Partager → Hush » depuis Spotify, YouTube, Deezer… : on retrouve le son sur Spotify. */

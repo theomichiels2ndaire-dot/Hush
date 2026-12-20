@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Repeat
@@ -340,6 +341,8 @@ fun SoundPanel() {
                 color = if (status == com.theo.remote.AudioFx.Status.Blocked) Ko else Txt2, fontSize = 13.sp, lineHeight = 20.sp,
             )
         }
+        if (f.equalizer) item { EqualizerCard() }
+        if (f.headphoneFix) item { HeadphoneFixCard() }
         if (f.bass) item {
             val shape = Rounded(22)
             Column(Modifier.fillMaxWidth().glass(shape, fill = 0.07f, edge = 0.12f).padding(Space.m), verticalArrangement = Arrangement.spacedBy(Space.s)) {
@@ -382,9 +385,10 @@ fun ToolsPanel() {
         add(ToolItem(I.GraphicEq, "Quel est ce son ?", "Reconnaître un son autour de toi") { Panels.show(Panels.Kind.Shazam) })
         if (f.rewards) add(ToolItem(I.EmojiEvents, "Récompenses", "Ton niveau et ce que tu as débloqué") { Panels.show(Panels.Kind.Rewards) })
         add(ToolItem(I.DirectionsCar, "Voiture", "Gros boutons pour la route") { CarMode.open() })
+        if (f.gymMode) add(ToolItem(I.FitnessCenter, "Muscu", "Minuteur de repos, séries et gros boutons") { com.theo.remote.GymMode.open(it) })
         add(ToolItem(I.Alarm, "Réveil", "Te réveiller en musique") { Panels.show(Panels.Kind.Alarm) })
         if (f.trip) add(ToolItem(I.Timer, "Trajet", "Une file pile à la bonne durée") { Panels.show(Panels.Kind.Trip) })
-        if (f.bass || f.spatial) add(ToolItem(I.Headphones, "Son", "Basses et son 8D") { Panels.show(Panels.Kind.Sound) })
+        if (f.bass || f.spatial || f.equalizer || f.headphoneFix) add(ToolItem(I.Headphones, "Son", "Égaliseur, écouteurs, basses et 8D") { Panels.show(Panels.Kind.Sound) })
         if (f.notes) add(ToolItem(I.EditNote, "Tes notes", "Tes mémos sur les sons") { TrackNotes.editing.value = null; Panels.show(Panels.Kind.Notes) })
         if (f.quotes) add(ToolItem(I.FormatQuote, "Tes paroles", "Les lignes que tu as gardées") { Panels.show(Panels.Kind.Quotes) })
         if (f.idCard) add(ToolItem(I.Badge, "Profil d'écoute", "À partager en story") { Panels.show(Panels.Kind.IdCard) })

@@ -452,6 +452,11 @@ internal fun SettingsScreen() {
                     ProfileChips("Volume", listOf(null to "Ne pas toucher", 30 to "30 %", 50 to "50 %", 70 to "70 %", 100 to "100 %"), d.volume) { AutoResume.update(d.copy(volume = it)) }
                     if (pf.bass) ProfileChips("Basses", listOf(null to "Ne pas toucher", 0 to "Normales", 2 to "Un peu", 5 to "Plus", 8 to "Fort", 12 to "À fond"), d.bass) { AutoResume.update(d.copy(bass = it)) }
                     if (pf.spatial) ProfileChips("Son 8D", listOf(null to "Ne pas toucher", true to "Oui", false to "Non"), d.spatial) { AutoResume.update(d.copy(spatial = it)) }
+                    if (pf.equalizer) ProfileChips(
+                        "Égaliseur",
+                        listOf<Pair<String?, String>>(null to "Ne pas toucher") + com.theo.remote.Eq.PRESETS.map { it.id to it.label } + (com.theo.remote.Eq.CUSTOM to "Mon réglage"),
+                        d.eq,
+                    ) { AutoResume.update(d.copy(eq = it)) }
                 }
             }
         }

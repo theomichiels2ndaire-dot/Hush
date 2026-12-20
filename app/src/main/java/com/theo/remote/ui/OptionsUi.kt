@@ -125,7 +125,7 @@ fun EssentialCard() {
         OptionRow("Paroles traduites", "Bouton traduire dans l'écran des paroles", f.translate) { Features.set(f.copy(translate = it)) }
         OptionRow("Dossiers de playlists", "Dans la Biblio : maintiens une playlist pour la ranger (Voiture…)", f.folders) { Features.set(f.copy(folders = it)) }
         OptionRow("Résultats pendant que tu tapes", "Plus besoin de valider : la recherche se lance toute seule", f.liveSearch) { Features.set(f.copy(liveSearch = it)) }
-        OptionRow("Profils par appareil", "Ta voiture ou ton casque se connecte : volume, basses et mode voiture réglés pour lui (voir Appareils, en bas)", f.deviceProfiles) { Features.set(f.copy(deviceProfiles = it)) }
+        OptionRow("Profils par appareil", "Ta voiture ou ton casque se connecte : volume, basses, égaliseur et mode voiture réglés pour lui (voir Appareils, en bas)", f.deviceProfiles) { Features.set(f.copy(deviceProfiles = it)) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Mode voiture", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)

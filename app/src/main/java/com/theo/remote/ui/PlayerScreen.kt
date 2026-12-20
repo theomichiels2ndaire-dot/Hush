@@ -83,6 +83,7 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Mic
@@ -569,6 +570,9 @@ internal fun PlayerMoreMenu(t: Player.Track?, ctx: android.content.Context, clos
     }
     MenuHeader("Outils")
     MenuLine(Icons.Rounded.DirectionsCar, "Mode voiture") { close(); CarMode.open() }
+    if (com.theo.remote.Features.flags.collectAsState().value.gymMode) {
+        MenuLine(Icons.Rounded.FitnessCenter, "Mode muscu") { close(); com.theo.remote.GymMode.open(ctx) }
+    }
     MenuLine(Icons.AutoMirrored.Rounded.OpenInNew, "Ouvrir dans Spotify") { close(); Player.openSpotify(ctx) }
 }
 

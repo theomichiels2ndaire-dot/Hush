@@ -163,6 +163,12 @@ object DjVoice {
         runCatching { app?.getSystemService(AudioManager::class.java)?.abandonAudioFocusRequest(req) }
     }
 
+    /** Une phrase à dire tout de suite (mode muscu…), même si le DJ qui parle est coupé. */
+    fun announce(ctx: Context, text: String) {
+        init(ctx)
+        main.postDelayed({ say(text) }, if (ready) 0 else 900)
+    }
+
     /** Pour le bouton « Écouter un exemple » des Réglages. */
     fun preview(ctx: Context) {
         init(ctx)

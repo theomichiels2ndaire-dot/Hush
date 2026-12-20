@@ -580,6 +580,16 @@ fun RemoteApp() {
         ) {
             CarModeScreen(s)
         }
+
+        // mode muscu
+        val gym by com.theo.remote.GymMode.shown.collectAsState()
+        AnimatedVisibility(
+            visible = gym,
+            enter = fadeIn(tween(170)) + scaleIn(tween(210), initialScale = 1.03f),
+            exit = fadeOut(tween(200)),
+        ) {
+            GymScreen(s)
+        }
     }
     }
 }
