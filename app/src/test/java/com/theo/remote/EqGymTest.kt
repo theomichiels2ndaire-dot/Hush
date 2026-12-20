@@ -32,7 +32,7 @@ class EqGymTest {
     @Test fun bandsCoverTheSpectrum() {
         val e = Eq.bandEdges(32)
         assertEquals(20000f, e.last(), 1f)
-        assertTrue(e.zipWithNext().all { (a, b) -> b > a })
+        assertTrue(e.toList().zipWithNext().all { (a, b) -> b > a })
     }
 
     @Test fun deviceNameMatchesModel() {
