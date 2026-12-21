@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id)
 const H = window.hush || {
   // aperçu dans un navigateur (pas dans l'appli) : rien n'est branché
   token: async () => null, logged: async () => false, login: async () => ({ ok: false }), logout: async () => true,
-  minimize() {}, maximize() {}, close() {}, open() {}, onMax() {}, openMini() {}, miniState() {}, onMiniCmd() {},
+  minimize() {}, maximize() {}, close() {}, open() {}, onMax() {}, openMini() {}, miniState() {}, onMiniCmd() {}, eqStatus: async () => ({ installed: false }), eqWrite: async () => ({ ok: false }), eqModels: async () => '',
 }
 
 // ---------------------------------------------------------------- icônes
@@ -390,7 +390,8 @@ let tab = 'queue'
 function setTab(t) {
   tab = t
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t))
-  for (const k of ['queue', 'lyrics', 'lib', 'search']) $('pane-' + k).hidden = k !== t
+  for (const k of ['queue', 'lyrics', 'lib', 'search', 'eq']) $('pane-' + k).hidden = k !== t
+  if (t === 'eq') eqOpen()
   if (t === 'lib' && !libLoaded) openLibHome()
   if (t === 'lyrics') { lastLyr = -2; syncLyrics() }
   if (t !== 'lyrics' && document.body.classList.contains('lyrFull')) toggleLyrFull()
@@ -453,7 +454,15 @@ async function openLibHome() {
         api('GET', '/me/playlists?limit=50').catch(() => null),
         api('GET', '/me/albums?limit=50').catch(() => null),
       ])
-      libCache = { playlists: ((pl && pl.items) || []).filter(Boolean), albums: ((al && al.items) || []).map((x) => x.album).filter(Boolean) }
+      // toutes les playlists (Spotify en donne 50 par page)
+      let playlists = ((pl && pl.items) || []).filter(Boolean)
+      let next = pl && pl.next
+      while (next && playlists.length < 400) {
+        const j = await api('GET', next.replace('https://api.spotify.com/v1', '')).catch(() => null)
+        if (!j) break
+        playlists = playlists.concat((j.items || []).filter(Boolean)); next = j.next
+      }
+      libCache = { playlists, albums: ((al && al.items) || []).map((x) => x.album).filter(Boolean) }
     }
     const { playlists, albums } = libCache
     const row = (kind, i, img, name, sub, round) => `<div class="row" data-kind="${kind}" data-i="${i}">
@@ -658,6 +667,180 @@ H.onMiniCmd((c) => {
   else if (c === 'hello') sendMini(true)
 })
 
+// ---------------------------------------------------------------- égaliseur (appliqué par Equalizer APO, gratuit, à tout le son du PC)
+
+const FREQS = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+const LABELS = ['31', '62', '125', '250', '500', '1k', '2k', '4k', '8k', '16k']
+const PRESETS = [
+  ['flat', 'Plat', [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
+  ['bass', 'Basses', [6, 5.5, 4, 2, 0, 0, 0, 0, 0, 0]],
+  ['rap', 'Rap', [5, 4.5, 3, 1, -1, -1, 0, 1.5, 2, 1.5]],
+  ['voice', 'Voix', [-2, -2, -1, 0, 1, 2.5, 3, 2.5, 1, 0]],
+  ['treble', 'Aigus', [0, 0, 0, 0, 0, 0, 1, 2.5, 4, 5]],
+  ['party', 'Soirée', [5, 4, 2, 0, -2, -2, 0, 2, 3.5, 4]],
+  ['night', 'Nuit', [-1, -1, 0, 0, 0, 0, -1, -2, -3, -4]],
+]
+const EQ = Object.assign({ on: true, preset: 'flat', gains: Array(10).fill(0), custom: Array(10).fill(0), fixOn: true, fix: null }, (() => { try { return JSON.parse(localStorage.getItem('hushEq') || '{}') } catch { return {} } })())
+const saveEq = () => { try { localStorage.setItem('hushEq', JSON.stringify(EQ)) } catch {} }
+
+function interp(pts, f) {
+  if (!pts.length) return 0
+  if (f <= pts[0][0]) return pts[0][1]
+  if (f >= pts[pts.length - 1][0]) return pts[pts.length - 1][1]
+  let lo = 0, hi = pts.length - 1
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (pts[m][0] <= f) lo = m; else hi = m }
+  const t = (Math.log(f) - Math.log(pts[lo][0])) / (Math.log(pts[hi][0]) - Math.log(pts[lo][0]))
+  const sm = t * t * (3 - 2 * t)
+  return pts[lo][1] + (pts[hi][1] - pts[lo][1]) * sm
+}
+const userAt = (f) => interp(FREQS.map((x, i) => [x, EQ.gains[i]]), f)
+const totalAt = (f) => (EQ.on ? userAt(f) : 0) + (EQ.fixOn && EQ.fix ? interp(EQ.fix.curve, f) : 0)
+
+let apoOk = false
+async function eqOpen() {
+  const st = await (H.eqStatus ? H.eqStatus() : { installed: false })
+  apoOk = st.installed
+  $('apo').className = 'apo'
+  $('apo').innerHTML = apoOk ? '' : `<b>Une étape avant que ça marche :</b> Hush ne touche pas au son de Spotify directement. Il passe par <b>Equalizer APO</b>, un égaliseur gratuit pour Windows.
+    À l’installation, coche la sortie que tu utilises (tes écouteurs, ton casque, tes enceintes), puis redémarre le PC. Ensuite Hush s’occupe de tout.<br>
+    <button class="pill primary" id="apoGet">Télécharger Equalizer APO</button>`
+  if (!apoOk) $('apoGet').onclick = () => H.open('https://sourceforge.net/projects/equalizerapo/')
+  renderEq()
+}
+
+function renderEq() {
+  $('eqOn').checked = EQ.on
+  $('fixOn').checked = EQ.fixOn
+  $('presets').innerHTML = PRESETS.map(([id, label]) => `<button data-p="${id}" class="${EQ.preset === id ? 'on' : ''}">${label}</button>`).join('') +
+    (EQ.custom.some((g) => g) ? `<button data-p="custom" class="${EQ.preset === 'custom' ? 'on' : ''}">Perso</button>` : '')
+  $('eqLabels').innerHTML = LABELS.map((l) => `<span>${l}</span>`).join('')
+  drawEq()
+  $('fixInfo').innerHTML = EQ.fix
+    ? `Corrigé pour : <b>${esc(EQ.fix.model)}</b>. ${EQ.fixOn ? '' : '(coupée)'}<br><span style="color:var(--txt3)">Profil AutoEQ, mesuré en labo. Il s’applique à la sortie choisie dans Equalizer APO.</span>`
+    : 'Choisis ton modèle : Hush corrige son son pour qu’il sonne juste (profils AutoEQ mesurés en labo).'
+}
+
+let dragBand = -1
+function drawEq() {
+  const svg = $('eqGraph')
+  const r = svg.getBoundingClientRect()
+  const W = Math.max(200, r.width), Hh = Math.max(120, r.height), pad = 18, mid = Hh / 2
+  svg.setAttribute('viewBox', `0 0 ${W} ${Hh}`)
+  const y = (db) => mid - db / 12 * (mid - pad)
+  const x = (i) => (i + 0.5) / 10 * W
+  const xf = (f) => (Math.log2(f / 31) + 0.5) / 10 * W
+  const curve = (fn) => { let p = ''; for (let k = 0; k <= 90; k++) { const f = 31 * Math.pow(2, (k / 90) * 9); p += (k ? 'L' : 'M') + xf(f).toFixed(1) + ' ' + y(fn(f)).toFixed(1) } return p }
+  const g = (f) => (EQ.on ? userAt(f) : 0)
+  const path = curve(g)
+  const fill = `M${xf(31).toFixed(1)} ${mid}` + path.replace(/^M/, 'L') + `L${xf(31 * 512).toFixed(1)} ${mid}Z`
+  const fixPath = EQ.fix && EQ.fixOn ? curve((f) => interp(EQ.fix.curve, f)) : ''
+  const accent = EQ.on ? '#5CBF63' : 'rgba(245,245,247,.3)'
+  svg.innerHTML = `
+    <defs><linearGradient id="eqf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${accent}" stop-opacity=".35"/><stop offset=".5" stop-color="${accent}" stop-opacity=".04"/><stop offset="1" stop-color="${accent}" stop-opacity=".35"/></linearGradient></defs>
+    ${[-12, -6, 6, 12].map((d) => `<line x1="0" x2="${W}" y1="${y(d)}" y2="${y(d)}" stroke="rgba(255,255,255,.05)"/>`).join('')}
+    <line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="rgba(255,255,255,.16)"/>
+    ${FREQS.map((_, i) => `<line x1="${x(i)}" x2="${x(i)}" y1="${pad}" y2="${Hh - pad}" stroke="rgba(255,255,255,${i === dragBand ? .22 : .07})" stroke-width="2" stroke-linecap="round"/>`).join('')}
+    ${fixPath ? `<path d="${fixPath}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.5" stroke-dasharray="4 4"/>` : ''}
+    <path d="${fill}" fill="url(#eqf)"/>
+    <path d="${path}" fill="none" stroke="${accent}" stroke-width="2.5" stroke-linecap="round"/>
+    ${EQ.gains.map((gg, i) => { const cy = y(EQ.on ? gg : 0), on = i === dragBand; return `${on ? `<circle cx="${x(i)}" cy="${cy}" r="15" fill="${accent}" opacity=".3"/>` : ''}<circle cx="${x(i)}" cy="${cy}" r="${on ? 8 : 6}" fill="#fff"/><circle cx="${x(i)}" cy="${cy}" r="${on ? 3.5 : 2.5}" fill="${accent}"/>` }).join('')}
+    ${dragBand >= 0 ? `<text x="${Math.min(W - 30, Math.max(30, x(dragBand)))}" y="${y(EQ.gains[dragBand]) - 18 < 12 ? y(EQ.gains[dragBand]) + 28 : y(EQ.gains[dragBand]) - 18}" text-anchor="middle" fill="#fff" font-size="13" font-weight="800" font-family="Inter">${EQ.gains[dragBand] > 0 ? '+' : ''}${EQ.gains[dragBand]} dB</text>` : ''}`
+}
+window.addEventListener('resize', () => { if (tab === 'eq') drawEq() })
+
+// glisser un point (le graphe est étiré en largeur : les points sont des ellipses compensées)
+;(() => {
+  const g = $('eqGraph')
+  let startY = 0, startDb = 0
+  const dbFrom = (e) => {
+    const r = g.getBoundingClientRect()
+    const h = r.height, mid = h / 2, pad = 18 / 200 * h
+    return Math.max(-12, Math.min(12, Math.round((startDb - (e.clientY - startY) / (mid - pad) * 12) * 2) / 2))
+  }
+  g.addEventListener('pointerdown', (e) => {
+    const r = g.getBoundingClientRect()
+    dragBand = Math.min(9, Math.max(0, Math.floor((e.clientX - r.left) / r.width * 10)))
+    startY = e.clientY; startDb = EQ.gains[dragBand]
+    if (!EQ.on) { EQ.on = true; $('eqOn').checked = true }
+    g.setPointerCapture(e.pointerId); drawEq()
+  })
+  g.addEventListener('pointermove', (e) => {
+    if (dragBand < 0) return
+    const v = dbFrom(e)
+    if (v !== EQ.gains[dragBand]) { EQ.gains = EQ.gains.slice(); EQ.gains[dragBand] = v; EQ.custom = EQ.gains.slice(); EQ.preset = 'custom'; drawEq(); applyEqSoon() }
+  })
+  const end = () => { if (dragBand < 0) return; dragBand = -1; renderEq(); saveEq() }
+  g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end)
+})()
+
+$('presets').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-p]'); if (!b) return
+  const id = b.dataset.p
+  EQ.preset = id; EQ.gains = id === 'custom' ? EQ.custom.slice() : PRESETS.find((p) => p[0] === id)[2].slice()
+  EQ.on = true; saveEq(); renderEq(); applyEq()
+})
+$('eqReset').onclick = () => { EQ.preset = 'flat'; EQ.gains = Array(10).fill(0); saveEq(); renderEq(); applyEq() }
+$('eqOn').onchange = (e) => { EQ.on = e.target.checked; saveEq(); renderEq(); applyEq() }
+$('fixOn').onchange = (e) => { EQ.fixOn = e.target.checked; saveEq(); renderEq(); applyEq() }
+
+/** Le fichier lu par Equalizer APO : préampli (pour ne pas saturer) + la courbe totale. */
+function apoText() {
+  const pts = []
+  for (let k = 0; k <= 120; k++) { const f = 20 * Math.pow(1000, k / 120); pts.push([Math.round(f), +totalAt(f).toFixed(2)]) }
+  const max = Math.max(0, ...pts.map((p) => p[1]))
+  const any = pts.some((p) => p[1] !== 0)
+  return '# Écrit par Hush PC — ne pas modifier à la main\r\n' +
+    (any ? `Preamp: ${(-max).toFixed(1)} dB\r\nGraphicEQ: ${pts.map((p) => p[0] + ' ' + p[1]).join('; ')}\r\n` : '# égaliseur à plat\r\n')
+}
+let eqT = 0
+function applyEqSoon() { clearTimeout(eqT); eqT = setTimeout(applyEq, 120) }
+let eqErrShown = false
+async function applyEq() {
+  if (!H.eqWrite || !apoOk) return
+  const r = await H.eqWrite(apoText())
+  if (!r.ok && !eqErrShown) {
+    eqErrShown = true
+    $('apo').className = 'apo warn'
+    $('apo').innerHTML = `<b>Hush n’arrive pas à régler Equalizer APO.</b> ${esc(r.error)}. Lance Hush une fois en tant qu’administrateur (clic droit → Exécuter en tant qu’administrateur), puis ça marchera tout seul.`
+  }
+}
+
+// AutoEQ : liste des modèles dans l'appli, courbe téléchargée une fois
+$('fixIc').innerHTML = I.search
+let models = null
+async function loadModels() {
+  if (models) return models
+  try { const t = await H.eqModels(); models = t.split('\n').filter(Boolean).map((l) => { const [n, p] = l.split('\t'); return { name: n, path: p, key: n.toLowerCase().replace(/[^a-z0-9]/g, '') } }) } catch { models = [] }
+  return models
+}
+let fixT = 0
+$('fixQ').addEventListener('input', () => { clearTimeout(fixT); fixT = setTimeout(fixSearch, 150) })
+async function fixSearch() {
+  const words = $('fixQ').value.toLowerCase().split(/\s+/).map((w) => w.replace(/[^a-z0-9]/g, '')).filter(Boolean)
+  if (!words.length) { $('fixRes').innerHTML = ''; return }
+  const list = (await loadModels()).filter((m) => words.every((w) => m.key.includes(w))).sort((a, b) => a.name.length - b.name.length).slice(0, 8)
+  $('fixRes').innerHTML = list.length ? list.map((m, i) => `<div class="row" data-i="${i}"><div class="t"><b>${esc(m.name)}</b></div></div>`).join('') : '<div class="empty">Aucun modèle trouvé.</div>'
+  $('fixRes').onclick = async (e) => {
+    const r = e.target.closest('.row'); if (!r) return
+    const m = list[+r.dataset.i]
+    r.querySelector('b').textContent = m.name + ' — téléchargement…'
+    try {
+      const last = m.path.split('/').pop()
+      const res = await fetch(`https://raw.githubusercontent.com/jaakkopasanen/AutoEq/master/results/${m.path}/${last}%20GraphicEQ.txt`)
+      if (!res.ok) throw new Error()
+      const body = (await res.text()).split('GraphicEQ:')[1] || ''
+      let pts = body.split(';').map((x) => x.trim().split(/\s+/).map(Number)).filter((a) => a.length >= 2 && a[0] > 0 && !isNaN(a[1])).sort((a, b) => a[0] - b[0])
+      if (pts.length < 10) throw new Error()
+      const ref = interp(pts, 1000)
+      const step = Math.max(1, Math.floor(pts.length / 60))
+      pts = pts.filter((_, i) => i % step === 0 || i === pts.length - 1).map(([f, g]) => [f, Math.max(-12, Math.min(12, g - ref))])
+      EQ.fix = { model: m.name, curve: pts }; EQ.fixOn = true
+      saveEq(); $('fixQ').value = ''; $('fixRes').innerHTML = ''; renderEq(); applyEq()
+      toast('Correction ' + m.name + ' appliquée')
+    } catch { toast('Impossible de télécharger la correction') ; fixSearch() }
+  }
+}
+
 // ---------------------------------------------------------------- démarrage
 
 $('prev').innerHTML = I.prev; $('next').innerHTML = I.next
@@ -666,7 +849,12 @@ renderControls(); renderTrack(); renderQueue(); runSearch()
 requestAnimationFrame(tick)
 
 ;(async () => {
-  if (await H.logged()) { showPlayer(); poll(true) } else showLogin()
+  const lg = await H.logged()
+  if (lg === true) { showPlayer(); poll(true) }
+  else {
+    showLogin()
+    if (lg === 'rescope') $('loginErr').textContent = 'Reconnecte-toi une fois : Hush a besoin d’un droit en plus pour voir tes playlists.'
+  }
   // toutes les secondes quand la fenêtre est visible, toutes les 4 s sinon ; la file toutes les 15 s
   let n = 0
   setInterval(() => {

@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; connect-src https://api.spotify.com https://lrclib.net; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; connect-src https://api.spotify.com https://lrclib.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'">
   <title>Hush</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -67,6 +67,7 @@
           <button data-tab="lyrics">Paroles</button>
           <button data-tab="lib">Biblio</button>
           <button data-tab="search">Recherche</button>
+          <button data-tab="eq">Son</button>
         </nav>
 
         <div class="pane" id="pane-queue">
@@ -92,6 +93,24 @@
         <div class="pane" id="pane-search" hidden>
           <div class="searchBox"><span class="ic" id="searchIc"></span><input id="q" placeholder="Titres, artistes, albums, playlists" spellcheck="false"></div>
           <div id="results" class="qlist"></div>
+        </div>
+
+        <div class="pane" id="pane-eq" hidden>
+          <div class="eqScroll">
+            <div id="apo" class="apo"></div>
+            <div class="eqCard">
+              <div class="eqTop"><b>Égaliseur</b><button id="eqReset" class="link">Remettre à plat</button><label class="sw"><input type="checkbox" id="eqOn"><i></i></label></div>
+              <div id="presets" class="presets"></div>
+              <svg id="eqGraph" viewBox="0 0 400 200" preserveAspectRatio="none"></svg>
+              <div class="eqLabels" id="eqLabels"></div>
+            </div>
+            <div class="eqCard">
+              <div class="eqTop"><b>Correction des écouteurs</b><label class="sw"><input type="checkbox" id="fixOn"><i></i></label></div>
+              <div id="fixInfo" class="fixInfo"></div>
+              <div class="searchBox small"><span class="ic" id="fixIc"></span><input id="fixQ" placeholder="Cherche ton casque ou tes écouteurs" spellcheck="false"></div>
+              <div id="fixRes"></div>
+            </div>
+          </div>
         </div>
 
         <div class="panelFoot"><button id="logout" class="link">Déconnexion</button></div>

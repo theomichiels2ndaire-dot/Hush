@@ -6,7 +6,9 @@ const http = require('http')
 const crypto = require('crypto')
 
 const REDIRECT = 'http://127.0.0.1:8888/callback'
-const SCOPES = 'user-read-private user-library-read user-library-modify user-read-playback-state user-modify-playback-state user-read-currently-playing'
+const SCOPES = 'user-read-private user-library-read user-library-modify playlist-read-private playlist-read-collaborative user-read-playback-state user-modify-playback-state user-read-currently-playing'
+// sans ces droits, Spotify ne donne pas tes playlists privées : on redemande une connexion
+const NEEDED = ['playlist-read-private']
 
 function clientId() {
   try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'config.json'), 'utf8')).clientId || '' } catch { return '' }
@@ -44,6 +46,7 @@ async function tokenCall(params) {
     access: j.access_token,
     refresh: j.refresh_token || (auth && auth.refresh),
     expires: Date.now() + (j.expires_in || 3600) * 1000 - 60_000,
+    scope: j.scope || (auth && auth.scope) || '',
   }
   saveAuth()
   return auth.access
@@ -158,13 +161,36 @@ ipcMain.on('mini:cmd', (_e, c) => {
 })
 
 ipcMain.handle('auth:token', () => accessToken())
-ipcMain.handle('auth:logged', () => !!(auth && (auth.refresh || auth.access)))
+ipcMain.handle('auth:logged', () => {
+  if (!(auth && (auth.refresh || auth.access))) return false
+  if (!NEEDED.every((s) => (auth.scope || '').split(' ').includes(s))) return 'rescope'
+  return true
+})
+
+// ---------------------------------------------------------------- égaliseur : Equalizer APO (gratuit) applique la courbe à tout le son du PC
+
+const APO_DIR = path.join(process.env.ProgramW6432 || process.env.ProgramFiles || 'C:\\Program Files', 'EqualizerAPO', 'config')
+ipcMain.handle('eq:models', () => { try { return fs.readFileSync(path.join(__dirname, 'autoeq.tsv'), 'utf8') } catch { return '' } })
+ipcMain.handle('eq:status', () => ({ installed: fs.existsSync(path.join(APO_DIR, 'config.txt')) }))
+ipcMain.handle('eq:write', (_e, text) => {
+  try {
+    if (!fs.existsSync(path.join(APO_DIR, 'config.txt'))) return { ok: false, error: 'Equalizer APO n’est pas installé' }
+    fs.writeFileSync(path.join(APO_DIR, 'hush.txt'), text, 'utf8')
+    // config.txt d'Equalizer APO inclut notre fichier (une seule fois)
+    const cfgPath = path.join(APO_DIR, 'config.txt')
+    const cfg = fs.readFileSync(cfgPath, 'utf8')
+    if (!/^\s*Include:\s*hush\.txt\s*$/mi.test(cfg)) fs.writeFileSync(cfgPath, cfg.replace(/\s*$/, '') + '\r\nInclude: hush.txt\r\n', 'utf8')
+    return { ok: true }
+  } catch (e) {
+    return { ok: false, error: e.code === 'EPERM' || e.code === 'EACCES' ? 'Windows refuse l’écriture dans le dossier d’Equalizer APO' : String(e.message || e) }
+  }
+})
 ipcMain.handle('auth:login', () => login())
 ipcMain.handle('auth:logout', () => { auth = null; try { fs.unlinkSync(authFile()) } catch {}; return true })
 ipcMain.on('win:min', () => win && win.minimize())
 ipcMain.on('win:max', () => win && (win.isMaximized() ? win.unmaximize() : win.maximize()))
 ipcMain.on('win:close', () => win && win.close())
-ipcMain.on('open', (_e, url) => { if (/^https:\/\/open\.spotify\.com\//.test(url)) shell.openExternal(url) })
+ipcMain.on('open', (_e, url) => { if (/^https:\/\/(open\.spotify\.com|sourceforge\.net\/projects\/equalizerapo)\//.test(url)) shell.openExternal(url) })
 
 if (!app.requestSingleInstanceLock()) {
   app.quit()

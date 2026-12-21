@@ -9,6 +9,9 @@ contextBridge.exposeInMainWorld('hush', {
   maximize: () => ipcRenderer.send('win:max'),
   close: () => ipcRenderer.send('win:close'),
   open: (url) => ipcRenderer.send('open', url),
+  eqStatus: () => ipcRenderer.invoke('eq:status'),
+  eqWrite: (t) => ipcRenderer.invoke('eq:write', t),
+  eqModels: () => ipcRenderer.invoke('eq:models'),
   onMax: (cb) => ipcRenderer.on('win:max', (_e, v) => cb(v)),
   // mini-lecteur : la fenêtre principale lui envoie l'état et reçoit ses ordres
   openMini: () => ipcRenderer.send('mini:open'),
