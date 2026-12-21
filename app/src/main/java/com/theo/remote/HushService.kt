@@ -238,6 +238,14 @@ class HushService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Android exige startForeground() à CHAQUE startForegroundService(), même si le service tourne déjà
+        // (sinon plantage). On la remet, puis on la retire tout de suite si la notif « Hush est actif » est coupée.
+        runCatching {
+            val n = buildNotification()
+            if (Build.VERSION.SDK_INT >= 34) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            else startForeground(ID, n)
+        }
+        if (quietMode()) runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
         Player.start(this)
         return START_STICKY
     }
