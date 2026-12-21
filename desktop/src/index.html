@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; connect-src https://api.spotify.com; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; connect-src https://api.spotify.com https://lrclib.net; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'">
   <title>Hush</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -14,6 +14,7 @@
     <div class="brand"><img src="icon.png" alt=""><span>Hush</span></div>
     <div class="drag"></div>
     <div class="winbtns">
+      <button id="wmini" class="wbtn" title="Mini-lecteur flottant"></button>
       <button id="wmin" class="wbtn" title="Réduire"></button>
       <button id="wmax" class="wbtn" title="Agrandir"></button>
       <button id="wclose" class="wbtn close" title="Fermer"></button>
@@ -60,15 +61,40 @@
         </div>
       </div>
 
-      <aside class="queue frost">
-        <div class="qhead">
-          <h2>File d'attente</h2>
-          <button id="logout" class="link" title="Se déconnecter">Déconnexion</button>
+      <aside class="panel frost">
+        <nav class="tabs" id="tabs">
+          <button data-tab="queue" class="on">File</button>
+          <button data-tab="lyrics">Paroles</button>
+          <button data-tab="lib">Biblio</button>
+          <button data-tab="search">Recherche</button>
+        </nav>
+
+        <div class="pane" id="pane-queue">
+          <div class="label">En cours</div>
+          <div id="nowRow"></div>
+          <div class="label">Ensuite</div>
+          <div id="queue" class="qlist"></div>
         </div>
-        <div class="label">En cours</div>
-        <div id="nowRow"></div>
-        <div class="label">Ensuite</div>
-        <div id="queue" class="qlist"></div>
+
+        <div class="pane" id="pane-lyrics" hidden>
+          <div class="lyrHead">
+            <span id="lyrSrc" class="label">Paroles</span>
+            <button id="lyrFull" class="round ghost tiny" title="Plein écran (F)"></button>
+          </div>
+          <div id="lyrics" class="lyrics"></div>
+        </div>
+
+        <div class="pane" id="pane-lib" hidden>
+          <div id="libHead" class="libHead"></div>
+          <div id="lib" class="qlist"></div>
+        </div>
+
+        <div class="pane" id="pane-search" hidden>
+          <div class="searchBox"><span class="ic" id="searchIc"></span><input id="q" placeholder="Titres, artistes, albums, playlists" spellcheck="false"></div>
+          <div id="results" class="qlist"></div>
+        </div>
+
+        <div class="panelFoot"><button id="logout" class="link">Déconnexion</button></div>
       </aside>
     </section>
   </main>

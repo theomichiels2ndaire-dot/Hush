@@ -115,15 +115,47 @@ function createWindow() {
     frame: false, backgroundColor: '#000000', show: false,
     icon: path.join(__dirname, 'icon.png'),
     title: 'Hush',
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+    // backgroundThrottling coupé : le mini-lecteur reste à jour même fenêtre réduite
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
   })
   win.loadFile(path.join(__dirname, 'index.html'))
+  win.on('closed', () => { win = null; if (mini) mini.close() })
   win.once('ready-to-show', () => win.show())
   win.on('maximize', () => win.webContents.send('win:max', true))
   win.on('unmaximize', () => win.webContents.send('win:max', false))
   // liens externes dans le navigateur
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' } })
 }
+
+// ---------------------------------------------------------------- mini-lecteur flottant (toujours au-dessus)
+
+let mini = null
+const { screen } = require('electron')
+
+function openMini() {
+  if (mini) { mini.show(); mini.focus(); return }
+  const wa = screen.getPrimaryDisplay().workArea
+  const W = 380, Hh = 104
+  mini = new BrowserWindow({
+    width: W, height: Hh, x: wa.x + wa.width - W - 24, y: wa.y + wa.height - Hh - 24,
+    frame: false, resizable: false, maximizable: false, minimizable: false, fullscreenable: false,
+    transparent: true, backgroundColor: '#00000000', hasShadow: true, skipTaskbar: true, alwaysOnTop: true, show: false,
+    icon: path.join(__dirname, 'icon.png'), title: 'Hush mini',
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+  })
+  mini.setAlwaysOnTop(true, 'floating')
+  mini.loadFile(path.join(__dirname, 'mini.html'))
+  mini.once('ready-to-show', () => { mini.showInactive(); if (win) win.webContents.send('mini:cmd', 'hello') })
+  mini.on('closed', () => { mini = null })
+}
+
+ipcMain.on('mini:open', () => { openMini(); if (win) win.minimize() })
+ipcMain.on('mini:state', (_e, s) => { if (mini) mini.webContents.send('mini:state', s) })
+ipcMain.on('mini:cmd', (_e, c) => {
+  if (c === 'expand') { if (win) { win.restore(); win.show(); win.focus() } if (mini) mini.close(); return }
+  if (c === 'close') { if (mini) mini.close(); return }
+  if (win) win.webContents.send('mini:cmd', c)
+})
 
 ipcMain.handle('auth:token', () => accessToken())
 ipcMain.handle('auth:logged', () => !!(auth && (auth.refresh || auth.access)))

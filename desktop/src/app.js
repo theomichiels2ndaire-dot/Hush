@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id)
 const H = window.hush || {
   // aperçu dans un navigateur (pas dans l'appli) : rien n'est branché
   token: async () => null, logged: async () => false, login: async () => ({ ok: false }), logout: async () => true,
-  minimize() {}, maximize() {}, close() {}, open() {}, onMax() {},
+  minimize() {}, maximize() {}, close() {}, open() {}, onMax() {}, openMini() {}, miniState() {}, onMiniCmd() {},
 }
 
 // ---------------------------------------------------------------- icônes
@@ -28,6 +28,12 @@ const I = {
   max: '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="8" height="8" rx="1.8"/></svg>',
   unmax: '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2.5" y="4.5" width="7" height="7" rx="1.5"/><path d="M5 2.5h5a1.5 1.5 0 0 1 1.5 1.5v5"/></svg>',
   close: '<svg viewBox="0 0 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7"/></svg>',
+  pip: '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="2.5" width="11" height="9" rx="1.8"/><rect x="6.5" y="6.5" width="4.5" height="3.5" rx=".8" fill="currentColor" stroke="none"/></svg>',
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>',
+  expand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+  shrink: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>',
 }
 
 const fmt = (ms) => { const s = Math.max(0, Math.floor((ms || 0) / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') }
@@ -104,6 +110,7 @@ $('logout').onclick = async () => { await H.logout(); showLogin() }
 
 // barre de titre
 $('wmin').innerHTML = I.min; $('wmax').innerHTML = I.max; $('wclose').innerHTML = I.close
+$('wmini').innerHTML = I.pip; $('wmini').onclick = () => H.openMini()
 $('wmin').onclick = () => H.minimize(); $('wmax').onclick = () => H.maximize(); $('wclose').onclick = () => H.close()
 H.onMax((m) => { $('wmax').innerHTML = m ? I.unmax : I.max })
 
@@ -173,6 +180,7 @@ function renderControls() {
   $('volBox').classList.toggle('off', !volOk)
   if (volOk && performance.now() - S.volTouchedAt > 2500) setVolUi(d.volume_percent)
   document.querySelectorAll('.eq').forEach((e) => e.classList.toggle('paused', !S.playing))
+  sendMini()
 }
 
 function devIcon(type) {
@@ -188,6 +196,7 @@ function tick() {
     $('knob').style.left = (f * 100) + '%'
     $('pos').textContent = fmt(p)
   }
+  syncLyrics()
   requestAnimationFrame(tick)
 }
 
@@ -264,7 +273,7 @@ async function poll(force) {
     S.device = j.device || null
     S.trackId = j.item.type === 'track' ? j.item.id : null
     if (changed || force) {
-      renderTrack(); renderQueue(); refreshQueue(); refreshLiked()
+      renderTrack(); renderQueue(); refreshQueue(); refreshLiked(); loadLyrics()
     }
     renderControls()
   } catch (e) {
@@ -359,6 +368,9 @@ document.addEventListener('click', (e) => { if (!e.target.closest('#devices')) $
 document.addEventListener('keydown', (e) => {
   if ($('player').hidden || e.target.tagName === 'INPUT') return
   if (e.code === 'Space') { e.preventDefault(); $('play').click() }
+  else if (e.ctrlKey && (e.key === 'f' || e.key === 'k')) { e.preventDefault(); setTab('search'); $('q').focus(); $('q').select() }
+  else if (!e.ctrlKey && (e.key === 'f' || e.key === 'F') && tab === 'lyrics') toggleLyrFull()
+  else if (e.key === 'Escape' && document.body.classList.contains('lyrFull')) toggleLyrFull()
   else if (e.ctrlKey && e.key === 'ArrowRight') $('next').click()
   else if (e.ctrlKey && e.key === 'ArrowLeft') $('prev').click()
   else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -372,11 +384,285 @@ document.addEventListener('keydown', (e) => {
   }
 })
 
+// ---------------------------------------------------------------- onglets du panneau
+
+let tab = 'queue'
+function setTab(t) {
+  tab = t
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t))
+  for (const k of ['queue', 'lyrics', 'lib', 'search']) $('pane-' + k).hidden = k !== t
+  if (t === 'lib' && !libLoaded) openLibHome()
+  if (t === 'lyrics') { lastLyr = -2; syncLyrics() }
+  if (t !== 'lyrics' && document.body.classList.contains('lyrFull')) toggleLyrFull()
+}
+$('tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab) })
+
+// ---------------------------------------------------------------- lancer de la musique
+
+/** Lance la lecture ; si aucun appareil n'est actif, on prend le premier disponible. */
+async function playBody(body) {
+  try { await api('PUT', '/me/player/play', body) }
+  catch (e) {
+    if (e.status === 404 || e.reason === 'NO_ACTIVE_DEVICE') {
+      const d = (((await api('GET', '/me/player/devices')) || {}).devices || [])[0]
+      if (!d) throw e
+      await api('PUT', '/me/player/play?device_id=' + encodeURIComponent(d.id), body)
+    } else throw e
+  }
+}
+const playIt = (body) => act(() => playBody(body))
+const enqueue = async (uri, name) => {
+  try { await api('POST', '/me/player/queue?uri=' + encodeURIComponent(uri)); toast('« ' + name + ' » ajouté à la file'); setTimeout(refreshQueue, 500) } catch (e) { explain(e) }
+}
+
+/** Une liste de sons cliquables (lecture au clic, + pour la file). */
+function trackRows(list, ctx) {
+  return list.map((t, i) => `<div class="row" data-kind="track" data-i="${i}">
+    ${imgOf(t, true) ? `<img src="${esc(imgOf(t, true))}" alt="" loading="lazy">` : '<div class="noimg"></div>'}
+    <div class="t"><b>${esc(t.name)}</b><span>${esc(artistsOf(t))}</span></div>
+    <button class="act" data-q="${i}" title="Ajouter à la file">${I.plus}</button>
+    <div class="d">${fmt(t.duration_ms)}</div>
+  </div>`).join('')
+}
+
+function bindTracks(el, list, ctxUri) {
+  el.onclick = (e) => {
+    const q = e.target.closest('[data-q]')
+    if (q) { const t = list[+q.dataset.q]; return enqueue(t.uri, t.name) }
+    const r = e.target.closest('.row[data-kind="track"]'); if (!r) return
+    const t = list[+r.dataset.i]
+    if (ctxUri) playIt({ context_uri: ctxUri, offset: { uri: t.uri } })
+    else playIt({ uris: list.slice(+r.dataset.i, +r.dataset.i + 50).map((x) => x.uri) })
+  }
+}
+
+// ---------------------------------------------------------------- bibliothèque
+
+let libLoaded = false
+const LIKED = { name: 'Titres likés', liked: true }
+let libCache = null
+
+async function openLibHome() {
+  libLoaded = true
+  $('libHead').innerHTML = ''
+  const box = $('lib')
+  box.innerHTML = '<div class="empty">Chargement…</div>'
+  try {
+    if (!libCache) {
+      const [pl, al] = await Promise.all([
+        api('GET', '/me/playlists?limit=50').catch(() => null),
+        api('GET', '/me/albums?limit=50').catch(() => null),
+      ])
+      libCache = { playlists: ((pl && pl.items) || []).filter(Boolean), albums: ((al && al.items) || []).map((x) => x.album).filter(Boolean) }
+    }
+    const { playlists, albums } = libCache
+    const row = (kind, i, img, name, sub, round) => `<div class="row" data-kind="${kind}" data-i="${i}">
+      ${img ? `<img src="${esc(img)}" alt="" loading="lazy"${round ? ' class="rnd"' : ''}>` : '<div class="noimg"></div>'}
+      <div class="t"><b>${esc(name)}</b><span>${esc(sub)}</span></div></div>`
+    box.innerHTML =
+      `<div class="row" data-kind="liked"><div class="noimg" style="background:linear-gradient(135deg,#4f3bd6,#9be3c4);display:grid;place-items:center;color:#fff">${I.heart}</div><div class="t"><b>Titres likés</b><span>Playlist</span></div></div>` +
+      (playlists.length ? '<div class="label">Playlists</div>' + playlists.map((p, i) => row('pl', i, imgOf(p, true), p.name, 'Playlist · ' + ((p.owner && p.owner.display_name) || ''))).join('') : '') +
+      (albums.length ? '<div class="label">Albums</div>' + albums.map((a, i) => row('al', i, imgOf(a, true), a.name, 'Album · ' + artistsOf(a))).join('') : '')
+    box.onclick = (e) => {
+      const r = e.target.closest('.row'); if (!r) return
+      if (r.dataset.kind === 'liked') openList(LIKED)
+      else if (r.dataset.kind === 'pl') openList({ playlist: playlists[+r.dataset.i] })
+      else if (r.dataset.kind === 'al') openList({ album: albums[+r.dataset.i] })
+    }
+  } catch (e) { box.innerHTML = '<div class="empty">Impossible de charger ta bibliothèque.</div>' }
+}
+
+async function openList(src) {
+  const box = $('lib')
+  box.innerHTML = '<div class="empty">Chargement…</div>'
+  let name, img, sub, ctx = null, tracks = []
+  try {
+    if (src.liked) {
+      name = 'Titres likés'; sub = 'Tes sons likés'
+      const j = await api('GET', '/me/tracks?limit=50&market=from_token')
+      tracks = ((j && j.items) || []).map((x) => x.track).filter(Boolean)
+    } else if (src.playlist) {
+      const p = src.playlist
+      name = p.name; img = imgOf(p, false); ctx = p.uri; sub = 'Playlist'
+      let j = await api('GET', `/playlists/${p.id}/items?limit=50&market=from_token`).catch(() => null)
+      if (!j) j = await api('GET', `/playlists/${p.id}/tracks?limit=50&market=from_token`).catch(() => null)
+      tracks = ((j && j.items) || []).map((x) => x.item || x.track).filter((t) => t && t.uri)
+    } else if (src.album) {
+      const a = await api('GET', `/albums/${src.album.id}?market=from_token`)
+      name = a.name; img = imgOf(a, false); ctx = a.uri; sub = 'Album · ' + artistsOf(a)
+      tracks = ((a.tracks && a.tracks.items) || []).map((t) => ({ ...t, album: { images: a.images } }))
+    } else if (src.artist) {
+      const ar = src.artist
+      name = ar.name; img = imgOf(ar, false); ctx = ar.uri; sub = 'Artiste'
+      const j = await api('GET', `/artists/${ar.id}/top-tracks?market=from_token`).catch(() => null)
+      tracks = (j && j.tracks) || []
+      if (!tracks.length) {
+        const s2 = await api('GET', '/search?type=track&limit=10&q=' + encodeURIComponent('artist:"' + ar.name + '"')).catch(() => null)
+        tracks = (s2 && s2.tracks && s2.tracks.items) || []
+      }
+    }
+  } catch (e) { box.innerHTML = '<div class="empty">Impossible d\u2019ouvrir cette liste.</div>'; return }
+  $('libHead').innerHTML = `<button class="round ghost back" id="libBack" title="Retour">${I.back}</button>
+    ${img ? `<img src="${esc(img)}" alt="">` : ''}
+    <div class="t"><b>${esc(name)}</b><span>${esc(sub)} · ${tracks.length} titre${tracks.length > 1 ? 's' : ''}</span></div>
+    <button class="round playAll" id="libPlay" title="Tout lire">${I.play}</button>`
+  $('libBack').onclick = () => { if (src.fromSearch) { setTab('search') } openLibHome() }
+  $('libPlay').onclick = () => tracks.length && (ctx ? playIt({ context_uri: ctx }) : playIt({ uris: tracks.map((t) => t.uri) }))
+  box.innerHTML = tracks.length ? trackRows(tracks) : '<div class="empty">Aucun titre.</div>'
+  box.scrollTop = 0
+  bindTracks(box, tracks, src.artist ? null : ctx)
+}
+
+// ---------------------------------------------------------------- recherche
+
+$('searchIc').innerHTML = I.search
+let searchT = 0, searchN = 0
+$('q').addEventListener('input', () => {
+  clearTimeout(searchT)
+  searchT = setTimeout(runSearch, 280)
+})
+$('q').addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('q').value = ''; runSearch(); $('q').blur() } })
+
+async function runSearch() {
+  const q = $('q').value.trim()
+  const box = $('results')
+  const n = ++searchN
+  if (!q) { box.innerHTML = '<div class="empty">Cherche un son, un artiste, un album ou une playlist.</div>'; return }
+  let j
+  try { j = await api('GET', '/search?type=track,artist,album,playlist&limit=10&market=from_token&q=' + encodeURIComponent(q)) }
+  catch (e) { if (n === searchN) box.innerHTML = '<div class="empty">La recherche n\u2019a pas marché.</div>'; return }
+  if (n !== searchN) return
+  const tracks = ((j.tracks && j.tracks.items) || []).filter(Boolean)
+  const artists = ((j.artists && j.artists.items) || []).filter(Boolean).slice(0, 4)
+  const albums = ((j.albums && j.albums.items) || []).filter(Boolean).slice(0, 5)
+  const pls = ((j.playlists && j.playlists.items) || []).filter(Boolean).slice(0, 5)
+  const row = (kind, i, img, name, sub, round) => `<div class="row" data-kind="${kind}" data-i="${i}">
+    ${img ? `<img src="${esc(img)}" alt="" loading="lazy"${round ? ' class="rnd"' : ''}>` : `<div class="noimg"${round ? ' style="border-radius:50%"' : ''}></div>`}
+    <div class="t"><b>${esc(name)}</b><span>${esc(sub)}</span></div></div>`
+  box.innerHTML =
+    (tracks.length ? '<div class="label">Titres</div>' + trackRows(tracks) : '') +
+    (artists.length ? '<div class="label">Artistes</div>' + artists.map((a, i) => row('ar', i, imgOf(a, true), a.name, 'Artiste', true)).join('') : '') +
+    (albums.length ? '<div class="label">Albums</div>' + albums.map((a, i) => row('al', i, imgOf(a, true), a.name, 'Album · ' + artistsOf(a))).join('') : '') +
+    (pls.length ? '<div class="label">Playlists</div>' + pls.map((p, i) => row('pl', i, imgOf(p, true), p.name, 'Playlist · ' + ((p.owner && p.owner.display_name) || ''))).join('') : '') ||
+    '<div class="empty">Rien trouvé.</div>'
+  box.scrollTop = 0
+  box.onclick = (e) => {
+    const qb = e.target.closest('[data-q]')
+    if (qb) { const t = tracks[+qb.dataset.q]; return enqueue(t.uri, t.name) }
+    const r = e.target.closest('.row'); if (!r) return
+    const i = +r.dataset.i
+    if (r.dataset.kind === 'track') playIt({ uris: [tracks[i].uri] })
+    else { setTab('lib'); openList(r.dataset.kind === 'ar' ? { artist: artists[i] } : r.dataset.kind === 'al' ? { album: albums[i] } : { playlist: pls[i] }) }
+  }
+}
+
+// ---------------------------------------------------------------- paroles (LRCLIB, comme sur le téléphone)
+
+let lyr = { key: null, lines: [], plain: false }
+let lastLyr = -2
+
+function cleanTitle(t) { return String(t || '').replace(/\s*[\(\[](feat|ft|with|prod)[^\)\]]*[\)\]]/ig, '').replace(/\s+-\s+.*(remaster|version|edit|live).*$/i, '').trim() }
+
+function parseLrc(txt) {
+  const out = []
+  for (const line of String(txt || '').split('\n')) {
+    const m = [...line.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)]
+    if (!m.length) continue
+    const text = line.replace(/\[[^\]]*\]/g, '').trim()
+    for (const x of m) out.push({ t: (+x[1] * 60 + parseFloat(x[2])) * 1000, text })
+  }
+  return out.sort((a, b) => a.t - b.t)
+}
+
+async function loadLyrics() {
+  const it = S.item
+  const box = $('lyrics')
+  lastLyr = -2
+  if (!it || !it.artists) { lyr = { key: null, lines: [], plain: false }; box.innerHTML = '<div class="empty">Pas de paroles.</div>'; return }
+  const key = it.id
+  if (lyr.key === key) return
+  lyr = { key, lines: [], plain: false }
+  box.innerHTML = '<div class="empty">Je cherche les paroles…</div>'
+  const title = cleanTitle(it.name), artist = it.artists[0].name
+  let r = null
+  try {
+    const u = 'https://lrclib.net/api/get?' + new URLSearchParams({ track_name: title, artist_name: artist, album_name: (it.album && it.album.name) || '', duration: Math.round((it.duration_ms || 0) / 1000) })
+    const res = await fetch(u)
+    if (res.ok) r = await res.json()
+    if (!r || (!r.syncedLyrics && !r.plainLyrics)) {
+      const res2 = await fetch('https://lrclib.net/api/search?' + new URLSearchParams({ track_name: title, artist_name: artist }))
+      const arr = res2.ok ? await res2.json() : []
+      r = arr.find((x) => x.syncedLyrics) || arr[0] || null
+    }
+  } catch {}
+  if (lyr.key !== key) return
+  if (r && r.syncedLyrics) {
+    lyr.lines = parseLrc(r.syncedLyrics)
+    box.classList.remove('plain')
+    box.innerHTML = lyr.lines.map((l, i) => `<div class="ly${l.text ? '' : ' gap'}" data-i="${i}">${l.text ? esc(l.text) : '• • •'}</div>`).join('')
+    $('lyrSrc').textContent = 'Paroles synchronisées'
+  } else if (r && r.plainLyrics) {
+    lyr.plain = true
+    box.classList.add('plain')
+    box.innerHTML = r.plainLyrics.split('\n').map((l) => `<div class="ly">${esc(l) || '&nbsp;'}</div>`).join('')
+    $('lyrSrc').textContent = 'Paroles (non synchronisées)'
+    box.scrollTop = 0
+  } else {
+    box.classList.remove('plain')
+    box.innerHTML = '<div class="empty">Pas de paroles trouvées pour ce son.</div>'
+    $('lyrSrc').textContent = 'Paroles'
+  }
+}
+
+function syncLyrics() {
+  if (tab !== 'lyrics' || !lyr.lines.length || lyr.plain) return
+  const p = pos() + 250
+  let i = -1
+  for (let k = 0; k < lyr.lines.length; k++) { if (lyr.lines[k].t <= p) i = k; else break }
+  if (i === lastLyr) return
+  lastLyr = i
+  const els = $('lyrics').children
+  for (let k = 0; k < els.length; k++) { els[k].classList.toggle('on', k === i); els[k].classList.toggle('past', k < i) }
+  const el = els[Math.max(0, i)]
+  if (el) { const box = $('lyrics'); box.scrollTop = el.offsetTop - box.clientHeight * 0.38 }
+}
+$('lyrics').addEventListener('click', (e) => {
+  const l = e.target.closest('.ly[data-i]'); if (!l || lyr.plain) return
+  const ms = Math.max(0, Math.round(lyr.lines[+l.dataset.i].t))
+  act(() => api('PUT', '/me/player/seek?position_ms=' + ms), () => { S.progress = ms; S.at = performance.now() })
+})
+function toggleLyrFull() {
+  const on = document.body.classList.toggle('lyrFull')
+  $('lyrFull').innerHTML = on ? I.shrink : I.expand
+  lastLyr = -2
+}
+$('lyrFull').innerHTML = I.expand
+$('lyrFull').onclick = toggleLyrFull
+
+// ---------------------------------------------------------------- mini-lecteur flottant
+
+let miniSent = ''
+function sendMini(force) {
+  const it = S.item
+  const m = { title: it ? it.name : 'Rien en lecture', artist: it ? artistsOf(it) : '', cover: imgOf(it, false), playing: S.playing, progress: pos(), duration: S.duration, liked: S.liked }
+  const k = JSON.stringify([m.title, m.artist, m.cover, m.playing, m.liked, Math.round(m.progress / 5000)])
+  if (!force && k === miniSent) return
+  miniSent = k
+  H.miniState(m)
+}
+H.onMiniCmd((c) => {
+  if (c === 'play') $('play').click()
+  else if (c === 'next') $('next').click()
+  else if (c === 'prev') $('prev').click()
+  else if (c === 'like') $('like').click()
+  else if (c === 'hello') sendMini(true)
+})
+
 // ---------------------------------------------------------------- démarrage
 
 $('prev').innerHTML = I.prev; $('next').innerHTML = I.next
 $('shuffle').innerHTML = I.shuffle; $('repeat').innerHTML = I.repeat
-renderControls(); renderTrack(); renderQueue()
+renderControls(); renderTrack(); renderQueue(); runSearch()
 requestAnimationFrame(tick)
 
 ;(async () => {
@@ -388,6 +674,7 @@ requestAnimationFrame(tick)
     n++
     if (!document.hidden || n % 4 === 0) poll()
     if (n % 15 === 0 && S.item) refreshQueue()
+    sendMini()
   }, 1000)
 })()
 

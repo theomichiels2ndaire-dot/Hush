@@ -1,0 +1,31 @@
+@font-face { font-family: Inter; font-weight: 600; src: url(../node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: Inter; font-weight: 800; src: url(../node_modules/@fontsource/inter/files/inter-latin-800-normal.woff2) format('woff2'); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: transparent; overflow: hidden; font-family: Inter, 'Segoe UI', system-ui, sans-serif; color: #F5F5F7; -webkit-font-smoothing: antialiased; user-select: none; }
+button { background: none; border: 0; color: inherit; cursor: pointer; -webkit-app-region: no-drag; }
+svg { display: block; }
+.card { position: absolute; inset: 6px; border-radius: 26px; overflow: hidden; display: flex; align-items: center; gap: 12px; padding: 0 14px 0 12px; -webkit-app-region: drag; background: #111114; }
+.card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; background: linear-gradient(180deg, rgba(255,255,255,.30), rgba(255,255,255,.06)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.bg { position: absolute; inset: -40px; }
+.bg img { width: 100%; height: 100%; object-fit: cover; filter: blur(28px) saturate(1.5); opacity: 0; transition: opacity .6s; }
+.bg img.on { opacity: 1; }
+.veil { position: absolute; inset: 0; background: rgba(24,24,28,.62); }
+.cover { position: relative; width: 66px; height: 66px; border-radius: 14px; object-fit: cover; background: #1A1A1C; flex-shrink: 0; box-shadow: 0 8px 22px rgba(0,0,0,.45); }
+.t { position: relative; flex: 1; min-width: 0; }
+.t b { display: block; font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.t span { display: block; font-size: 13px; font-weight: 600; color: rgba(245,245,247,.62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.ctl { position: relative; display: flex; align-items: center; gap: 4px; }
+.ctl button { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; transition: background .15s, transform .1s; }
+.ctl button:hover { background: rgba(255,255,255,.12); }
+.ctl button:active { transform: scale(.9); }
+.ctl button svg { width: 20px; height: 20px; }
+.ctl .play { width: 46px; height: 46px; background: #fff; color: #111114; }
+.ctl .play:hover { background: #fff; transform: scale(1.05); }
+.ctl .play svg { width: 22px; height: 22px; }
+.corner { position: absolute; top: 6px; right: 10px; display: flex; gap: 2px; opacity: 0; transition: opacity .15s; }
+.card:hover .corner { opacity: 1; }
+.corner button { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.45); color: rgba(245,245,247,.8); }
+.corner button:hover { background: rgba(255,255,255,.2); color: #fff; }
+.corner svg { width: 11px; height: 11px; }
+.bar { position: absolute; left: 22px; right: 22px; bottom: 7px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.14); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: #5CBF63; border-radius: 2px; }
