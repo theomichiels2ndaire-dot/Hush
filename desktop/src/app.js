@@ -1,0 +1,400 @@
+// Hush PC — l'interface : lecteur, file d'attente et appareils, via l'API officielle de Spotify.
+'use strict'
+
+const $ = (id) => document.getElementById(id)
+const H = window.hush || {
+  // aperçu dans un navigateur (pas dans l'appli) : rien n'est branché
+  token: async () => null, logged: async () => false, login: async () => ({ ok: false }), logout: async () => true,
+  minimize() {}, maximize() {}, close() {}, open() {}, onMax() {},
+}
+
+// ---------------------------------------------------------------- icônes
+const I = {
+  play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.6v12.8c0 .8.9 1.3 1.6.9l10.2-6.4a1 1 0 0 0 0-1.8L9.6 4.7C8.9 4.3 8 4.8 8 5.6z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4.2" height="15" rx="1.4"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.4"/></svg>',
+  prev: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="4.5" y="5" width="2.6" height="14" rx="1.1"/><path d="M19.5 6.3v11.4c0 .8-.9 1.3-1.6.8l-8.6-5.7a1 1 0 0 1 0-1.6l8.6-5.7c.7-.5 1.6 0 1.6.8z"/></svg>',
+  next: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="16.9" y="5" width="2.6" height="14" rx="1.1"/><path d="M4.5 6.3v11.4c0 .8.9 1.3 1.6.8l8.6-5.7a1 1 0 0 0 0-1.6L6.1 5.5c-.7-.5-1.6 0-1.6.8z"/></svg>',
+  shuffle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h4v4M4 20 20 4M20 16v4h-4M15 15l5 5M4 4l5 5"/></svg>',
+  repeat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg>',
+  repeat1: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/><path d="M11 10h1.2v5" stroke-width="1.8"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.6 4.6 13.4A4.9 4.9 0 0 1 11.5 6.5l.5.5.5-.5a4.9 4.9 0 0 1 6.9 6.9z"/></svg>',
+  heartO: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.6 4.6 13.4A4.9 4.9 0 0 1 11.5 6.5l.5.5.5-.5a4.9 4.9 0 0 1 6.9 6.9z"/></svg>',
+  vol: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+  computer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
+  phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/></svg>',
+  speaker: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><circle cx="12" cy="14" r="3.5"/><path d="M12 7h.01"/></svg>',
+  note: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+  min: '<svg viewBox="0 0 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 7h8"/></svg>',
+  max: '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="8" height="8" rx="1.8"/></svg>',
+  unmax: '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2.5" y="4.5" width="7" height="7" rx="1.5"/><path d="M5 2.5h5a1.5 1.5 0 0 1 1.5 1.5v5"/></svg>',
+  close: '<svg viewBox="0 0 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7"/></svg>',
+}
+
+const fmt = (ms) => { const s = Math.max(0, Math.floor((ms || 0) / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') }
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+let toastT = 0
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('on')
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600)
+}
+
+// ---------------------------------------------------------------- API Spotify
+
+async function api(method, path, body, retry = true) {
+  const token = await H.token()
+  if (!token) { showLogin(); throw new Error('déconnecté') }
+  const res = await fetch('https://api.spotify.com/v1' + path, {
+    method,
+    headers: { Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  })
+  if (res.status === 401 && retry) return api(method, path, body, false)
+  if (res.status === 429 && retry) { await sleep((+res.headers.get('Retry-After') || 2) * 1000); return api(method, path, body, false) }
+  if (res.status === 204 || res.status === 202) return null
+  const txt = await res.text()
+  const j = txt ? (() => { try { return JSON.parse(txt) } catch { return null } })() : null
+  if (!res.ok) {
+    const msg = (j && j.error && j.error.message) || ('Erreur ' + res.status)
+    const e = new Error(msg); e.status = res.status; e.reason = j && j.error && j.error.reason
+    throw e
+  }
+  return j
+}
+
+function explain(e) {
+  if (!e) return
+  if (e.reason === 'PREMIUM_REQUIRED' || /premium/i.test(e.message)) toast('Il faut Spotify Premium pour ça')
+  else if (e.reason === 'NO_ACTIVE_DEVICE' || e.status === 404) toast('Aucun appareil actif : choisis-en un en bas')
+  else if (e.message !== 'déconnecté') toast('Spotify : ' + e.message)
+}
+
+// ---------------------------------------------------------------- état
+
+const S = {
+  playing: false, progress: 0, at: 0, duration: 0,
+  item: null, device: null, shuffle: false, repeat: 'off',
+  liked: false, trackId: null, queue: [], lastQueueFor: null,
+  dragging: false, volTouchedAt: 0, holdUntil: 0,
+}
+
+function pos() {
+  if (!S.item) return 0
+  const p = S.playing ? S.progress + (performance.now() - S.at) : S.progress
+  return Math.min(p, S.duration)
+}
+
+// ---------------------------------------------------------------- écrans
+
+function showLogin() {
+  $('player').hidden = true; $('login').hidden = false
+  setBg(null)
+}
+function showPlayer() { $('login').hidden = true; $('player').hidden = false }
+
+$('loginBtn').onclick = async () => {
+  $('loginErr').textContent = ''
+  $('loginBtn').textContent = 'Connexion dans ton navigateur…'
+  const r = await H.login()
+  $('loginBtn').textContent = 'Se connecter à Spotify'
+  if (r && r.ok) { showPlayer(); poll(true) } else $('loginErr').textContent = (r && r.error) || ''
+}
+$('logout').onclick = async () => { await H.logout(); showLogin() }
+
+// barre de titre
+$('wmin').innerHTML = I.min; $('wmax').innerHTML = I.max; $('wclose').innerHTML = I.close
+$('wmin').onclick = () => H.minimize(); $('wmax').onclick = () => H.maximize(); $('wclose').onclick = () => H.close()
+H.onMax((m) => { $('wmax').innerHTML = m ? I.unmax : I.max })
+
+// ---------------------------------------------------------------- affichage
+
+let bgFlip = false
+let bgUrl = null
+function setBg(url) {
+  if (url === bgUrl) return
+  bgUrl = url
+  const a = $('bgimg'), b = $('bgimg2')
+  const show = bgFlip ? a : b, hide = bgFlip ? b : a
+  bgFlip = !bgFlip
+  hide.classList.remove('on')
+  if (!url) { show.classList.remove('on'); return }
+  show.onload = () => show.classList.add('on')
+  show.src = url
+}
+
+function imgOf(item, small) {
+  const imgs = (item && (item.album ? item.album.images : item.images)) || []
+  if (!imgs.length) return null
+  return small ? (imgs[imgs.length - 1] || imgs[0]).url : imgs[0].url
+}
+function artistsOf(item) {
+  if (!item) return ''
+  if (item.artists) return item.artists.map((a) => a.name).join(', ')
+  if (item.show) return item.show.name
+  return ''
+}
+
+function renderTrack() {
+  const it = S.item
+  $('title').textContent = it ? it.name : 'Rien en lecture'
+  if (it && it.artists) {
+    $('artist').innerHTML = it.artists.map((a) => `<a href="#" data-url="${esc(a.external_urls && a.external_urls.spotify)}">${esc(a.name)}</a>`).join(', ')
+  } else $('artist').textContent = it ? artistsOf(it) : 'Lance un son sur ton téléphone ou ton PC, ou choisis un appareil en bas'
+  const url = imgOf(it)
+  const cover = $('cover')
+  if (url) {
+    if (cover.dataset.src !== url) { cover.classList.remove('on'); cover.onload = () => cover.classList.add('on'); cover.src = url; cover.dataset.src = url }
+    $('coverEmpty').innerHTML = ''
+  } else { cover.classList.remove('on'); cover.dataset.src = ''; $('coverEmpty').innerHTML = I.note }
+  setBg(url)
+  $('dur').textContent = fmt(S.duration)
+  document.title = it ? `${it.name} · ${artistsOf(it)}` : 'Hush'
+  $('like').disabled = !it || !S.trackId
+}
+$('artist').addEventListener('click', (e) => {
+  const a = e.target.closest('a'); if (!a) return
+  e.preventDefault(); if (a.dataset.url) H.open(a.dataset.url)
+})
+
+function renderControls() {
+  $('play').innerHTML = S.playing ? I.pause : I.play
+  $('play').title = S.playing ? 'Pause' : 'Lecture'
+  $('shuffle').classList.toggle('on', S.shuffle)
+  $('repeat').classList.toggle('on', S.repeat !== 'off')
+  $('repeat').innerHTML = S.repeat === 'track' ? I.repeat1 : I.repeat
+  $('like').innerHTML = S.liked ? I.heart : I.heartO
+  $('like').classList.toggle('liked', S.liked)
+  document.querySelector('.coverWrap').classList.toggle('paused', !S.playing && !!S.item)
+  const d = S.device
+  $('devName').textContent = d ? d.name : 'Choisir un appareil'
+  $('devIc').innerHTML = devIcon(d && d.type)
+  const volOk = d && d.supports_volume !== false && d.volume_percent != null
+  $('volBox').classList.toggle('off', !volOk)
+  if (volOk && performance.now() - S.volTouchedAt > 2500) setVolUi(d.volume_percent)
+  document.querySelectorAll('.eq').forEach((e) => e.classList.toggle('paused', !S.playing))
+}
+
+function devIcon(type) {
+  const t = (type || '').toLowerCase()
+  return t === 'smartphone' || t === 'tablet' ? I.phone : t === 'computer' ? I.computer : t ? I.speaker : I.speaker
+}
+
+function tick() {
+  if (!S.dragging) {
+    const p = pos()
+    const f = S.duration ? p / S.duration : 0
+    $('fill').style.width = (f * 100) + '%'
+    $('knob').style.left = (f * 100) + '%'
+    $('pos').textContent = fmt(p)
+  }
+  requestAnimationFrame(tick)
+}
+
+function rowHtml(t, i, now) {
+  const img = imgOf(t, true)
+  return `<div class="row" data-i="${i}">
+    ${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : '<div class="noimg"></div>'}
+    <div class="t"><b>${now ? `<span class="eq${S.playing ? '' : ' paused'}"><i></i><i></i><i></i></span> ` : ''}${esc(t.name)}</b><span>${esc(artistsOf(t))}</span></div>
+    <div class="d">${fmt(t.duration_ms)}</div>
+  </div>`
+}
+
+function renderQueue() {
+  $('nowRow').innerHTML = S.item ? rowHtml(S.item, -1, true) : '<div class="empty">Rien en lecture.</div>'
+  const q = S.queue
+  $('queue').innerHTML = q.length ? q.map((t, i) => rowHtml(t, i, false)).join('')
+    : `<div class="empty">${S.item ? 'Rien après ce son. Spotify enchaînera sur des sons proches.' : 'La file apparaîtra ici.'}</div>`
+}
+
+// clic sur un son de la file : on avance jusqu'à lui
+let skipping = false
+$('queue').addEventListener('click', async (e) => {
+  const r = e.target.closest('.row'); if (!r || skipping) return
+  const n = +r.dataset.i + 1
+  if (n > 20) return toast('Trop loin dans la file')
+  skipping = true
+  try {
+    for (let k = 0; k < n; k++) { await api('POST', '/me/player/next'); await sleep(180) }
+  } catch (err) { explain(err) }
+  skipping = false
+  setTimeout(() => poll(true), 400)
+})
+
+// ---------------------------------------------------------------- lecture
+
+async function refreshQueue() {
+  try {
+    const j = await api('GET', '/me/player/queue')
+    S.queue = ((j && j.queue) || []).filter(Boolean).slice(0, 40)
+  } catch { S.queue = [] }
+  renderQueue()
+}
+
+async function refreshLiked() {
+  if (!S.trackId) { S.liked = false; return renderControls() }
+  const id = S.trackId
+  let v = null
+  try { const j = await api('GET', '/me/library/contains?uris=' + encodeURIComponent('spotify:track:' + id)); v = Array.isArray(j) ? !!j[0] : null } catch {}
+  if (v === null) { try { const j = await api('GET', '/me/tracks/contains?ids=' + id); v = Array.isArray(j) ? !!j[0] : false } catch { v = false } }
+  if (id === S.trackId) { S.liked = v; renderControls() }
+}
+
+let polling = false
+async function poll(force) {
+  if (polling && !force) return
+  polling = true
+  try {
+    const j = await api('GET', '/me/player?additional_types=episode')
+    if (performance.now() < S.holdUntil && !force) return
+    if (!j || !j.item) {
+      const had = !!S.item
+      S.item = null; S.playing = false; S.duration = 0; S.progress = 0; S.trackId = null
+      S.device = j && j.device ? j.device : null
+      if (had || force) { renderTrack(); S.queue = []; renderQueue() }
+      renderControls()
+      return
+    }
+    const id = j.item.id || j.item.uri
+    const changed = id !== (S.item && (S.item.id || S.item.uri))
+    S.item = j.item; S.duration = j.item.duration_ms || 0
+    S.playing = !!j.is_playing
+    if (!S.dragging) { S.progress = j.progress_ms || 0; S.at = performance.now() }
+    S.shuffle = !!j.shuffle_state; S.repeat = j.repeat_state || 'off'
+    S.device = j.device || null
+    S.trackId = j.item.type === 'track' ? j.item.id : null
+    if (changed || force) {
+      renderTrack(); renderQueue(); refreshQueue(); refreshLiked()
+    }
+    renderControls()
+  } catch (e) {
+    if (e.message !== 'déconnecté') console.warn(e)
+  } finally { polling = false }
+}
+
+// une action : on met l'écran à jour tout de suite, puis on demande à Spotify
+async function act(fn, optimistic) {
+  if (optimistic) { optimistic(); renderControls() }
+  S.holdUntil = performance.now() + 1200
+  try { await fn() } catch (e) { explain(e) }
+  setTimeout(() => poll(true), 500)
+}
+
+$('play').onclick = () => {
+  const was = S.playing
+  act(() => api('PUT', was ? '/me/player/pause' : '/me/player/play'), () => { S.progress = pos(); S.at = performance.now(); S.playing = !was })
+}
+$('next').onclick = () => act(() => api('POST', '/me/player/next'))
+$('prev').onclick = () => act(() => api('POST', '/me/player/previous'))
+$('shuffle').onclick = () => { const v = !S.shuffle; act(() => api('PUT', '/me/player/shuffle?state=' + v), () => { S.shuffle = v }).then(refreshQueue) }
+$('repeat').onclick = () => {
+  const v = S.repeat === 'off' ? 'context' : S.repeat === 'context' ? 'track' : 'off'
+  act(() => api('PUT', '/me/player/repeat?state=' + v), () => { S.repeat = v })
+}
+$('like').onclick = async () => {
+  if (!S.trackId) return
+  const v = !S.liked, id = S.trackId
+  S.liked = v; renderControls()
+  try {
+    try { await api(v ? 'PUT' : 'DELETE', '/me/library?uris=' + encodeURIComponent('spotify:track:' + id)) }
+    catch { await api(v ? 'PUT' : 'DELETE', '/me/tracks', { ids: [id] }) }
+    toast(v ? 'Ajouté à tes titres likés' : 'Retiré de tes titres likés')
+  } catch (e) { S.liked = !v; renderControls(); explain(e) }
+}
+
+// barre de progression : clic ou glisser
+;(() => {
+  const bar = $('bar')
+  const at = (e) => { const r = bar.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) }
+  const show = (f) => { $('fill').style.width = f * 100 + '%'; $('knob').style.left = f * 100 + '%'; $('pos').textContent = fmt(f * S.duration) }
+  bar.addEventListener('pointerdown', (e) => {
+    if (!S.item) return
+    S.dragging = true; bar.classList.add('drag'); bar.setPointerCapture(e.pointerId); show(at(e))
+  })
+  bar.addEventListener('pointermove', (e) => { if (S.dragging) show(at(e)) })
+  bar.addEventListener('pointerup', (e) => {
+    if (!S.dragging) return
+    const ms = Math.round(at(e) * S.duration)
+    S.dragging = false; bar.classList.remove('drag')
+    act(() => api('PUT', '/me/player/seek?position_ms=' + ms), () => { S.progress = ms; S.at = performance.now() })
+  })
+})()
+
+// volume
+function setVolUi(v) { const r = $('vol'); r.value = v; r.style.setProperty('--v', v + '%') }
+let volT = 0
+$('vol').addEventListener('input', (e) => {
+  const v = +e.target.value
+  setVolUi(v); S.volTouchedAt = performance.now()
+  if (S.device) S.device.volume_percent = v
+  clearTimeout(volT)
+  volT = setTimeout(() => api('PUT', '/me/player/volume?volume_percent=' + v).catch(explain), 160)
+})
+$('volIc').innerHTML = I.vol
+
+// appareils
+$('deviceBtn').onclick = async (e) => {
+  e.stopPropagation()
+  const box = $('devices')
+  if (!box.hidden) { box.hidden = true; return }
+  let list = []
+  try { list = ((await api('GET', '/me/player/devices')) || {}).devices || [] } catch (err) { explain(err) }
+  box.innerHTML = '<h3>Écouter sur</h3>' + (list.length ? list.map((d) => `
+    <button class="dev${d.is_active ? ' on' : ''}" data-id="${esc(d.id)}">${devIcon(d.type)}
+      <span>${esc(d.name)}<small>${d.is_active ? 'En cours' : esc(d.type === 'Smartphone' ? 'Téléphone' : d.type === 'Computer' ? 'Ordinateur' : d.type)}</small></span></button>`).join('')
+    : '<div class="empty">Aucun appareil trouvé. Ouvre Spotify sur ton téléphone ou ton PC.</div>')
+  const r = $('deviceBtn').getBoundingClientRect()
+  box.style.left = r.left + 'px'
+  box.style.bottom = (window.innerHeight - r.top + 10) + 'px'
+  box.hidden = false
+}
+$('devices').addEventListener('click', (e) => {
+  const b = e.target.closest('.dev'); if (!b) return
+  $('devices').hidden = true
+  act(() => api('PUT', '/me/player', { device_ids: [b.dataset.id], play: true }))
+})
+document.addEventListener('click', (e) => { if (!e.target.closest('#devices')) $('devices').hidden = true })
+
+// clavier : espace, flèches (±10 s), Ctrl+flèches (son précédent / suivant), haut/bas (volume)
+document.addEventListener('keydown', (e) => {
+  if ($('player').hidden || e.target.tagName === 'INPUT') return
+  if (e.code === 'Space') { e.preventDefault(); $('play').click() }
+  else if (e.ctrlKey && e.key === 'ArrowRight') $('next').click()
+  else if (e.ctrlKey && e.key === 'ArrowLeft') $('prev').click()
+  else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    if (!S.item) return
+    const ms = Math.max(0, Math.min(S.duration - 1000, pos() + (e.key === 'ArrowRight' ? 10000 : -10000)))
+    act(() => api('PUT', '/me/player/seek?position_ms=' + Math.round(ms)), () => { S.progress = ms; S.at = performance.now() })
+  } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    const r = $('vol'); if ($('volBox').classList.contains('off')) return
+    r.value = Math.max(0, Math.min(100, +r.value + (e.key === 'ArrowUp' ? 5 : -5)))
+    r.dispatchEvent(new Event('input'))
+  }
+})
+
+// ---------------------------------------------------------------- démarrage
+
+$('prev').innerHTML = I.prev; $('next').innerHTML = I.next
+$('shuffle').innerHTML = I.shuffle; $('repeat').innerHTML = I.repeat
+renderControls(); renderTrack(); renderQueue()
+requestAnimationFrame(tick)
+
+;(async () => {
+  if (await H.logged()) { showPlayer(); poll(true) } else showLogin()
+  // toutes les secondes quand la fenêtre est visible, toutes les 4 s sinon ; la file toutes les 15 s
+  let n = 0
+  setInterval(() => {
+    if ($('player').hidden || window.__demo) return
+    n++
+    if (!document.hidden || n % 4 === 0) poll()
+    if (n % 15 === 0 && S.item) refreshQueue()
+  }, 1000)
+})()
+
+// pour l'aperçu des captures
+window.__hushDemo = (d) => {
+  window.__demo = true
+  showPlayer()
+  Object.assign(S, d.state); S.at = performance.now()
+  renderTrack(); renderControls(); renderQueue()
+}

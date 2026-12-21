@@ -1,0 +1,56 @@
+name: Hush PC (Windows)
+
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'desktop/**', '.github/workflows/desktop.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Identifiant Spotify
+        env:
+          SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
+        run: |
+          if [ -z "$SPOTIFY_CLIENT_ID" ]; then echo "::error::Secret SPOTIFY_CLIENT_ID absent"; exit 1; fi
+          printf '{"clientId":"%s"}' "$SPOTIFY_CLIENT_ID" > config.json
+
+      - name: Version
+        run: |
+          v="1.$((GITHUB_RUN_NUMBER - 1))"
+          npm pkg set version="$v.0"
+          echo "HUSH_PC=$v" >> $GITHUB_ENV
+
+      - run: npm install --no-audit --no-fund
+
+      - name: Construire le .exe
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --win nsis --publish never
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hush-PC
+          path: desktop/dist/*.exe
+
+      - name: Publier (pré-version, ne remplace pas l'APK)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          f=$(ls dist/*.exe | head -1)
+          gh release create "pc-$HUSH_PC" "$f" --title "Hush PC $HUSH_PC" --notes "Hush pour Windows" --prerelease --latest=false

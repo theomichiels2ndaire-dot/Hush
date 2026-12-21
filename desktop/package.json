@@ -1,0 +1,29 @@
+{
+  "name": "hush-pc",
+  "productName": "Hush",
+  "version": "1.0.0",
+  "description": "Hush pour Windows : télécommande Spotify avec son propre design",
+  "main": "src/main.js",
+  "author": "theo",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --publish never"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.0.20"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.theo.hush.pc",
+    "productName": "Hush",
+    "files": ["src/**/*", "config.json", "node_modules/@fontsource/inter/files/inter-latin-{400,500,600,700,800,900}-normal.woff2", "package.json"],
+    "directories": { "buildResources": "build", "output": "dist" },
+    "win": { "target": "nsis", "icon": "build/icon.png", "artifactName": "Hush-PC-${version}.exe" },
+    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": true, "shortcutName": "Hush" }
+  }
+}

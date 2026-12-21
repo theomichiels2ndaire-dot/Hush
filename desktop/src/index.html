@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; connect-src https://api.spotify.com; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'">
+  <title>Hush</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="bg"><img id="bgimg" alt=""><img id="bgimg2" alt=""></div>
+  <div id="veil"></div>
+
+  <header class="titlebar">
+    <div class="brand"><img src="icon.png" alt=""><span>Hush</span></div>
+    <div class="drag"></div>
+    <div class="winbtns">
+      <button id="wmin" class="wbtn" title="Réduire"></button>
+      <button id="wmax" class="wbtn" title="Agrandir"></button>
+      <button id="wclose" class="wbtn close" title="Fermer"></button>
+    </div>
+  </header>
+
+  <main>
+    <section id="login" hidden>
+      <img class="logo" src="icon.png" alt="">
+      <h1>Hush</h1>
+      <p>Ta musique Spotify, avec le design de Hush.</p>
+      <button id="loginBtn" class="pill primary">Se connecter à Spotify</button>
+      <p id="loginErr" class="err"></p>
+    </section>
+
+    <section id="player" hidden>
+      <div class="stage">
+        <div class="coverWrap"><img id="cover" alt=""><div id="coverEmpty"></div></div>
+        <div class="meta">
+          <div class="titles">
+            <h1 id="title">Rien en lecture</h1>
+            <p id="artist">Lance un son sur ton téléphone ou ton PC</p>
+          </div>
+          <button id="like" class="round ghost" title="J'aime"></button>
+        </div>
+        <div class="progress">
+          <span id="pos">0:00</span>
+          <div id="bar"><div id="track"><div id="fill"></div></div><div id="knob"></div></div>
+          <span id="dur">0:00</span>
+        </div>
+        <div class="controls">
+          <button id="shuffle" class="round ghost small" title="Aléatoire"></button>
+          <button id="prev" class="round frost mid" title="Précédent"></button>
+          <button id="play" class="round white big" title="Lecture"></button>
+          <button id="next" class="round frost mid" title="Suivant"></button>
+          <button id="repeat" class="round ghost small" title="Répéter"></button>
+        </div>
+        <div class="bottomRow">
+          <button id="deviceBtn" class="chip frost"><span class="ic" id="devIc"></span><span id="devName">Aucun appareil</span></button>
+          <div class="volume" id="volBox">
+            <span class="ic" id="volIc"></span>
+            <input id="vol" type="range" min="0" max="100" value="50">
+          </div>
+        </div>
+      </div>
+
+      <aside class="queue frost">
+        <div class="qhead">
+          <h2>File d'attente</h2>
+          <button id="logout" class="link" title="Se déconnecter">Déconnexion</button>
+        </div>
+        <div class="label">En cours</div>
+        <div id="nowRow"></div>
+        <div class="label">Ensuite</div>
+        <div id="queue" class="qlist"></div>
+      </aside>
+    </section>
+  </main>
+
+  <div id="devices" class="frost popover" hidden></div>
+  <div id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
