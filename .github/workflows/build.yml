@@ -100,6 +100,12 @@ jobs:
           name: Hush-apk
           path: Hush.apk
 
+      # table de correspondance R8 : pour relire les plantages des rapports
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hush-mapping
+          path: app/build/outputs/mapping/debug/mapping.txt
+
       # notes de version : les titres des modifs depuis la version d'avant (affichées dans « Quoi de neuf »)
       - name: Notes de version
         id: notes
