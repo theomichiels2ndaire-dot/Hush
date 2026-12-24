@@ -12,3 +12,7 @@
 -dontwarn com.spotify.**
 -keep class com.google.gson.** { *; }
 -keepattributes Signature, *Annotation*
+
+# R8 8.7 fusionnait deux lambdas de la file d'attente en une seule classe avec un code que le téléphone
+# refuse (VerifyError au moment d'ouvrir la file). On les garde séparées.
+-keep,allowobfuscation,allowoptimization,allowshrinking class com.theo.remote.ui.PlayerQueueKt$QueueOverlay$** { *; }
