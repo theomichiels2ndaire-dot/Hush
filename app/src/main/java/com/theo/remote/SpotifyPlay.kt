@@ -104,6 +104,7 @@ fun Player.spQueue(list: List<MusicApi.Result>) {
         var ok = 0
         for (r in list.take(20)) {
             val id = if (SpotifyApi.isId(r.id)) r.id else spFind(r.title, r.artistLine)
+            if (id != null) PlaylistGuard.allow(id)
             if (id != null && runCatching { SpotifyApi.queue(id) }.isSuccess) ok++
         }
         showToast(

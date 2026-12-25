@@ -14,6 +14,7 @@ object Diag {
     enum class Kind(val label: String, val explain: String) {
         EarlyCut("Sons coupés avant la fin", "Un son est passé au suivant alors qu'il restait plus de 20 s. La cause est notée à côté."),
         SkipHeadset("Sauts par le casque ou la notification", "Un appui sur tes écouteurs, la notification ou l'écran verrouillé. Ce n'est pas Hush qui a décidé."),
+        GuardSkip("Sons hors playlist passés", "Spotify avait glissé un son qui n'est pas dans ta playlist ou ton album ; Hush l'a passé (option « Rester dans la playlist »)."),
         SkipGesture("Sauts par un geste", "Secousse, glissé sur le mini-lecteur, widget ou horloge de nuit."),
         AutoEnd("Fins de son enchaînées", "Le son était fini, Hush a lancé le suivant de ta playlist. Normal."),
         CatchUp("Rattrapages", "Spotify a enchaîné un autre son tout seul, Hush a remis le bon."),

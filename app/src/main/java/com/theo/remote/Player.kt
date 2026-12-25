@@ -420,6 +420,8 @@ object Player {
             if (!prevKey.isNullOrEmpty()) appContext?.let { DjVoice.onTrack(it, t.title, t.artist) }
             // mode muscu : les sons calmes passent tout seuls
             if (!prevKey.isNullOrEmpty()) appContext?.let { GymMode.onTrack(it, t.title, t.artist) }
+            // Spotify glisse parfois des sons qui ne sont pas dans la playlist : on les passe
+            if (!prevKey.isNullOrEmpty()) PlaylistGuard.onTrack(key)
             Speed.end("suivant"); Speed.end("précédent"); Speed.end("lancement")
             Speed.end(SPEED_GAP); Speed.end(SPEED_HUSH); Speed.end(SPEED_APP)
             // le vrai son est là : on arrête l'aperçu, et on prépare la pochette du suivant

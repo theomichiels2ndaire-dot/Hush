@@ -237,6 +237,11 @@ object SpotifyApi {
         return MusicApi.AlbumPage(full.copy(coverUrl = full.coverUrl ?: album.coverUrl), tracks)
     }
 
+    internal suspend fun albumTrackIds(id: String): Set<String> {
+        val items = get("/albums/$id").optJSONObject("tracks")?.optJSONArray("items") ?: JSONArray()
+        return (0 until items.length()).mapNotNull { items.optJSONObject(it)?.optString("id")?.ifBlank { null } }.toSet()
+    }
+
     /** « Sons similaires » : les recommandations ne sont plus ouvertes aux applis perso, on prend des sons du même artiste. */
     suspend fun similarTracks(trackId: String): List<MusicApi.Result> {
         val t = runCatching { get("/tracks/$trackId") }.getOrNull() ?: return emptyList()
@@ -321,7 +326,7 @@ object SpotifyApi {
     /** Sur Spotify, « supprimer » une playlist = ne plus la suivre. */
     suspend fun deletePlaylist(id: String) { send("DELETE", "/playlists/$id/followers") }
 
-    private suspend fun playlistTrackIds(id: String): Set<String> {
+    internal suspend fun playlistTrackIds(id: String): Set<String> {
         val ids = HashSet<String>()
         var next: String? = null
         var pages = 0
@@ -426,6 +431,17 @@ object SpotifyApi {
 
     /** Tes « Titres likés » (= Ma musique) comme une playlist : Spotify enchaîne lui-même. */
     suspend fun likedContext(): String = "spotify:user:${me()}:collection"
+
+    /** Ce qui joue d'après Spotify : id du son, contexte (playlist, album…), aléatoire intelligent. */
+    data class Now(val trackId: String?, val contextUri: String?, val smartShuffle: Boolean)
+    suspend fun now(): Now? = runCatching {
+        val j = get("/me/player")
+        Now(
+            j.optJSONObject("item")?.optString("id")?.ifBlank { null },
+            j.optJSONObject("context")?.optString("uri")?.ifBlank { null },
+            j.optBoolean("smart_shuffle", false),
+        )
+    }.getOrNull()
 
     suspend fun queue(trackId: String) { send("POST", "/me/player/queue?uri=${enc("spotify:track:$trackId")}") }
 
