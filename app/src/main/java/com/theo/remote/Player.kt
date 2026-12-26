@@ -938,13 +938,19 @@ object Player {
     internal data class Back(val title: String, val artist: String, val id: String?)
     internal val backStack = ArrayDeque<Back>()
     internal var goingBack = false
+    /** « titre|artiste » → id Spotify du son, appris en cours de lecture (pour revenir pile sur le bon son). */
+    internal val spotifyIds = object : LinkedHashMap<String, String>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?) = size > 200
+    }
     /** Le dernier son lancé par Hush et bien parti (pour retrouver son lien exact en revenant dessus). */
     internal var lastGoodLaunch: Launch? = null
 
     internal fun rememberPlayed(prev: Track) {
         if (goingBack) { goingBack = false; return }
         val l = lastGoodLaunch
-        val id = l?.trackId?.takeIf { it.isNotEmpty() && it.all { c -> c.isDigit() } && QueueLogic.sameTitle(prev.title, l.expected) }
+        // le lien exact du son : retenu au passage (Spotify), sinon celui du dernier lancement de Hush
+        val id = spotifyIds["${prev.title}|${prev.artist}"]
+            ?: l?.trackId?.takeIf { it.isNotEmpty() && (SpotifyApi.isId(it) || it.all { c -> c.isDigit() }) && QueueLogic.sameTitle(prev.title, l.expected) }
         if (backStack.lastOrNull()?.let { QueueLogic.sameTitle(it.title, prev.title) } == true) return
         backStack.addLast(Back(prev.title, prev.artist, id))
         while (backStack.size > 50) backStack.removeFirst()
@@ -970,9 +976,22 @@ object Player {
             retrySkipIfStuck(before, 2000, "précédent") { controls?.skipToPrevious() }
             return
         }
-        // sinon : le dernier son passé retenu par Hush (et le son actuel revient juste après)
-        val b = backStack.removeLastOrNull()
-        if (b == null) { controls?.skipToPrevious(); return }
+        // d'abord Spotify : il connaît son historique et reste dans la playlist (le bon son, pas une recherche)
+        val before = st.track?.let { "${it.title}|${it.artist}" }
+        controls?.skipToPrevious()
+        val seq = cmdSeq
+        main.postDelayed({
+            if (cmdSeq != seq) return@postDelayed
+            val now2 = _state.value.track?.let { "${it.title}|${it.artist}" }
+            // Spotify n'a pas d'historique (son lancé par Hush…) : on relance le dernier son retenu
+            if (now2 == before) backFromStack()
+        }, 1800)
+    }
+
+    /** Revenir au dernier son retenu par Hush, par son lien exact si on l'a (sinon par recherche). */
+    private fun backFromStack() {
+        val st = _state.value
+        val b = backStack.removeLastOrNull() ?: return
         st.track?.let { cur -> _context.update { listOf(Ctx(cur.title, cur.artist)) + it } }
         if (Features.flags.value.instantUi) muteHandoff()
         goingBack = true

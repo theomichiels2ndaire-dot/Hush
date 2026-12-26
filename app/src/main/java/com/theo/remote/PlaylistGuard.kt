@@ -24,12 +24,14 @@ object PlaylistGuard {
     @Synchronized fun allow(trackId: String) { allowed += trackId }
 
     fun onTrack(key: String) {
-        if (!Features.flags.value.stayInPlaylist) return
         io.launch {
             // Spotify met un instant à donner le nouveau son
             delay(1800)
             val now = SpotifyApi.now() ?: return@launch
             val id = now.trackId ?: return@launch
+            // on retient le lien exact du son (pour que « précédent » revienne pile dessus)
+            withContext(Dispatchers.Main) { Player.spotifyIds[key] = id }
+            if (!Features.flags.value.stayInPlaylist) return@launch
             val ctx = now.contextUri ?: return@launch
             // l'aléatoire intelligent de Spotify ajoute des sons : on repasse en aléatoire normal
             if (now.smartShuffle) {
