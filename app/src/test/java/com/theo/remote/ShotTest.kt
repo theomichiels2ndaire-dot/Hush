@@ -79,17 +79,19 @@ class ShotTest {
         isPlaying = true,
     )
 
-    private fun shot(name: String, content: @androidx.compose.runtime.Composable () -> Unit) {
+    private fun shot(name: String, h: Int = 891, closeSetup: Boolean = false, content: @androidx.compose.runtime.Composable () -> Unit) {
         // le rendu logiciel des tests ne sait pas copier l'écran pour le flou : mode économie
         runCatching { Features.set(Features.flags.value.copy(eco = true)) }
         // les animations sans fin (diamant…) : l'horloge n'avance que quand on le demande
         rule.mainClock.autoAdvance = false
         rule.setContent {
             MaterialTheme(typography = typographyWith(com.theo.remote.ui.fontFamilyOf(Features.flags.value.font))) {
-                androidx.compose.foundation.layout.Box(Modifier.size(411.dp, 891.dp).background(com.theo.remote.ui.Ink)) { content() }
+                androidx.compose.foundation.layout.Box(Modifier.size(411.dp, h.dp).background(com.theo.remote.ui.Ink)) { content() }
             }
         }
         rule.mainClock.advanceTimeBy(1500)
+        // l'écran du premier lancement cache l'appli : on le ferme
+        if (closeSetup) { com.theo.remote.ui.SetupGate.close(androidx.test.core.app.ApplicationProvider.getApplicationContext()); rule.mainClock.advanceTimeBy(1500) }
         rule.onRoot().captureRoboImage("build/shots/$name.png")
     }
 
@@ -111,6 +113,32 @@ class ShotTest {
         com.theo.remote.ui.setLook("dock")
         com.theo.remote.ui.RemoteApp()
     }
+
+    /** Une pochette de démo (aplats bien contrastés). */
+    private fun demoArt() = android.graphics.Bitmap.createBitmap(600, 600, android.graphics.Bitmap.Config.ARGB_8888).also { b ->
+        val c = android.graphics.Canvas(b); val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        c.drawColor(0xFFD9591C.toInt()); p.color = 0xFFFFD27A.toInt(); c.drawCircle(390f, 240f, 130f, p)
+        p.color = 0xFF4A150D.toInt(); c.drawRect(40f, 230f, 190f, 600f, p); p.color = 0xFF240A08.toInt(); c.drawRect(230f, 340f, 420f, 600f, p)
+    }
+    private fun chordDemo() = demo.copy(track = Player.Track("Dernier étage", "Nova Sel", "Vue sur rien", demoArt(), 189_000))
+
+    @Test fun chordHome() = shot("chord_home", closeSetup = true) {
+        com.theo.remote.ui.setLook("bitchord")
+        GymMode.hide()
+        // un son en cours, pour voir le mini-lecteur
+        Player._state.value = chordDemo()
+        com.theo.remote.ui.RemoteApp()
+    }
+    @Test fun chordPlayer() = shot("chord_player") {
+        com.theo.remote.ui.setLook("bitchord")
+        val st = chordDemo()
+        com.theo.remote.ui.BlurredCover(st.track?.art)
+        com.theo.remote.ui.PlayerScreen(st, {}, {})
+    }
+    @Test fun chordLibrary() = shot("chord_library") { com.theo.remote.ui.setLook("bitchord"); com.theo.remote.ui.LibraryScreen(demo) {} }
+    @Test fun chordPlaylist() = shot("chord_playlist") { com.theo.remote.ui.setLook("bitchord"); com.theo.remote.ui.PlaylistScreen(com.theo.remote.ui.FavoritesPlaylist, demo) {} }
+    @Config(sdk = [34], qualifiers = "w411dp-h2200dp-xhdpi")
+    @Test fun chordStyle() = shot("chord_style", 2200) { com.theo.remote.ui.setLook("bitchord"); com.theo.remote.ui.StylePanel() }
 
     @Test fun home() = shot("home") { com.theo.remote.ui.HomeScreen(demo, {}, {}) }
     @Test fun library() = shot("library") { com.theo.remote.ui.LibraryScreen(demo) {} }

@@ -292,13 +292,19 @@ fun LibraryScreen(s: Player.State, onOpen: (MusicApi.Playlist) -> Unit) {
                 if (loggedIn && canWrite) add(Triple(HI.PlaylistAdd, "Importer une liste", { ImportList.open = true }))
                 if (libFlags.unifiedLibrary) add(Triple(HI.Queue, "Tous tes sons", { Panels.show(Panels.Kind.AllSongs) }))
             }
-            if (chips.isNotEmpty()) {
+            // look BitChord : une liste de lignes au lieu des raccourcis
+            if (libFlags.look == "bitchord") {
+                Spacer(Modifier.height(8.dp))
+                if (loggedIn) ChordLibRow(HI.HeartOutline, "Titres likés") { onOpen(FavoritesPlaylist) }
+                if (libFlags.ratings) ChordLibRow(HI.StarOutline, "Mes notes") { Panels.show(Panels.Kind.Ratings) }
+                chips.forEach { (icon, label, go) -> ChordLibRow(icon, label, go) }
+            } else if (chips.isNotEmpty()) {
                 Spacer(Modifier.height(16.dp))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     chips.forEach { (icon, label, go) -> LibChip(icon, label, go) }
                 }
             }
-            if (libFlags.ratings) {
+            if (libFlags.ratings && libFlags.look != "bitchord") {
                 Spacer(Modifier.height(16.dp))
                 RatingsLibRow()
             }
@@ -961,15 +967,30 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
     val headColors = rememberUrlCoverColors(p.coverUrl)
     val flyFromRect = remember(p.id) { if (com.theo.remote.Features.flags.value.coverMorph) PlaylistAnchor.take(p.id) else null }
     val plGlass = rememberBackdrop()
-    Box(Modifier.fillMaxSize()) {
+    // look BitChord : la page prend la couleur de la pochette, et la pochette touche les bords
+    val chordLook = flags.look == "bitchord"
+    val hero = chordLook && flags.chord.pageArt && !editing
+    val pageBg = if (chordLook && isFav) Color(0xFF2A0A10) else if (!chordLook || p.coverUrl == null) Ink else androidx.compose.ui.graphics.lerp(headColors.b, Color.Black, 0.66f)
+    Box(Modifier.fillMaxSize().then(if (chordLook) Modifier.background(pageBg) else Modifier)) {
     LazyColumn(
-        Modifier.fillMaxSize().backdropSource(plGlass).statusBarsPadding(),
+        Modifier.fillMaxSize().backdropSource(plGlass).then(if (hero) Modifier else Modifier.statusBarsPadding()),
         state = list,
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 0.dp, bottom = 190.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         item(key = "header") {
             // place des boutons du haut (ils flottent au-dessus de la liste, voir plus bas)
+            if (hero) {
+                val heroMosaic = remember(tracks.size, preview.size) { (tracks.ifEmpty { preview }).mapNotNull { it.coverUrl }.distinct().take(4) }
+                val heroArt = rememberPlaylistArt(p)
+                val wide = Modifier.bleed(20.dp).aspectRatio(1f).fadeDown(0.58f)
+                when {
+                    isDia -> DiamondArt(0.dp, wide)
+                    isFav -> LikedArt(0.dp, wide)
+                    heroArt != null -> Cover(model = heroArt, radius = 0.dp, modifier = wide)
+                    else -> Mosaic(heroMosaic, 0.dp, wide)
+                }
+            } else {
             Spacer(Modifier.height(50.dp))
             Spacer(Modifier.height(6.dp))
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -998,6 +1019,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                     }
                 }
             }
+            }
             if (editing && !isFav && flags.playlistCovers) {
                 Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) {
                     Text(
@@ -1007,7 +1029,7 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                     )
                 }
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(if (hero) 0.dp else 20.dp))
             if (editing) {
                 val shape = Rounded(14)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1057,7 +1079,15 @@ fun PlaylistScreen(p: MusicApi.Playlist, s: Player.State, onBack: () -> Unit) {
                         Player.playPlaylistShuffled(p.name, p.id.takeIf { !isFav })
                     }
                 }
-                if (flags.playIconOnly) {
+                if (chordLook) {
+                    Spacer(Modifier.weight(1f))
+                    ShuffleCircle(active = nowPl == p.id && s.shuffle) { startShuffle() }
+                    Spacer(Modifier.width(6.dp))
+                    PlayCircle(thisPlaying) { if (nowPl == p.id && s.track != null) Player.playPause() else startPlaylist() }
+                    // de quoi garder le bouton lecture au milieu
+                    Spacer(Modifier.width(68.dp))
+                    Spacer(Modifier.weight(1f))
+                } else if (flags.playIconOnly) {
                     // boutons ronds, calés à droite : aléatoire puis lecture
                     Spacer(Modifier.weight(1f))
                     ShuffleCircle(active = nowPl == p.id && s.shuffle) { startShuffle() }
@@ -1540,7 +1570,7 @@ private fun PlayCircle(playing: Boolean, onClick: () -> Unit) {
     val refonte = com.theo.remote.Features.flags.collectAsState().value.refonte
     val haptic = rememberHaptic()
     Box(
-        Modifier.size(if (refonte) 50.dp else 56.dp).clip(PillShape)
+        Modifier.size(if (chordOn) 66.dp else if (refonte) 50.dp else 56.dp).clip(PillShape)
             .background(if (refonte) Ok else (CoverTint.current() ?: Txt))
             .bounceClick(pressedScale = 0.88f) { haptic(); onClick() },
         contentAlignment = Alignment.Center,
@@ -1556,7 +1586,7 @@ private fun PlayCircle(playing: Boolean, onClick: () -> Unit) {
                 if (on) HI.Pause else HI.Play,
                 contentDescription = if (on) "Pause" else "Lecture",
                 tint = if (refonte) Color(0xFF0A0A0C) else Ink,
-                modifier = Modifier.size(if (refonte) 24.dp else 28.dp),
+                modifier = Modifier.size(if (chordOn) 32.dp else if (refonte) 24.dp else 28.dp),
             )
         }
     }

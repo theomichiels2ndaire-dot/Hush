@@ -139,6 +139,7 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
+    if (com.theo.remote.Features.flags.collectAsState().value.look == "bitchord") { ChordPlayer(s, onClose); return }
     // option : le lecteur en verre (mix des maquettes B et C)
     if (com.theo.remote.Features.flags.collectAsState().value.glassPlayer) { GlassMixPlayer(s, onClose, onLyrics); return }
     val openDetail = LocalOpenDetail.current
@@ -805,7 +806,7 @@ fun ShuffleButton(on: Boolean) {
  * Le geste est lu AVANT la couche qui bouge (ordre des modificateurs), donc il ne tremble pas.
  */
 @Composable
-private fun SwipeableCover(s: Player.State, onTap: () -> Unit = {}) {
+internal fun SwipeableCover(s: Player.State, onTap: () -> Unit = {}) {
     val haptic = rememberHaptic(strong = true)
     val t = s.track
     val scope = rememberCoroutineScope()
@@ -1249,7 +1250,7 @@ private fun SwipeableCover(s: Player.State, onTap: () -> Unit = {}) {
 
 /** La barre de progression et les temps du lecteur (la position n'est lue qu'ici). */
 @Composable
-private fun PlayerProgress(s: Player.State, duration: Long) {
+internal fun PlayerProgress(s: Player.State, duration: Long) {
     val t = s.track
     val pos = rememberLivePosition(s, intervalMs = 500)
     var dragPos by remember { mutableStateOf<Float?>(null) }
@@ -1338,7 +1339,7 @@ private fun GhostCard(art: android.graphics.Bitmap, radius: androidx.compose.ui.
 
 /** 2 lignes de paroles sous la pochette ; on touche pour ouvrir les paroles en grand. */
 @Composable
-private fun LyricsPreview(s: Player.State, onOpen: () -> Unit, maxLines: Int = 2) {
+internal fun LyricsPreview(s: Player.State, onOpen: () -> Unit, maxLines: Int = 2) {
     val t = s.track ?: return
     var lyrics by remember(t.title, t.artist) { mutableStateOf<com.theo.remote.Lyrics.Result?>(null) }
     LaunchedEffect(t.title, t.artist) {
@@ -1423,7 +1424,7 @@ fun toggleHeart(s: Player.State, t: Player.Track) {
 
 /** Pochette en plein écran : rien que la pochette, géante. Toucher pour revenir, glisser pour changer de son. */
 @Composable
-private fun BigCover(s: Player.State, onClose: () -> Unit) {
+internal fun BigCover(s: Player.State, onClose: () -> Unit) {
     val t = s.track
     val colors = rememberCoverColors(t?.art)
     androidx.activity.compose.BackHandler(onBack = onClose)

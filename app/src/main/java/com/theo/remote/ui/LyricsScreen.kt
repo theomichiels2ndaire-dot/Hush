@@ -342,7 +342,7 @@ private fun SyncedLyrics(
             // refonte : la ligne chantée grossit un peu plus, les autres restent en retrait
             val refonteL = com.theo.remote.Features.flags.collectAsState().value.refonte
             val scale by animateFloatAsState(if (d == 0) (if (refonteL) 1.07f else 1.04f) else (if (refonteL) 0.92f else 0.94f), spring(dampingRatio = 0.65f, stiffness = 260f), label = "lineScale")
-            val blurPx by animateFloatAsState(if (d == 0 || current < 0) 0f else (dist.coerceAtMost(4) * 0.9f), tween(450), label = "lineBlur")
+            val blurPx by animateFloatAsState(if (d == 0 || current < 0 || !com.theo.remote.Features.flags.collectAsState().value.chord.lyricsBlur) 0f else (dist.coerceAtMost(4) * 0.9f), tween(450), label = "lineBlur")
             val blur = blurPx.dp
             Column(
                 Modifier

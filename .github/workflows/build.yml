@@ -66,6 +66,7 @@ jobs:
         run: ./gradlew :app:lintDebug --no-daemon
 
       - uses: actions/upload-artifact@v4
+        continue-on-error: true # stockage GitHub plein : ne bloque pas la version
         if: always()
         with:
           name: Hush-lint
@@ -73,6 +74,7 @@ jobs:
           if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4
+        continue-on-error: true # stockage GitHub plein : ne bloque pas la version
         if: always()
         with:
           name: Hush-captures
@@ -96,12 +98,14 @@ jobs:
           if [ "$GOT" != "$WANT" ]; then echo "::error::Mauvaise signature, rien n'est publié."; exit 1; fi
 
       - uses: actions/upload-artifact@v4
+        continue-on-error: true # stockage GitHub plein : ne bloque pas la version
         with:
           name: Hush-apk
           path: Hush.apk
 
       # table de correspondance R8 : pour relire les plantages des rapports
       - uses: actions/upload-artifact@v4
+        continue-on-error: true # stockage GitHub plein : ne bloque pas la version
         with:
           name: Hush-mapping
           path: app/build/outputs/mapping/debug/mapping.txt

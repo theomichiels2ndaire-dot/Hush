@@ -12,7 +12,31 @@ object Features {
     /** Ordre par défaut des sections de l'accueil. */
     val HOME_DEFAULT = listOf("tools", "resume", "now", "foryou", "mix", "growing", "gem", "yearAgo", "skips", "chartsAgo", "shortcuts", "mood", "weekly", "moment", "releases", "upcoming", "playlists", "forgotten", "recents")
 
+    /** Réglages du look « BitChord » (à part : Flags approche du nombre maximum d'options permis). */
+    data class Chord(
+        /** Réduire les animations : le fond ne bouge plus, la barre ne rebondit plus. */
+        val calm: Boolean = false,
+        /** Réduire le flou dynamique : des couleurs unies à la place du verre. */
+        val solid: Boolean = false,
+        /** Désactiver les effets de fusion : blanc pur, sans la teinte de la pochette. */
+        val noBlend: Boolean = false,
+        /** Meilleures performances du verre : dépoli au lieu de liquide. */
+        val lightGlass: Boolean = false,
+        /** Flou progressif sous la barre d'état. */
+        val topBlur: Boolean = false,
+        val fullArt: Boolean = true,
+        /** Pochette 4:3 (plus haute que carrée). */
+        val tallArt: Boolean = true,
+        val pageArt: Boolean = true,
+        /** La ligne de paroles au-dessus de la barre du son. */
+        val lyricLine: Boolean = true,
+        val lyricsBlur: Boolean = true,
+        /** La pochette animée de l'album dans le lecteur, si elle existe. */
+        val movingArt: Boolean = false,
+    )
+
     data class Flags(
+        val chord: Chord = Chord(),
         val translate: Boolean = true,
         val squareWidget: Boolean = true,
         val voice: Boolean = true,
@@ -691,6 +715,12 @@ object Features {
                 gymRest = p.getInt("fGymRest", 90),
                 bgNotif = p.getBoolean("fBgNotif", false),
                 stayInPlaylist = p.getBoolean("fStayPl", true),
+                chord = Chord(
+                    calm = p.getBoolean("fBcCalm", false), solid = p.getBoolean("fBcSolid", false), noBlend = p.getBoolean("fBcNoBlend", false),
+                    lightGlass = p.getBoolean("fBcLight", false), topBlur = p.getBoolean("fBcTop", false),
+                    fullArt = p.getBoolean("fBcFull", true), tallArt = p.getBoolean("fBcTall", true), pageArt = p.getBoolean("fBcPage", true),
+                    lyricLine = p.getBoolean("fBcLine", true), lyricsBlur = p.getBoolean("fBcLyrBlur", true), movingArt = p.getBoolean("fBcMoving", false),
+                ),
             )
 
     /** Mode simple : juste l'essentiel (accueil, recherche, biblio, lecteur), le reste se rallume dans les Réglages. */
@@ -850,6 +880,10 @@ object Features {
             ?.putBoolean("fGem", f.hiddenGem)?.putBoolean("fDisco", f.discography)?.putBoolean("fFeats", f.feats)?.putBoolean("fWords", f.lyricWords)
             ?.putBoolean("fBass", f.bass)?.putBoolean("fSpatial", f.spatial)?.putBoolean("fTrip", f.trip)?.putString("fHomeOrder", f.homeOrder.joinToString(","))
             ?.putBoolean("fWhatsNew", f.whatsNew)?.putBoolean("fWrappedYear", f.wrappedYear)?.putBoolean("fWeekly", f.weeklyRecap)?.putBoolean("fAlbums", f.albums)?.putBoolean("fExclude", f.statsExclude)?.putBoolean("fAmbient", f.ambient)?.putBoolean("fCredits", f.credits)?.putBoolean("fClip", f.clip)?.putBoolean("fConcerts", f.concerts)?.putBoolean("fCharts", f.chartsAgo)?.putBoolean("fAmoled", f.amoled)?.putBoolean("fLeft", f.leftHanded)?.putBoolean("fStatsWidget", f.statsWidget)?.putBoolean("fSeasonal", f.seasonal)?.putString("fSeason", f.season)?.putBoolean("fSetlists", f.setlists)?.putBoolean("fSkips", f.skipDetect)?.putBoolean("fSmartShuffle3", f.smartShuffle)?.putBoolean("fRewards", f.rewards)?.putInt("fTextScale", f.textScale)?.putBoolean("fLocalFade", f.localFade)?.putBoolean("fLocalNorm", f.localNormalize)?.putBoolean("fResumePl", f.resumePlaylist)?.putBoolean("fDupWarn", f.dupWarn)?.putBoolean("fLocalArt", f.autoLocalArt)?.putBoolean("fFolders", f.folders)?.putBoolean("fPlSort", f.playlistSort)?.putBoolean("fAdaptive", f.adaptiveColor)?.putBoolean("fQsTile", f.qsTile)?.putBoolean("fHideSpotifyNotif", f.hideSpotifyNotif)?.putBoolean("fFixVersions", f.fixVersions)?.putBoolean("fCapsule", f.timeCapsule)?.putBoolean("fRatings", f.ratings)?.putBoolean("fPlCovers", f.playlistCovers)?.putBoolean("fFocusAlbum", f.focusAlbum)?.putBoolean("fEdgePanel", f.edgePanel)?.putBoolean("fPlWidget", f.playlistWidget)?.putBoolean("fIconShortcuts", f.iconShortcuts)?.putBoolean("fWhereIsIt", f.whereIsIt)?.putBoolean("fDevProfiles", f.deviceProfiles)?.putBoolean("fRatingsAll", f.ratingsEverywhere)?.putBoolean("fRatePrompt", f.ratePrompt)?.putBoolean("fDiscover", f.discover)?.putBoolean("fVideoCovers", f.videoCovers)?.putBoolean("fSilentHandoff", f.silentHandoff)?.putBoolean("fLiveSearch", f.liveSearch)?.putBoolean("fSmoothChange", f.smoothChange)?.putBoolean("fDoubleTapLike", f.doubleTapLike)?.putBoolean("fUpcoming", f.upcoming)?.putBoolean("fPlDoctor", f.playlistDoctor)?.putBoolean("fGrowing", f.growing)?.putBoolean("fLiquidGlass", f.liquidGlass)?.putBoolean("fPlayerGestures", f.playerGestures)?.putBoolean("fSmartHome", f.smartHome)?.putBoolean("fGlassPanels", f.glassPanels)?.putBoolean("fCoverMorph", f.coverMorph)?.putBoolean("fDeviceChip", f.deviceChip)?.putBoolean("fSongCards", f.songCards)?.putBoolean("fCardPromo", f.cardPromo)?.putBoolean("fCardHolo", f.cardHolo)?.putBoolean("fCardSpecial", f.cardSpecial)?.putBoolean("fCardDanger", f.cardDanger)?.putBoolean("fCardBadges", f.cardBadges)?.putBoolean("fStatusPill", f.statusPill)?.putBoolean("fWavyBar", f.wavyBar)?.putBoolean("fQueueCovers", f.queueCovers)?.putBoolean("fInstantPl", f.instantPlaylist)?.putBoolean("fGlassPlayer", f.glassPlayer)?.putBoolean("fGlassTube", f.glassTube)?.putBoolean("fSearchReset", f.searchReset)?.putBoolean("fSimple", f.simpleMode)?.putBoolean("fCrisp", f.crispShapes)?.putBoolean("fThreeTabs", f.threeTabs)?.putBoolean("fUndo", f.undoBar)?.putBoolean("fEarlyCut", f.earlyCutAlert)?.putBoolean("fAutoUpdate", f.autoUpdate)?.putBoolean("fNoDup", f.noDuplicates)?.putBoolean("fInstantUi", f.instantUi)?.putBoolean("fHints", f.gestureHints)?.putBoolean("fHomeCache", f.homeCache)?.putBoolean("fClearStates", f.clearStates)?.putBoolean("fCleanup", f.playlistCleanup)?.putBoolean("fFreshQueue", f.freshQueue)?.putBoolean("fSmartSearch", f.smartSearch)?.putBoolean("fCrashPrompt", f.crashPrompt)?.putBoolean("fDataSaver", f.dataSaver)?.putBoolean("fSafeBack", f.safeBack)?.putBoolean("fPreload", f.preloadPlaylists)?.putBoolean("fLightUi", f.lightUi)?.putBoolean("fHushChain3", f.hushChain)?.putBoolean("fGhostGuard", f.ghostGuard)?.putBoolean("fInlineLyrics", f.inlineLyrics)?.putBoolean("fCoverBg", f.coverBackground)?.putBoolean("fNightDim", f.nightDim)?.putBoolean("fIgnoreOrbite", f.ignoreOrbite)?.putBoolean("fAutoRetry", f.autoRetry)?.putBoolean("fPrefetchUpd", f.prefetchUpdate)?.putBoolean("fBatterySaver", f.batterySaver)?.putBoolean("fIconsB", f.modernIcons)?.putBoolean("fSoftBtn", f.softButtons)?.putBoolean("fPages", f.pageSheets)?.putBoolean("fDj", f.djHush)?.putBoolean("fUnified", f.unifiedLibrary)?.putBoolean("fDb", f.dbEngine)?.putString("fLook", f.look)?.putString("fFont", f.font)?.putString("fAppIcon", f.appIcon)?.putString("fWidget", f.widgetStyle)?.putBoolean("fLockPlayer", f.lockPlayer)?.putBoolean("fVoice", f.voiceControl)?.putBoolean("fHandsFree", f.handsFree)?.putBoolean("fOrbiteBridge", f.orbiteBridge)?.putBoolean("fLandscape", f.landscape)?.putBoolean("fInstantNext", f.instantNext)?.putBoolean("fHandWave", f.handWave)?.putBoolean("fArtistGuide", f.artistGuide)?.putBoolean("fNativeResume", f.nativeResume)?.putBoolean("fNativeChain", f.nativeChain)?.putBoolean("fFavNative2", f.favNative)?.putBoolean("fTabLabels", f.tabLabels)?.putString("fNavStyle", f.navStyle)?.putString("fService", f.service)?.putString("fMiniStyle", f.miniStyle)?.putBoolean("fUndoGhost2", f.undoGhost)?.putBoolean("fRefonte", f.refonte)?.putString("fBgColor", f.bgColor)?.putString("fPlayerBg", f.playerBg)?.putBoolean("fPlayCount", f.playCount)?.putBoolean("fOrbiteLyrics", f.orbiteLyrics)?.putBoolean("fSpeedVolume", f.speedVolume)?.putBoolean("fOfflineCache", f.offlineCache)?.putBoolean("fDiaMoment", f.diamondMoment)?.putBoolean("fDiaSync", f.diamondSync)?.putBoolean("fCoverStack", f.coverStack)?.putBoolean("fKaraoke", f.karaoke)?.putBoolean("fSoftPause", f.softPause)?.putBoolean("fSpeedTempo", f.speedTempo)?.putBoolean("fShrinkBars", f.shrinkBars)?.putBoolean("fPredBack", f.predictiveBack)?.putBoolean("fPullRefresh", f.pullRefresh)?.putBoolean("fMultiSelect", f.multiSelect)?.putBoolean("fNewestFirst", f.newestFirst)?.putBoolean("fTitlePill", f.titlePill)?.putBoolean("fPlayIcon", f.playIconOnly)?.putBoolean("fStudio", f.studio)?.putBoolean("fDjVoice", f.djVoice)?.putBoolean("fLyricsAlive", f.lyricsAlive)?.putBoolean("fDiaReal", f.diamondReal)?.putBoolean("fSwipePl", f.swipePlaylist)?.putBoolean("fMiniLong", f.miniLongPress)?.putBoolean("fScrubLyr", f.scrubLyrics)?.putBoolean("fTotalTime", f.showTotalTime)?.putInt("fDjVoiceN", f.djVoiceEvery)?.putString("fDjVoiceName", f.djVoiceName)?.putBoolean("fFastScroll", f.fastScroll)?.putBoolean("fStickyPlay", f.stickyPlay)?.putBoolean("fDoubleTapRow", f.doubleTapRow)?.putBoolean("fMiniProg", f.miniProgress)?.putBoolean("fMiniContrast", f.miniContrast)?.putBoolean("fPlDuration", f.playlistDuration)?.putBoolean("fAddedDate", f.addedDate)?.putBoolean("fMiniMarquee", f.miniMarquee)?.putBoolean("fLyricsAwake", f.lyricsAwake)?.putBoolean("fEqualizer", f.equalizer)?.putBoolean("fHeadFix", f.headphoneFix)?.putBoolean("fGym", f.gymMode)?.putBoolean("fGymVoice", f.gymVoice)?.putBoolean("fGymBuzz", f.gymBuzz)?.putBoolean("fGymCalm", f.gymSkipCalm)?.putBoolean("fGymScreen", f.gymScreenOn)?.putBoolean("fGymDuck", f.gymDuck)?.putInt("fGymRest", f.gymRest)?.putBoolean("fBgNotif", f.bgNotif)?.putBoolean("fStayPl", f.stayInPlaylist)
+            ?.putBoolean("fBcCalm", f.chord.calm)?.putBoolean("fBcSolid", f.chord.solid)?.putBoolean("fBcNoBlend", f.chord.noBlend)
+            ?.putBoolean("fBcLight", f.chord.lightGlass)?.putBoolean("fBcTop", f.chord.topBlur)?.putBoolean("fBcFull", f.chord.fullArt)
+            ?.putBoolean("fBcTall", f.chord.tallArt)?.putBoolean("fBcPage", f.chord.pageArt)?.putBoolean("fBcLine", f.chord.lyricLine)
+            ?.putBoolean("fBcLyrBlur", f.chord.lyricsBlur)?.putBoolean("fBcMoving", f.chord.movingArt)
             ?.apply()
         if (old.squareWidget != f.squareWidget) appContext?.let { setSquareWidget(it, f.squareWidget) }
         if (old.playlistWidget != f.playlistWidget) appContext?.let { ctx ->

@@ -323,6 +323,7 @@ fun RemoteApp() {
 
             // refonte : le grand titre replié dans une barre en verre dépoli en haut
             if (com.theo.remote.Features.flags.collectAsState().value.refonte) Box(Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
+                ChordTopBlur(backdrop)
                 TopTitleBar(backdrop, visible = openPlaylist == null && details.isEmpty())
             }
 
@@ -501,7 +502,13 @@ fun RemoteApp() {
                             // refonte : la pochette en cours, floutée, en fond
                             if (refonteSheet) {
                                 if (com.theo.remote.Features.flags.collectAsState().value.playerBg == "couleur") Box(Modifier.fillMaxSize().background(Ink))
-                                else BlurredCover(s.track?.art, animated = !com.theo.remote.Features.flags.collectAsState().value.eco)
+                                else {
+                                    val bf = com.theo.remote.Features.flags.collectAsState().value
+                                    val bc = bf.look == "bitchord"
+                                    // look BitChord, flou réduit : un aplat de la couleur de la pochette
+                                    if (bc && bf.chord.solid) Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.lerp(colors.b, Color.Black, 0.6f)))
+                                    else BlurredCover(s.track?.art, animated = !bf.eco && !(bc && bf.chord.calm))
+                                }
                             }
                             else if (com.theo.remote.Features.flags.collectAsState().value.coverBackground) BlurredCover(s.track?.art)
                             else Ambient(colors, strength = 1f, animated = true)
@@ -617,7 +624,8 @@ private fun MiniPlayer(s: Player.State, backdrop: Backdrop, compact: Boolean = f
     val t = s.track ?: return
     val givre = com.theo.remote.Features.flags.collectAsState().value.miniStyle == "givre"
     val contour = com.theo.remote.Features.flags.collectAsState().value.miniStyle == "contour"
-    val shape = if (contour) RoundPill else Rounded(if (givre) 20 else 16)
+    val chord = com.theo.remote.Features.flags.collectAsState().value.miniStyle == "chord"
+    val shape = if (contour || chord) RoundPill else Rounded(if (givre) 20 else 16)
     val cover = rememberCoverColors(t.art)
     val tintA by animateColorAsState(cover.a, SongChange.spec(), label = "miniA")
     val tintB by animateColorAsState(cover.b, SongChange.spec(), label = "miniB")
@@ -639,13 +647,13 @@ private fun MiniPlayer(s: Player.State, backdrop: Backdrop, compact: Boolean = f
     }
 
     // réduit (barre rétractée) : un peu plus bas, sans le bouton suivant
-    val miniH by androidx.compose.animation.core.animateDpAsState(if (compact) 56.dp else 64.dp, spring(dampingRatio = 0.86f, stiffness = 420f), label = "miniH")
+    val miniH by androidx.compose.animation.core.animateDpAsState(if (chord) 54.dp else if (compact) 56.dp else 64.dp, spring(dampingRatio = 0.86f, stiffness = 420f), label = "miniH")
     Box(
         Modifier
-            .padding(start = if (compact) 8.dp else 12.dp, end = 12.dp)
+            .padding(start = if (compact) 8.dp else if (chord) 19.dp else 12.dp, end = if (chord) 19.dp else 12.dp)
             .fillMaxWidth()
             .height(miniH)
-            .studioShadow(18.dp, shape, ambientColor = if (givre || contour) Color.Black else tintA, spotColor = if (givre || contour) Color.Black else tintA)
+            .studioShadow(18.dp, shape, ambientColor = if (givre || contour || chord) Color.Black else tintA, spotColor = if (givre || contour || chord) Color.Black else tintA)
             .clip(shape)
             .onSizeChanged { miniW = it.width.coerceAtLeast(1) }
             .pointerInput(Unit) {
@@ -695,7 +703,8 @@ private fun MiniPlayer(s: Player.State, backdrop: Backdrop, compact: Boolean = f
         // flou de ce qui passe dessous, déformé sur les coins
         val miniF = com.theo.remote.Features.flags.collectAsState().value
         val contourLiquid = contour && !miniF.eco
-        if (contourLiquid) DockFrost(backdrop, shape, miniH / 2)
+        if (chord) ChordGlass(backdrop, shape, miniH / 2, Modifier.matchParentSize())
+        else if (contourLiquid) DockFrost(backdrop, shape, miniH / 2)
         else if (!contour) BackdropBlur(backdrop, shape, cornerRadius = if (givre) 20.dp else 16.dp, modifier = Modifier.matchParentSize())
         // teinte aux couleurs de la pochette (comme « En ce moment »)
         Box(
@@ -704,7 +713,7 @@ private fun MiniPlayer(s: Player.State, backdrop: Backdrop, compact: Boolean = f
                 .then(
                     // verre dépoli (refonte) : le flou dessous, assombri, puis un voile clair
                     // contour (look Dock) : gris foncé uni et fin liseré
-                    if (contourLiquid) Modifier
+                    if (contourLiquid || chord) Modifier
                     else if (contour) Modifier.background(DockCard).border(1.dp, DockLine, shape)
                     else if (com.theo.remote.Features.flags.collectAsState().value.miniStyle == "givre")
                         Modifier.background(Color.Black.copy(alpha = 0.30f)).background(Color.White.copy(alpha = 0.12f))
@@ -729,7 +738,7 @@ private fun MiniPlayer(s: Player.State, backdrop: Backdrop, compact: Boolean = f
         )
         if (com.theo.remote.Features.flags.collectAsState().value.miniProgress) MiniProgress(s, t.durationMs, Modifier.align(Alignment.BottomCenter))
         Row(
-            Modifier.fillMaxSize().padding(start = if (contour) 10.dp else 8.dp, end = if (contour) 12.dp else 8.dp),
+            Modifier.fillMaxSize().padding(start = if (contour || chord) 10.dp else 8.dp, end = if (contour || chord) 12.dp else 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // seuls la pochette et le titre suivent le doigt ; les boutons restent en place
@@ -754,7 +763,7 @@ private fun MiniPlayer(s: Player.State, backdrop: Backdrop, compact: Boolean = f
             Cover(
                 bitmap = t.art, radius = if (contour) 12.dp else 8.dp,
                 // on retient où est la pochette du mini-lecteur : le lecteur part d'ici en s'ouvrant
-                modifier = Modifier.size(48.dp).onGloballyPositioned { CoverAnchor.mini = it.boundsInWindow() }
+                modifier = Modifier.size(if (chord) 36.dp else 48.dp).onGloballyPositioned { CoverAnchor.mini = it.boundsInWindow() }
                     .diamondFrame(t.title, t.artist, 8.dp, glint = true),
             )
             Spacer(Modifier.width(10.dp))
@@ -881,6 +890,12 @@ private fun BottomNav(tab: Tab, backdrop: Backdrop, onLong: (Tab) -> Unit = {}, 
     val navFlags by com.theo.remote.Features.flags.collectAsState()
     val fifth = navFlags.rewards && com.theo.remote.Rewards.isOn("tab:fifth")
     // barre « bulle » façon iOS : une loupe en verre qui déborde de la barre et glisse d'un onglet à l'autre
+    if (navFlags.navStyle == "chord") {
+        // la recherche en dernier, au bout de la barre
+        val order = tabs.filter { it.first != Tab.Search } + tabs.filter { it.first == Tab.Search }
+        ChordNav(order.map { (t, il) -> ChordTab(il.first, il.second, t == tab, { onLong(t) }, { onTab(t) }) }, backdrop)
+        return
+    }
     if (navFlags.navStyle == "dock") { DockNav(tabs, tab, backdrop, onLong, onTab); return }
     if (navFlags.navStyle == "bulle") { BubbleNav(tabs, tab, backdrop, tint, onLong, onTab); return }
     val slots = tabs.size + if (fifth) 1 else 0

@@ -94,6 +94,7 @@ fun typographyWith(f: FontFamily): Typography {
 data class Look(val id: String, val name: String, val desc: String)
 
 val Looks = listOf(
+    Look("bitchord", "BitChord", "Barre sans les noms, pochette bord à bord, verre liquide, tout en blanc"),
     Look("dock", "Dock", "Noir, cartes à fin liseré, boutons en pilule, accent vert"),
     Look("verre", "Verre", "Verre dépoli et reflets, le look de Hush"),
     Look("net", "Net", "Surfaces grises unies, sans transparence"),
@@ -103,9 +104,15 @@ val Looks = listOf(
 
 /** Un look règle d'un coup les options d'affichage qui vont avec (chacune reste modifiable après). */
 fun setLook(id: String) {
-    val f = Features.flags.value
+    val now = Features.flags.value
+    // en quittant le look BitChord, la barre et le mini-lecteur reviennent à ceux du Dock
+    val f = if (now.look == "bitchord" && id != "bitchord") now.copy(navStyle = "dock", miniStyle = "contour", accent = "herbe", adaptiveColor = true) else now
     Features.set(
         when (id) {
+            "bitchord" -> f.copy(
+                look = id, refonte = true, studio = true, flatStyle = false, liquidGlass = true, amoled = true, bgColor = "noir", accent = "white",
+                navStyle = "chord", miniStyle = "chord", threeTabs = true, tabLabels = false, wavyBar = false, playerBg = "pochette", adaptiveColor = false,
+            )
             "net" -> f.copy(look = id, flatStyle = true, liquidGlass = false)
             "dock" -> f.copy(look = id, flatStyle = false, liquidGlass = true, amoled = true, accent = "herbe", navStyle = "dock", miniStyle = "contour")
             "neon" -> f.copy(look = id, flatStyle = false, liquidGlass = false, amoled = true)
@@ -161,6 +168,8 @@ fun StylePanel() {
                 if (on) Icon(HI.Check, contentDescription = "Choisi", tint = Ok, modifier = Modifier.size(22.dp))
             }
         }
+
+        if (f.look == "bitchord") ChordSettings(f)
 
         StyleLabel("Design")
         StyleToggle("Nouveau design", "Épuré, fond uni, barre et mini-lecteur en verre dépoli. Coupé : l'ancien design", f.refonte) { Features.set(f.copy(refonte = it)) }
@@ -218,10 +227,10 @@ fun StylePanel() {
         StyleChips(listOf(90 to "Petit", 100 to "Normal", 110 to "Grand", 125 to "Très grand"), f.textScale) { Features.set(f.copy(textScale = it)) }
 
         StyleLabel("Mini-lecteur")
-        StyleChips(listOf("contour" to "Contour", "givre" to "Verre dépoli", "pochette" to "Couleur du son", "verre" to "Verre", "noir" to "Noir"), f.miniStyle) { Features.set(f.copy(miniStyle = it)) }
+        StyleChips(listOf("chord" to "BitChord", "contour" to "Contour", "givre" to "Verre dépoli", "pochette" to "Couleur du son", "verre" to "Verre", "noir" to "Noir"), f.miniStyle) { Features.set(f.copy(miniStyle = it)) }
 
         StyleLabel("Barre d'onglets")
-        StyleChips(listOf("dock" to "Dock", "bulle" to "Bulle de verre", "classique" to "Classique"), f.navStyle) { Features.set(f.copy(navStyle = it)) }
+        StyleChips(listOf("chord" to "BitChord", "dock" to "Dock", "bulle" to "Bulle de verre", "classique" to "Classique"), f.navStyle) { Features.set(f.copy(navStyle = it)) }
         StyleToggle("Noms sous les icônes", "Accueil, Recherche, Biblio… écrits sous chaque icône", f.tabLabels) { Features.set(f.copy(tabLabels = it)) }
         StyleToggle("3 onglets seulement", "Stats et Cartes passent en boutons dans la Biblio", f.threeTabs) { Features.set(f.copy(threeTabs = it)) }
 
@@ -307,6 +316,31 @@ fun StylePanel() {
     }
 }
 
+/** Les réglages d'apparence de BitChord, dans le même ordre (affichés avec le look BitChord). */
+@Composable
+private fun ChordSettings(f: Features.Flags) {
+    val c = f.chord
+    fun put(n: Features.Chord) = Features.set(Features.flags.value.copy(chord = n))
+    StyleLabel("Apparence BitChord")
+    StyleToggle("Réduire les animations", "Le fond du lecteur ne bouge plus et la barre ne rebondit plus", c.calm) { put(c.copy(calm = it)) }
+    StyleToggle("Réduire le flou dynamique", "Des couleurs unies à la place du verre", c.solid) { put(c.copy(solid = it)) }
+    StyleToggle("Désactiver les effets de fusion", "Textes et icônes du lecteur en blanc pur, sans la teinte de la pochette", c.noBlend) { put(c.copy(noBlend = it)) }
+    StyleToggle("Masquer les noms", "Seulement les icônes dans la barre du bas", !f.tabLabels) { Features.set(f.copy(tabLabels = !it)) }
+    val can = android.os.Build.VERSION.SDK_INT >= 33
+    StyleToggle("Liquid Glass", if (can) "Le verre déforme ce qui passe dessous. Demande plus au téléphone" else "Demande Android 13 ou plus récent", f.liquidGlass && can) { if (can) Features.set(f.copy(liquidGlass = it)) }
+    if (f.liquidGlass && can) {
+        StyleToggle("Meilleures performances du verre", "Du verre dépoli, sans la déformation", c.lightGlass) { put(c.copy(lightGlass = it)) }
+        StyleToggle("Flou progressif", "Ce qui défile se floute sous l'heure", c.topBlur) { put(c.copy(topBlur = it)) }
+    }
+    StyleToggle("Pochette plein écran", "Dans le lecteur, elle va jusqu'aux bords au lieu d'un carré", c.fullArt) { put(c.copy(fullArt = it)) }
+    if (c.fullArt) StyleToggle("Pochette 4:3", "Plus haute que carrée", c.tallArt) { put(c.copy(tallArt = it)) }
+    StyleToggle("Grande pochette des playlists", "En haut de la page, d'un bord à l'autre", c.pageArt) { put(c.copy(pageArt = it)) }
+    StyleToggle("Durée totale", "À droite de la barre du son, au lieu du temps restant", f.showTotalTime) { Features.set(f.copy(showTotalTime = it)) }
+    StyleToggle("Pochettes animées", "Quand l'album en a une", c.movingArt) { put(c.copy(movingArt = it)) }
+    StyleToggle("Masquer l'aperçu des paroles", "Enlève la ligne au-dessus de la barre du son", !c.lyricLine) { put(c.copy(lyricLine = !it)) }
+    StyleToggle("Flouter les paroles", "Seule la ligne chantée reste nette", c.lyricsBlur) { put(c.copy(lyricsBlur = it)) }
+}
+
 /** Rangée de choix (un seul actif). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -385,6 +419,9 @@ private fun LookSwatch(id: String) {
         }
         "noir" -> Box(base.background(Color.Black).border(1.dp, Color.White.copy(alpha = 0.18f), PillShape), contentAlignment = Alignment.Center) {
             Box(Modifier.size(width = 30.dp, height = 12.dp).clip(PillShape).background(Color.White.copy(alpha = 0.18f)))
+        }
+        "bitchord" -> Box(base.background(Brush.verticalGradient(listOf(Color(0xFFD9591C), Color(0xFF2A0D08)))), contentAlignment = Alignment.BottomCenter) {
+            Box(Modifier.padding(bottom = 10.dp).size(width = 38.dp, height = 12.dp).clip(RoundPill).background(Color.White.copy(alpha = 0.40f)))
         }
         "neon" -> Box(base.background(Color.Black).border(1.5.dp, Ok, PillShape), contentAlignment = Alignment.Center) {
             Box(Modifier.size(width = 30.dp, height = 12.dp).clip(PillShape).border(1.5.dp, Ok, PillShape))

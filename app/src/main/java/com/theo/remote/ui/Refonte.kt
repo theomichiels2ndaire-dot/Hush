@@ -117,8 +117,8 @@ fun SectionHeader(title: String, action: String? = null, onAction: (() -> Unit)?
 /** Pochette « Titres likés » : un aplat de la couleur d'accent avec un cœur. */
 @Composable
 fun LikedArt(radius: Dp, modifier: Modifier) {
-    BoxWithConstraints(modifier.clip(RoundedCornerShape(radius)).background(Ok), contentAlignment = Alignment.Center) {
-        Icon(HI.Heart, contentDescription = null, tint = R6.Bg, modifier = Modifier.size(maxWidth * 0.38f))
+    BoxWithConstraints(modifier.clip(RoundedCornerShape(radius)).background(if (chordOn) Color(0xFF9E1B32) else Ok), contentAlignment = Alignment.Center) {
+        Icon(HI.Heart, contentDescription = null, tint = if (chordOn) Color.White else R6.Bg, modifier = Modifier.size(maxWidth * 0.38f))
     }
 }
 
@@ -357,6 +357,18 @@ fun HomeRefonte(
 /** Grande carte de playlist (« À reprendre »). */
 @Composable
 private fun BigPlaylistCard(p: MusicApi.Playlist, onClick: () -> Unit) {
+    if (chordOn) {
+        // look BitChord : une seule carte, à la couleur de la pochette
+        val bg = if (p.coverUrl == null) R6.Surface else androidx.compose.ui.graphics.lerp(rememberUrlCoverColors(p.coverUrl).b, Color.Black, 0.55f)
+        Column(Modifier.width(236.dp).clip(RoundedCornerShape(14.dp)).background(bg).bounceClick(pressedScale = 0.97f, onClick = onClick)) {
+            PlaylistArt(p, 0.dp, Modifier.size(236.dp))
+            Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(p.name, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (p.id == FAVORITES_ID) "Tes likes Spotify" else "${p.count} titre${if (p.count > 1) "s" else ""}", color = Color.White.copy(alpha = 0.82f), fontSize = 13.sp, maxLines = 1)
+            }
+        }
+        return
+    }
     Column(Modifier.width(270.dp).bounceClick(pressedScale = 0.97f, onClick = onClick), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PlaylistArt(p, 14.dp, Modifier.size(270.dp))
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
