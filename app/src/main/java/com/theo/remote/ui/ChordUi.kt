@@ -236,7 +236,8 @@ internal fun ChordPlayer(s: Player.State, onClose: () -> Unit) {
                 InlineLyrics(s, Modifier.weight(1f).fillMaxWidth(), fontSize = 29)
             } else {
                 if (fullArt) Spacer(Modifier.weight(1f))
-                else Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
+                // pochette un peu plus petite : lecture/pause et la rangée du bas ont de l'air
+                else Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 22.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
                     SwipeableCover(s) { if (f.fullCover) bigCover = true }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -275,13 +276,14 @@ internal fun ChordPlayer(s: Player.State, onClose: () -> Unit) {
 
             Spacer(Modifier.height(8.dp))
             PlayerProgress(s, duration)
-            // les boutons ont déjà du vide autour de leur dessin : pas d'espace en plus
+            Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 BigButton(Icons.Rounded.FastRewind, "Précédent", 50.dp) { Player.previous() }
                 PlayPauseButton(s.isPlaying, 64.dp)
                 BigButton(Icons.Rounded.FastForward, "Suivant", 50.dp) { Player.next() }
             }
-            Row(Modifier.pullUp(6.dp).fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.height(18.dp))
+            Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 ChordTool(HI.Lyrics, if (lyricsOpen) "Masquer les paroles" else "Paroles", soft, lyricsOpen) { lyricsOpen = !lyricsOpen }
                 if (f.bass) BassButton()
                 if (f.ratings) QuickRateStar(t?.title, t?.artist)
