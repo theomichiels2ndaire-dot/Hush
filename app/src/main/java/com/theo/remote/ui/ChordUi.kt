@@ -250,7 +250,6 @@ internal fun ChordPlayer(s: Player.State, onClose: () -> Unit) {
                                 if (ar.isNotBlank()) openDetail(Detail.ArtistByName(firstArtistOf(ar)))
                             },
                         )
-                        PlayCountLine(t?.title, t?.artist)
                     }
                     if (f.ratings) {
                         Spacer(Modifier.width(10.dp))
@@ -261,20 +260,20 @@ internal fun ChordPlayer(s: Player.State, onClose: () -> Unit) {
                 }
                 t?.let { MasterclassPlate(it.title, it.artist, Modifier.padding(top = 10.dp)) }
                 if (f.chord.lyricLine) {
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(16.dp))
                     LyricsPreview(s, { lyricsOpen = true }, maxLines = 1)
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
             PlayerProgress(s, duration)
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 BigButton(Icons.Rounded.FastRewind, "Précédent", 50.dp) { Player.previous() }
                 PlayPauseButton(s.isPlaying, 64.dp)
                 BigButton(Icons.Rounded.FastForward, "Suivant", 50.dp) { Player.next() }
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 ChordTool(HI.Lyrics, if (lyricsOpen) "Masquer les paroles" else "Paroles", soft, lyricsOpen) { lyricsOpen = !lyricsOpen }
                 if (f.bass) BassButton()
