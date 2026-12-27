@@ -173,6 +173,13 @@ internal fun Modifier.bleed(side: Dp): Modifier = layout { m, c ->
     layout(c.maxWidth, p.height) { p.place(-e, 0) }
 }
 
+/** Remonte l'élément de [by] et rend la place : pour les zones de toucher plus grandes que leur dessin. */
+internal fun Modifier.pullUp(by: Dp): Modifier = layout { m, c ->
+    val e = by.roundToPx()
+    val p = m.measure(c)
+    layout(p.width, (p.height - e).coerceAtLeast(0)) { p.place(0, -e) }
+}
+
 /** S'efface vers le bas (pochettes bord à bord). */
 internal fun Modifier.fadeDown(from: Float): Modifier = this
     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -251,10 +258,11 @@ internal fun ChordPlayer(s: Player.State, onClose: () -> Unit) {
                             },
                         )
                     }
-                    if (f.ratings) {
-                        Spacer(Modifier.width(10.dp))
-                        Box(Modifier.size(44.dp).clip(RoundPill).background(Color.White.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) { QuickRateStar(t?.title, t?.artist) }
-                    }
+                    Spacer(Modifier.width(10.dp))
+                    Box(
+                        Modifier.size(44.dp).clip(RoundPill).background(Color.White.copy(alpha = 0.16f)).bounceClick(pressedScale = 0.85f) { t?.let { toggleHeart(s, it) } },
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(if (liked) HI.Heart else HI.HeartOutline, contentDescription = if (liked) "Retirer des titres likés" else "Ajouter aux titres likés", tint = Color.White, modifier = Modifier.size(22.dp)) }
                     Spacer(Modifier.width(10.dp))
                     ChordMore(t)
                 }
@@ -265,19 +273,18 @@ internal fun ChordPlayer(s: Player.State, onClose: () -> Unit) {
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(8.dp))
             PlayerProgress(s, duration)
-            Spacer(Modifier.height(12.dp))
+            // les boutons ont déjà du vide autour de leur dessin : pas d'espace en plus
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 BigButton(Icons.Rounded.FastRewind, "Précédent", 50.dp) { Player.previous() }
                 PlayPauseButton(s.isPlaying, 64.dp)
                 BigButton(Icons.Rounded.FastForward, "Suivant", 50.dp) { Player.next() }
             }
-            Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.pullUp(6.dp).fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 ChordTool(HI.Lyrics, if (lyricsOpen) "Masquer les paroles" else "Paroles", soft, lyricsOpen) { lyricsOpen = !lyricsOpen }
                 if (f.bass) BassButton()
-                ChordTool(if (liked) HI.Heart else HI.HeartOutline, if (liked) "Retirer des titres likés" else "Ajouter aux titres likés", soft) { t?.let { toggleHeart(s, it) } }
+                if (f.ratings) QuickRateStar(t?.title, t?.artist)
                 ChordTool(Icons.Rounded.DirectionsCar, "Mode voiture", soft) { CarMode.open() }
                 ChordTool(HI.Queue, "File d'attente", soft) { showQueue = !showQueue }
             }

@@ -1283,7 +1283,7 @@ internal fun PlayerProgress(s: Player.State, duration: Long) {
         val seeking = dragPos != null
         val timeSize = if (retro) 14.sp else if (seeking) 15.sp else 12.sp
         val timeColor = if (retro) Ok else if (seeking) Txt else Txt.copy(alpha = 0.6f)
-        Box(Modifier.fillMaxWidth()) {
+        Box((if (chordOn) Modifier.pullUp(7.dp) else Modifier).fillMaxWidth()) {
             Text(fmt(shownPos), color = timeColor, fontSize = timeSize, fontFamily = timeFont, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterStart))
             // qualité + petit bouton des appareils (option) juste à côté
             Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically) {

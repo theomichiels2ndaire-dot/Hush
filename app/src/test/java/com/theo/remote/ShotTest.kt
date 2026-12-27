@@ -135,6 +135,14 @@ class ShotTest {
         com.theo.remote.ui.BlurredCover(st.track?.art)
         com.theo.remote.ui.PlayerScreen(st, {}, {})
     }
+    /** Le même, avec la pochette carrée et les basses allumées. */
+    @Test fun chordPlayerSquare() = shot("chord_player_square") {
+        com.theo.remote.ui.setLook("bitchord")
+        Features.set(Features.flags.value.let { it.copy(chord = it.chord.copy(fullArt = false)) })
+        val st = chordDemo()
+        com.theo.remote.ui.BlurredCover(st.track?.art)
+        com.theo.remote.ui.PlayerScreen(st, {}, {})
+    }
     @Test fun chordLibrary() = shot("chord_library") { com.theo.remote.ui.setLook("bitchord"); com.theo.remote.ui.LibraryScreen(demo) {} }
     @Test fun chordPlaylist() = shot("chord_playlist") { com.theo.remote.ui.setLook("bitchord"); com.theo.remote.ui.PlaylistScreen(com.theo.remote.ui.FavoritesPlaylist, demo) {} }
     @Config(sdk = [34], qualifiers = "w411dp-h2200dp-xhdpi")
