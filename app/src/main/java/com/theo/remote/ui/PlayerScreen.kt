@@ -389,7 +389,7 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
                 Modifier
                     // refonte : la pochette prend la place qui reste et rétrécit si besoin (plaque MASTERCLASS,
                     // petit écran…) au lieu d'écraser les boutons du bas
-                    .then(if (refonte) Modifier.weight(1f).fillMaxWidth() else Modifier)
+                    .then(if (refonte) Modifier.weight(1f).fillMaxWidth() else Modifier.padding(horizontal = 22.dp))
                     .onGloballyPositioned { if (coverRect == null) coverRect = it.boundsInWindow() }
                     .graphicsLayer {
                         val f = fly.value
@@ -454,7 +454,7 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
         PlayerProgress(s, duration)
 
         // commandes
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(if (refonte) 16.dp else 22.dp))
         Row(
             Modifier.fillMaxWidth().padding(horizontal = if (refonte) 0.dp else 20.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -477,13 +477,14 @@ fun PlayerScreen(s: Player.State, onClose: () -> Unit, onLyrics: () -> Unit) {
         // paroles + file
         // paroles ouvertes : elles prennent toute la place (pas de grand vide sous les boutons)
         // (refonte : la place libre est autour de la pochette, en haut ; les boutons restent groupés en bas)
-        Spacer(Modifier.height(20.dp))
+        // plus d'air entre lecture/pause et la rangée du bas
+        Spacer(Modifier.height(if (refonte) 20.dp else 34.dp))
         val rowBd = LocalPlayerGlass.current
         val capsule = RoundPill
         val handDir = if (com.theo.remote.Features.flags.collectAsState().value.leftHanded) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides handDir) {
         Box(
-            Modifier.fillMaxWidth().padding(bottom = 12.dp)
+            Modifier.fillMaxWidth().padding(bottom = if (refonte) 12.dp else 22.dp)
                 .then(if (rowBd != null) Modifier.studioShadow(14.dp, capsule).clip(capsule) else Modifier),
         ) {
         // dans le lecteur : les boutons du bas sont posés dans une capsule de verre liquide
