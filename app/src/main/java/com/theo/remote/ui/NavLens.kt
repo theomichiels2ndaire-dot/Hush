@@ -9,8 +9,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -23,7 +22,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -145,8 +143,13 @@ fun NavLensView(lens: NavLensState, screen: Backdrop, bar: Backdrop, barH: Dp, c
     val barPx = with(density) { barH.toPx() }
     Box(
         Modifier
-            .offset { IntOffset((lens.x.value - dPx / 2f).roundToInt(), ((barPx - dPx) / 2f).roundToInt()) }
-            .size(d)
+            // la loupe est plus grande que la barre : on la mesure à sa vraie taille (sinon elle serait
+            // écrasée à la hauteur de la barre et décalée vers le haut) et on la centre sur la barre
+            .layout { m, _ ->
+                val side = dPx.roundToInt()
+                val p = m.measure(androidx.compose.ui.unit.Constraints.fixed(side, side))
+                layout(0, 0) { p.place((lens.x.value - side / 2f).roundToInt(), ((barPx - side) / 2f).roundToInt()) }
+            }
             .studioShadow(18.dp * a.coerceIn(0f, 1f), CircleShape),
     ) {
         if (liquid) {
