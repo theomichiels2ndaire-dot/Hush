@@ -1038,28 +1038,45 @@ private fun DockNav(
         Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BoxWithConstraints(
-            Modifier.weight(1f).height(barH)
-                .studioShadow(16.dp, RoundPill, ambientColor = Color.Black, spotColor = Color.Black)
-                .clip(RoundPill),
-        ) {
+        // la barre (verre + onglets), et la loupe de verre qui suit le doigt quand on glisse dessus
+        val navLayer = rememberBackdrop()
+        val lens = rememberNavLens()
+        val mainNow by androidx.compose.runtime.rememberUpdatedState(main)
+        val tabNow by androidx.compose.runtime.rememberUpdatedState(tab)
+        BoxWithConstraints(Modifier.weight(1f).height(barH)) {
+            val dens = androidx.compose.ui.platform.LocalDensity.current
+            val itemW = (maxWidth - 12.dp) / main.size.coerceAtLeast(1)
+            val itemPx = with(dens) { itemW.toPx() }
+            val itemPxNow by androidx.compose.runtime.rememberUpdatedState(itemPx)
+            val padPx = with(dens) { 6.dp.toPx() }
+            Box(
+                Modifier.matchParentSize()
+                    .studioShadow(16.dp, RoundPill, ambientColor = Color.Black, spotColor = Color.Black)
+                    .pointerInput(Unit) {
+                        navLensGestures(
+                            lens = lens, slots = { mainNow.size }, slotPx = { itemPxNow }, startPx = { padPx },
+                            onTick = { haptic() },
+                            onLong = { i -> mainNow.getOrNull(i)?.let { onLong(it.first) } },
+                            onPick = { i -> mainNow.getOrNull(i)?.let { if (it.first != tabNow) haptic(); onTab(it.first) } },
+                        )
+                    },
+            ) {
+            Box(Modifier.matchParentSize().clip(RoundPill).backdropSource(navLayer)) {
             if (liquid) {
                 DockFrost(backdrop, RoundPill, barH / 2)
             } else Box(Modifier.matchParentSize().background(DockCard).border(1.dp, DockLine, RoundPill))
-            val itemW = (maxWidth - 12.dp) / main.size.coerceAtLeast(1)
             Box(Modifier.fillMaxSize().padding(6.dp)) {
             val index = main.indexOfFirst { it.first == tab }
-            val x by animateDpAsState(itemW * index.coerceAtLeast(0), spring(dampingRatio = 0.85f, stiffness = 520f), label = "dockPill")
+            val x by animateDpAsState(itemW * index.coerceAtLeast(0), spring(dampingRatio = 0.7f, stiffness = 320f), label = "dockPill")
             val pillA by animateFloatAsState(if (index >= 0) 1f else 0f, tween(180), label = "dockPillA")
-            Box(Modifier.offset(x = x).width(itemW).fillMaxHeight().graphicsLayer { alpha = pillA }.clip(RoundPill).background(if (liquid) Color(0x29FFFFFF) else DockCard2)
+            Box(Modifier.offset(x = x).width(itemW).fillMaxHeight().graphicsLayer { alpha = pillA * (1f - lens.shown.value.coerceIn(0f, 1f)) }.clip(RoundPill).background(if (liquid) Color(0x29FFFFFF) else DockCard2)
                 .then(if (liquid) Modifier.border(1.dp, Brush.verticalGradient(listOf(Color(0x55FFFFFF), Color(0x08FFFFFF))), RoundPill) else Modifier))
             Row(Modifier.fillMaxSize()) {
                 main.forEach { (t, iconLabel) ->
                     val active = t == tab
                     val c by animateColorAsState(if (active) Ok else Color(0xFFC9C9D0), tween(200), label = "dockTint")
                     Box(
-                        Modifier.weight(1f).fillMaxHeight().clip(RoundPill)
-                            .bounceClick(pressedScale = 0.88f, onLongClick = { onLong(t) }) { if (!active) haptic(); onTab(t) },
+                        Modifier.weight(1f).fillMaxHeight(),
                         contentAlignment = Alignment.Center,
                     ) {
                         if (labels) Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1070,6 +1087,9 @@ private fun DockNav(
                 }
             }
             }
+            }
+            }
+            NavLensView(lens, backdrop, navLayer, barH, calm = false)
         }
         if (search != null) {
             Spacer(Modifier.width(12.dp))

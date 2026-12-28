@@ -120,32 +120,78 @@ internal fun ChordNav(tabs: List<ChordTab>, backdrop: Backdrop) {
     val f by Features.flags.collectAsState()
     val haptic = rememberHaptic()
     val barH = if (f.tabLabels) 62.dp else 56.dp
+    // ce que montre la barre (verre + onglets) : la loupe le grossit quand on glisse le doigt dessus
+    val navLayer = rememberBackdrop()
+    val tabsNow by rememberUpdatedState(tabs)
     BoxWithConstraints(
-        Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 19.dp, end = 19.dp, bottom = 8.dp).height(barH).clip(RoundPill),
+        Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 19.dp, end = 19.dp, bottom = 8.dp).height(barH),
     ) {
-        ChordGlass(backdrop, RoundPill, barH / 2, Modifier.matchParentSize())
-        val itemW = (maxWidth - 8.dp) / tabs.size.coerceAtLeast(1)
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val pad = 4.dp
+        val itemW = (maxWidth - pad * 2) / tabs.size.coerceAtLeast(1)
+        val itemPx = with(density) { itemW.toPx() }
+        val padPx = with(density) { pad.toPx() }
         val index = tabs.indexOfFirst { it.active }.coerceAtLeast(0)
-        val x by animateDpAsState(
-            itemW * index,
-            if (f.chord.calm) snap() else spring(dampingRatio = 0.72f, stiffness = 320f), label = "chordPill",
-        )
-        Box(Modifier.fillMaxSize().padding(4.dp)) {
-            Box(Modifier.offset(x = x).width(itemW).fillMaxHeight().clip(RoundPill).background(Color.White.copy(alpha = 0.15f)))
-            Row(Modifier.fillMaxSize()) {
-                tabs.forEach { t ->
-                    val c by animateColorAsState(if (t.active) Color.White else Color.White.copy(alpha = 0.66f), tween(200), label = "chordTint")
-                    Column(
-                        Modifier.weight(1f).fillMaxHeight().clip(RoundPill)
-                            .bounceClick(pressedScale = 0.88f, onLongClick = t.onLong) { if (!t.active) haptic(); t.onClick() },
-                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-                    ) {
-                        Icon(t.icon, contentDescription = t.label, tint = c, modifier = Modifier.size(27.dp))
-                        if (f.tabLabels) Text(t.label, color = c, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        val calm = f.chord.calm
+        val lens = rememberNavLens()
+        val itemPxNow by rememberUpdatedState(itemPx)
+        val calmNow by rememberUpdatedState(calm)
+
+        // la pastille de l'onglet choisi : elle s'étire comme une goutte quand elle change d'onglet
+        val pillX = remember { androidx.compose.animation.core.Animatable(with(density) { (itemW * index).toPx() }) }
+        var from by remember { mutableStateOf(pillX.value) }
+        LaunchedEffect(index, itemPx) {
+            val to = itemPx * index
+            from = pillX.value
+            if (calm) pillX.snapTo(to) else pillX.animateTo(to, spring(dampingRatio = 0.7f, stiffness = 300f))
+        }
+        val travel = run {
+            val to = itemPx * index
+            val span = kotlin.math.abs(to - from)
+            if (span < 1f) 0f else (1f - kotlin.math.abs(to - pillX.value) / span).coerceIn(0f, 1f)
+        }
+        val stretch = if (calm) 0f else kotlin.math.sin(travel * Math.PI.toFloat())
+
+        Box(
+            Modifier.matchParentSize()
+                .pointerInput(Unit) {
+                    navLensGestures(
+                        lens = lens, slots = { tabsNow.size }, slotPx = { itemPxNow }, startPx = { padPx }, calm = { calmNow },
+                        onTick = { haptic() },
+                        onLong = { i -> tabsNow.getOrNull(i)?.onLong?.invoke() },
+                        onPick = { i -> tabsNow.getOrNull(i)?.let { t -> if (!t.active) haptic(); t.onClick() } },
+                    )
+                },
+        ) {
+            Box(Modifier.matchParentSize().clip(RoundPill).backdropSource(navLayer)) {
+                ChordGlass(backdrop, RoundPill, barH / 2, Modifier.matchParentSize())
+                Box(Modifier.fillMaxSize().padding(pad)) {
+                    // pastille : cachée pendant que la loupe la remplace
+                    Box(
+                        Modifier.graphicsLayer {
+                            translationX = pillX.value - itemPx * 0.25f * stretch
+                            alpha = 1f - lens.shown.value
+                        }.width(itemW * (1f + 0.5f * stretch)).fillMaxHeight()
+                            .graphicsLayer { scaleY = 1f + 0.12f * stretch }
+                            .clip(RoundPill).background(Color.White.copy(alpha = 0.15f + 0.08f * stretch)),
+                    )
+                    Row(Modifier.fillMaxSize()) {
+                        tabs.forEach { t ->
+                            val c by animateColorAsState(if (t.active) Color.White else Color.White.copy(alpha = 0.66f), tween(200), label = "chordTint")
+                            Column(
+                                Modifier.weight(1f).fillMaxHeight(),
+                                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                            ) {
+                                Icon(t.icon, contentDescription = t.label, tint = c, modifier = Modifier.size(27.dp))
+                                if (f.tabLabels) Text(t.label, color = c, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            }
+                        }
                     }
                 }
             }
         }
+        // la loupe de verre qui suit le doigt (plus grande que la barre, elle déborde)
+        NavLensView(lens, backdrop, navLayer, barH, calm)
     }
 }
 
