@@ -124,7 +124,8 @@ internal fun ChordNav(tabs: List<ChordTab>, backdrop: Backdrop) {
     val navLayer = rememberBackdrop()
     val tabsNow by rememberUpdatedState(tabs)
     BoxWithConstraints(
-        Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 19.dp, end = 19.dp, bottom = 8.dp).height(barH),
+        // un peu plus haute : plus collée au bord de l'écran
+        Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 19.dp, end = 19.dp, bottom = 20.dp).height(barH),
     ) {
         val density = androidx.compose.ui.platform.LocalDensity.current
         val pad = 4.dp
@@ -163,9 +164,9 @@ internal fun ChordNav(tabs: List<ChordTab>, backdrop: Backdrop) {
                     )
                 },
         ) {
-            Box(Modifier.matchParentSize().clip(RoundPill).backdropSource(navLayer)) {
+            Box(Modifier.matchParentSize().clip(RoundPill)) {
                 ChordGlass(backdrop, RoundPill, barH / 2, Modifier.matchParentSize())
-                Box(Modifier.fillMaxSize().padding(pad)) {
+                Box(Modifier.fillMaxSize().backdropSource(navLayer).padding(pad)) {
                     // pastille : cachée pendant que la loupe la remplace
                     Box(
                         Modifier.graphicsLayer {

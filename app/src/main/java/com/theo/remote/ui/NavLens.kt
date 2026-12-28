@@ -27,7 +27,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -41,6 +43,9 @@ import kotlin.math.roundToInt
 class NavLensState {
     val x = Animatable(0f)
     val shown = Animatable(0f)
+    /** doigt posé en ce moment, et quand il a été levé (pour ranger la loupe si un geste se perd) */
+    @Volatile var down = false
+    @Volatile var upAt = 0L
 }
 
 @Composable
@@ -62,8 +67,9 @@ suspend fun PointerInputScope.navLensGestures(
     onPick: (Int) -> Unit,
 ) = coroutineScope {
     val scope = this
-    awaitEachGesture {
+    try { awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
+        lens.down = true
         val n = slots().coerceAtLeast(1)
         fun slotOf(x: Float) = ((x - startPx()) / slotPx()).toInt().coerceIn(0, n - 1)
         fun centerOf(i: Int) = startPx() + slotPx() * (i + 0.5f)
@@ -95,6 +101,8 @@ suspend fun PointerInputScope.navLensGestures(
             ch.consume()
         }
         longJob.cancel()
+        lens.down = false
+        lens.upAt = android.os.SystemClock.uptimeMillis()
         if (!longDone) {
             onPick(slot)
             // la loupe se pose sur l'onglet, puis redevient la pastille
@@ -104,17 +112,29 @@ suspend fun PointerInputScope.navLensGestures(
                 lens.shown.animateTo(0f, tween(240))
             }
         }
+    } } finally {
+        // geste interrompu (la barre disparaît, l'écran change…) : jamais de loupe coincée à l'écran
+        lens.down = false
+        lens.upAt = android.os.SystemClock.uptimeMillis()
+        withContext(NonCancellable) { lens.shown.snapTo(0f) }
     }
 }
 
 /**
  * La loupe elle-même, posée par-dessus la barre (même conteneur, même origine que la barre).
- * [screen] = ce qui défile sous la barre ; [bar] = la barre (verre + icônes), grossie dans la loupe.
+ * [screen] = ce qui défile sous la barre ; [bar] = les icônes de la barre (sans son verre), grossies dans la loupe.
  */
 @Composable
 fun NavLensView(lens: NavLensState, screen: Backdrop, bar: Backdrop, barH: Dp, calm: Boolean) {
     val a = lens.shown.value
     if (a <= 0.01f || calm) return
+    // filet de sécurité : doigt levé depuis un moment et loupe encore là → on la range
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        while (true) {
+            delay(400)
+            if (!lens.down && lens.shown.value > 0f && android.os.SystemClock.uptimeMillis() - lens.upAt > 900) lens.shown.animateTo(0f, tween(200))
+        }
+    }
     val f by com.theo.remote.Features.flags.collectAsState()
     val liquid = f.liquidGlass && !f.eco && android.os.Build.VERSION.SDK_INT >= 33
     val density = LocalDensity.current
@@ -131,7 +151,8 @@ fun NavLensView(lens: NavLensState, screen: Backdrop, bar: Backdrop, barH: Dp, c
     ) {
         if (liquid) {
             // d'abord ce qui est derrière la barre (ce qui déborde de la loupe), puis la barre grossie
-            LiquidGlass(screen, CircleShape, d / 2, Modifier.fillMaxSize(), blur = 0.5.dp, depth = d * 0.3f, refraction = d * 0.14f, chroma = 0.5f, zoom = 1.04f, spec = 1.35f)
+            LiquidGlass(screen, CircleShape, d / 2, Modifier.fillMaxSize(), blur = 2.dp, depth = d * 0.3f, refraction = d * 0.14f, chroma = 0.5f, zoom = 1.04f, spec = 1.35f)
+            Box(Modifier.fillMaxSize().clip(CircleShape).background(Color.Black.copy(alpha = 0.3f)))
             LiquidGlass(bar, CircleShape, d / 2, Modifier.fillMaxSize(), blur = 0.dp, depth = d * 0.3f, refraction = d * 0.14f, chroma = 0.5f, zoom = 1.2f, spec = 1.35f)
         } else {
             Box(Modifier.fillMaxSize().clip(CircleShape).background(Color.White.copy(alpha = 0.18f)))

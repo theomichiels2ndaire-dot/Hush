@@ -1061,11 +1061,11 @@ private fun DockNav(
                         )
                     },
             ) {
-            Box(Modifier.matchParentSize().clip(RoundPill).backdropSource(navLayer)) {
+            Box(Modifier.matchParentSize().clip(RoundPill)) {
             if (liquid) {
                 DockFrost(backdrop, RoundPill, barH / 2)
             } else Box(Modifier.matchParentSize().background(DockCard).border(1.dp, DockLine, RoundPill))
-            Box(Modifier.fillMaxSize().padding(6.dp)) {
+            Box(Modifier.fillMaxSize().backdropSource(navLayer).padding(6.dp)) {
             val index = main.indexOfFirst { it.first == tab }
             val x by animateDpAsState(itemW * index.coerceAtLeast(0), spring(dampingRatio = 0.7f, stiffness = 320f), label = "dockPill")
             val pillA by animateFloatAsState(if (index >= 0) 1f else 0f, tween(180), label = "dockPillA")
